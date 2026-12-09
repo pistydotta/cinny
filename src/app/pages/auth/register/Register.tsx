@@ -37,7 +37,7 @@ export function Register() {
 
   return (
     <Box direction="Column" gap="500">
-      <RegisterIntro />
+      <RegisterIntro token={registerSearchParams.token} />
       {registerFlows.status === RegisterFlowStatus.RegistrationDisabled && !sso && (
         <Text style={{ color: color.Critical.Main }} size="T300">
           Registration has been disabled on this homeserver.

@@ -1163,6 +1163,7 @@
   },
   "register": {
     "title": "Criar conta",
+    "invited_by": "{{name}} te convidou para o blazeroom",
     "intro": "O blazeroom é um chat privado no estilo Discord, para quem recebeu um convite. É gratuito e você só precisa escolher um nome de usuário e uma senha.",
     "username": "Nome de usuário",
     "password": "Senha",
