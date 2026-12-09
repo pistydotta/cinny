@@ -58,6 +58,6 @@ export const rulesText = (kind: GameKind) => {
     );
   return tr(
     'table_games.chess_rules',
-    'Casual chess without a clock or credits. White moves first. Legal moves, castling, en passant, promotion and checkmate are checked by the server. Stalemate, insufficient material, threefold repetition and the fifty-move rule end in a draw automatically. Any signed-in member can watch and comment. Select a piece and then a highlighted destination.'
+    'Free games with no credits. Timed games start the clocks after each side’s first move; until then either side may abort, and a timed game whose first moves don’t come within three minutes is aborted. Running out of time loses, unless the other side can’t possibly mate, which is a draw. You can offer a draw or ask to take a move back once per position. Untimed games end after three days with no move. Stalemate, insufficient material, threefold repetition and the fifty-move rule draw automatically. Anyone signed in can watch and comment. The computer and the game review run on your device and are never available during a game against a person.'
   );
 };

@@ -7,7 +7,12 @@ export const createTableGamesApi = (getToken: () => string | null) => {
     (await request(`/api/games/tables${path}`, method, body)).json();
   return {
     list: (kind: GameKind) => json<TableSummary[]>(`?kind=${kind}`, 'GET'),
-    get: (id: string) => json<GameTable>(`/${encodeURIComponent(id)}`, 'GET'),
+    /** With `after`, waits until the table's revision is past it (or a while has passed). */
+    get: (id: string, after?: number) =>
+      json<GameTable>(
+        `/${encodeURIComponent(id)}${after === undefined ? '' : `?after=${after}`}`,
+        'GET'
+      ),
     create: (
       kind: GameKind,
       name: string,
@@ -24,6 +29,14 @@ export const createTableGamesApi = (getToken: () => string | null) => {
         inviteOnly,
         ...(blockExactTotal ? { blockExactTotal } : {}),
       }),
+    createChess: (
+      name: string,
+      options: {
+        clock: { minutes: number; increment: number } | null;
+        color: 'white' | 'black' | 'random';
+        inviteOnly: boolean;
+      }
+    ) => json<GameTable>('', 'POST', { kind: 'chess', name, stake: 0, ...options }),
     /** The invite token lets me into an invite-only table I wasn't invited to. */
     join: (id: string, token?: string) =>
       json<GameTable>(`/${encodeURIComponent(id)}/join`, 'POST', token ? { token } : undefined),

@@ -99,6 +99,7 @@ export const GAMES_FOOTBALL_CUP_PATH = '/games/football/cup/:cupId/';
 export const GAMES_TRUCO_PATH = '/games/truco/';
 export const GAMES_FODINHA_PATH = '/games/fodinha/';
 export const GAMES_CHESS_PATH = '/games/chess/';
+export const GAMES_CHESS_COMPUTER_PATH = '/games/chess/computer/';
 
 export const _NOTIFICATIONS_PATH = 'notifications/';
 export const _INVITES_PATH = 'invites/';

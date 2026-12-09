@@ -189,11 +189,17 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   or offside and vote; it reaches the match as `Order`s (`step(m, inputs, orders)`) that the API
   stamps on the tick after every input it has, so players take them with at most a rollback.
   A changed decision is put right in the state (score, cards, a red given back, the restart).
-- `games/table-games` renders server-authoritative Truco Paulista, elimination Fodinha and
-  free chess. Keep the hand visible during prediction/raise/eleven-point decisions; the API
-  alone hides opponents' cards and all hands at 11–11. Chess spectators may comment but
-  cannot move. Poll snapshots use `revision`; actions use the separate gameplay `version`,
-  so spectator comments don't invalidate moves. See `../docs/table-games.md` for rules.
+- `games/table-games` renders server-authoritative Truco Paulista and elimination Fodinha.
+  Keep the hand visible during prediction/raise/eleven-point decisions; the API alone hides
+  opponents' cards and all hands at 11–11. Poll snapshots use `revision`; actions use the
+  separate gameplay `version`, so spectator comments don't invalidate moves. See
+  `../docs/table-games.md` for rules.
+- `games/chess` is chess on the same tables API: chessground's board (drag, premoves, arrows),
+  clocks counted down from the server's `clockLeft`, a long poll (`get(id, revision)`) instead
+  of the two-second poll, and Stockfish (vendored in `engine/stockfish/`) in a Web Worker for
+  games against the computer and the review. Never start the engine while a game between people
+  is running. chessground draws its pieces with `.cg-wrap piece` rules, which `PieceIcon` reuses
+  for captured pieces and the promotion picker. Spectators may comment but cannot move.
   The Truco table's scene (the bar photo behind the table) is the owners' and stays as it is
   in any redesign; only the controls drawn over it (buttons, labels, seats) may change.
 - Every card game draws its cards with `games/cards/GameCard`: a flat white face, a bold corner

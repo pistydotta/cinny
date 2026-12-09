@@ -15,6 +15,11 @@
       "package": "@shiguredo/rnnoise-wasm",
       "version": "2022.2.0",
       "source": "https://github.com/shiguredo/rnnoise-wasm/tree/9a9a1f60b16277734c7e0092c56d67ea60c65b66"
+    },
+    {
+      "package": "stockfish (stockfish-19-lite-single.js and .wasm, vendored in src/app/features/games/chess/engine/stockfish)",
+      "version": "19.0.1",
+      "source": "https://github.com/nmrugg/stockfish.js/tree/v19.0.1"
     }
   ]
 }

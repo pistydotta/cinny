@@ -17,6 +17,18 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-chess',
+    items: () => [
+      {
+        title: tr('whats_new.chess_title', 'New chess: clocks, the computer and game review'),
+        body: tr(
+          'whats_new.chess_body',
+          'Chess is rebuilt: a real board you can drag pieces on, with move sounds and four board colours. Pick a clock from 1+0 bullet to 30+20 or play without one, offer a draw, ask to take a move back and play a rematch with colours swapped. Play Stockfish at eight levels, and after any game the review shows the evaluation and marks your inaccuracies, mistakes and blunders with the better move.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-football-penalties',
     items: () => [
       {

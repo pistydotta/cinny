@@ -48,6 +48,7 @@ import {
   GAMES_TRUCO_PATH,
   GAMES_FODINHA_PATH,
   GAMES_CHESS_PATH,
+  GAMES_CHESS_COMPUTER_PATH,
 } from './paths';
 import {
   getAppPathFromHref,
@@ -104,6 +105,7 @@ import {
 } from './client/games';
 import { CreateSpaceModalRenderer } from '../features/create-space';
 import { TableGamesPage } from '../features/games/table-games/TableGamesPage';
+import { ChessPage } from '../features/games/chess/ChessPage';
 import { playbookRoutes } from '../features/playbook';
 import { SearchModalRenderer } from '../features/search';
 import { getFallbackSession } from '../state/sessions';
@@ -344,10 +346,14 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           path={`${GAMES_FODINHA_PATH}table/:tableId/`}
           element={<TableGamesPage key="fodinha-table" kind="fodinha" />}
         />
-        <Route path={GAMES_CHESS_PATH} element={<TableGamesPage key="chess" kind="chess" />} />
+        <Route path={GAMES_CHESS_PATH} element={<ChessPage key="chess" />} />
+        <Route
+          path={GAMES_CHESS_COMPUTER_PATH}
+          element={<ChessPage key="chess-computer" computer />}
+        />
         <Route
           path={`${GAMES_CHESS_PATH}table/:tableId/`}
-          element={<TableGamesPage key="chess-table" kind="chess" />}
+          element={<ChessPage key="chess-table" />}
         />
         <Route
           path={INBOX_PATH}

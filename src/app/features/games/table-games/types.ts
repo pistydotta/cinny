@@ -20,6 +20,8 @@ export type GamePlayer = {
 };
 export type BoardPiece = { square: string; type: string; color: string };
 export type LegalMove = { from: string; to: string; promotion?: string };
+// Milliseconds: the starting time and what each move adds.
+export type ChessClock = { initial: number; increment: number };
 export type GameTable = {
   id: string;
   ownerId: string;
@@ -77,6 +79,27 @@ export type GameTable = {
   check?: boolean;
   moves?: string[];
   legalMoves?: LegalMove[];
+  // Chess: the position, the last move, the time control (null: untimed) and each side's time
+  // left when the view was made, counting down for the side on turn when `clockRunning`.
+  fen?: string;
+  lastMove?: { from: string; to: string } | null;
+  clock?: ChessClock | null;
+  clockLeft?: [number, number];
+  clockRunning?: boolean;
+  // The colour the creator plays.
+  ownerColor?: 'w' | 'b';
+  // The seat offering a draw or asking to take a move back.
+  drawOffer?: number;
+  takeback?: number;
+  // For each side, the number of moves on the board when it last asked (one ask per position).
+  asked?: { draw?: number[]; takeback?: number[] };
+  drawReason?:
+    | 'stalemate'
+    | 'insufficient'
+    | 'repetition'
+    | 'fifty_moves'
+    | 'agreement'
+    | 'timeout';
 };
 export type TableSummary = Pick<
   GameTable,
@@ -92,4 +115,6 @@ export type TableSummary = Pick<
   updatedAt?: number;
   // When a person last moved; unfinished tables only.
   activeAt?: number;
+  clock?: ChessClock | null;
+  ownerColor?: 'w' | 'b';
 };

@@ -51,6 +51,8 @@
     "badwords-list": "2.0.1-4",
     "blurhash": "2.0.4",
     "browser-encrypt-attachment": "0.3.0",
+    "chess.js": "1.4.0",
+    "chessground": "9.2.1",
     "chroma-js": "3.1.2",
     "classnames": "2.3.2",
     "dateformat": "5.0.3",

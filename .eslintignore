@@ -1,2 +1,4 @@
 experiment
 node_modules
+# Vendored Stockfish build (stockfish.js), kept byte for byte.
+src/app/features/games/chess/engine/stockfish
