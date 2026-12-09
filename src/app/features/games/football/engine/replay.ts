@@ -79,7 +79,8 @@ export const replayShot = (
 export const replayDue = (m: MatchState): boolean => {
   const h = m.highlight;
   if (!h) return false;
-  if (m.phase === 'halftime' || m.phase === 'over') {
+  // A shootout shows no replays: the next kick follows.
+  if (m.phase === 'halftime' || m.phase === 'over' || m.shootout) {
     m.highlight = undefined;
     return false;
   }

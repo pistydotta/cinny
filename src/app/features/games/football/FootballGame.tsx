@@ -20,6 +20,9 @@ import { OnlineLobby } from './OnlineLobby';
 import { OnlineMatch } from './OnlineMatch';
 import { SubsDialog } from './SubsDialog';
 import { createFootballApi } from './online/api';
+import { createCupApi } from './cup/api';
+import { CupPanel } from './cup/CupPanel';
+import { CupView } from './cup/CupView';
 import * as css from './football.css';
 import { Choices, HALF_OPTIONS, Mode, loadChoices, saveChoices } from './setup';
 
@@ -118,6 +121,7 @@ function MatchScreen({
           slots: local ? [0, 1] : [0],
           halfMinutes: choices.halfMinutes,
           difficulty: choices.difficulty,
+          shootout: choices.shootout,
         })
       ),
     // A new seed is a new match; the rest is fixed while it plays.
@@ -244,6 +248,9 @@ export function FootballGame({
   matchRole,
   onOpenMatch,
   onCloseMatch,
+  cupId,
+  onOpenCup,
+  onCloseCup,
 }: {
   onBack: () => void;
   inCall: boolean;
@@ -255,8 +262,13 @@ export function FootballGame({
   matchRole?: 'play' | 'watch';
   onOpenMatch: (id: string, role: 'play' | 'watch') => void;
   onCloseMatch: () => void;
+  // A championship's page: /games/football/cup/<id>/.
+  cupId?: string;
+  onOpenCup: (id: string) => void;
+  onCloseCup: () => void;
 }) {
   const api = useMemo(() => createFootballApi(getToken), [getToken]);
+  const cupApi = useMemo(() => createCupApi(getToken), [getToken]);
   const [choices, setChoices] = useState<Choices>(loadChoices);
   const [seed, setSeed] = useState<number>();
   const set = (patch: Partial<Choices>) =>
@@ -315,6 +327,32 @@ export function FootballGame({
       </>
     );
 
+  if (cupId)
+    return (
+      <CupView
+        key={cupId}
+        cupId={cupId}
+        api={cupApi}
+        userId={userId}
+        nameOf={nameOf}
+        onBack={onCloseCup}
+        onPlay={(home, away) => {
+          unlockAudio();
+          api
+            .create({
+              home: home ?? choices.home,
+              away: away ?? choices.away,
+              halfMinutes: choices.halfMinutes,
+              perSide: 1,
+              // A cup match needs a winner.
+              shootout: true,
+            })
+            .then((room) => onOpenMatch(room.id, 'play'))
+            .catch(() => undefined);
+        }}
+      />
+    );
+
   if (seed !== undefined)
     return (
       <>
@@ -351,34 +389,41 @@ export function FootballGame({
               { value: 'cpu', name: tr('football.mode.cpu', 'Against the CPU') },
               { value: 'local', name: tr('football.mode.local', '2 players') },
               { value: 'online', name: tr('football.mode.online', 'Online') },
+              { value: 'cup', name: tr('football.mode.cup', 'Championship') },
             ]}
           />
         </div>
 
-        <div className={css.Pickers}>
-          <TeamPicker
-            title={
-              {
-                local: tr('football.player1', 'Player 1'),
-                cpu: tr('football.your_team', 'Your team'),
-                online: tr('football.home_team', 'Home team'),
-              }[choices.mode]
-            }
-            value={choices.home}
-            onChange={(home) => set({ home })}
-          />
-          <TeamPicker
-            title={
-              {
-                local: tr('football.player2', 'Player 2'),
-                cpu: tr('football.opponent', 'Opponent'),
-                online: tr('football.away_team', 'Away team'),
-              }[choices.mode]
-            }
-            value={choices.away}
-            onChange={(away) => set({ away })}
-          />
-        </div>
+        {choices.mode === 'cup' && <CupPanel api={cupApi} nameOf={nameOf} onOpen={onOpenCup} />}
+
+        {choices.mode !== 'cup' && (
+          <div className={css.Pickers}>
+            <TeamPicker
+              title={
+                {
+                  local: tr('football.player1', 'Player 1'),
+                  cpu: tr('football.your_team', 'Your team'),
+                  online: tr('football.home_team', 'Home team'),
+                  cup: '',
+                }[choices.mode]
+              }
+              value={choices.home}
+              onChange={(home) => set({ home })}
+            />
+            <TeamPicker
+              title={
+                {
+                  local: tr('football.player2', 'Player 2'),
+                  cpu: tr('football.opponent', 'Opponent'),
+                  online: tr('football.away_team', 'Away team'),
+                  cup: '',
+                }[choices.mode]
+              }
+              value={choices.away}
+              onChange={(away) => set({ away })}
+            />
+          </div>
+        )}
 
         <div className={css.Row}>
           {choices.mode === 'cpu' && (
@@ -417,6 +462,16 @@ export function FootballGame({
               name: tr('football.minutes', '{{n}} min', { n }),
             }))}
           />
+          <span className={css.Label}>{tr('football.draw_label', 'A draw')}</span>
+          <Segmented<string>
+            label={tr('football.draw_label', 'A draw')}
+            value={choices.shootout ? 'pens' : 'draw'}
+            onChange={(v) => set({ shootout: v === 'pens' })}
+            options={[
+              { value: 'draw', name: tr('football.draw_stands', 'Stands') },
+              { value: 'pens', name: tr('football.draw_pens', 'Penalties') },
+            ]}
+          />
         </div>
 
         {choices.mode === 'online' && (
@@ -427,6 +482,7 @@ export function FootballGame({
             away={choices.away}
             perSide={choices.perSide}
             halfMinutes={choices.halfMinutes}
+            shootout={choices.shootout}
             nameOf={nameOf}
             onOpen={(id, role) => {
               unlockAudio();
@@ -436,7 +492,7 @@ export function FootballGame({
         )}
 
         <div className={css.Row}>
-          {choices.mode !== 'online' && (
+          {choices.mode !== 'online' && choices.mode !== 'cup' && (
             <button
               type="button"
               className={gameButton({ variant: 'primary', size: 'lg' })}

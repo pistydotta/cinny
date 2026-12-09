@@ -59,18 +59,21 @@ describe('football replays', () => {
   });
 
   it('starts a replay only once the moment has played out and the ball is dead', () => {
-    const m = createMatch(setup(11, { halfMinutes: 4 }));
+    // Matches until two kinds of moment have been replayed (one match usually does it).
     const kinds = new Set<ReplayKind>();
-    while (m.phase !== 'over') {
-      step(m, []);
-      const start = m.events.find((e) => e.type === 'replay' && e.stage === 'start');
-      if (start && m.replay) {
-        kinds.add(m.replay.kind);
-        expect(['goal', 'restart']).toContain(m.phase);
-        expect(sceneHolds(m)).toBe(false);
-        const last = REPLAY_TAKES[m.replay.kind].reduce((a, t) => Math.max(a, t.after), 0);
-        expect(m.replay.at + last).toBeLessThan(m.tick);
-        expect(m.replay.floor).toBeLessThanOrEqual(m.replay.at);
+    for (let seed = 12; seed < 16 && kinds.size < 2; seed += 1) {
+      const m = createMatch(setup(seed, { halfMinutes: 4 }));
+      while (m.phase !== 'over') {
+        step(m, []);
+        const start = m.events.find((e) => e.type === 'replay' && e.stage === 'start');
+        if (start && m.replay) {
+          kinds.add(m.replay.kind);
+          expect(['goal', 'restart']).toContain(m.phase);
+          expect(sceneHolds(m)).toBe(false);
+          const last = REPLAY_TAKES[m.replay.kind].reduce((a, t) => Math.max(a, t.after), 0);
+          expect(m.replay.at + last).toBeLessThan(m.tick);
+          expect(m.replay.floor).toBeLessThanOrEqual(m.replay.at);
+        }
       }
     }
     expect(kinds.size).toBeGreaterThan(1);

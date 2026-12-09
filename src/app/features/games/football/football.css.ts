@@ -594,3 +594,55 @@ export const VarCall = style({
   bottom: forgeSpace.S300,
   pointerEvents: 'auto',
 });
+
+// A penalty shootout under the scoreboard: a row of kicks per side, scored filled, missed
+// crossed, still to take as an empty ring.
+export const Shootout = style({
+  position: 'absolute',
+  top: toRem(56),
+  left: forgeSpace.S300,
+  display: 'grid',
+  gridTemplateColumns: 'auto auto',
+  alignItems: 'center',
+  columnGap: forgeSpace.S200,
+  rowGap: forgeSpace.S100,
+  padding: `${forgeSpace.S100} ${forgeSpace.S300}`,
+  borderRadius: forgeRadius.control,
+  background: tint(game.Bg, 88),
+  boxShadow: forgeInset(game.Line),
+  ...forgeType.caption,
+});
+
+export const ShootoutTurn = style({ color: game.Accent });
+
+export const Kicks = style({ display: 'flex', gap: toRem(4) });
+
+export const Kick = style({
+  width: toRem(10),
+  height: toRem(10),
+  borderRadius: '50%',
+  boxShadow: forgeInset(game.Muted),
+});
+
+export const KickScored = style({ background: game.Ink, boxShadow: 'none' });
+
+export const KickMissed = style({ background: game.Critical, boxShadow: 'none' });
+
+// What to do at a penalty, under the pitch: can wrap, unlike the restart's name.
+export const DuelHint = style({
+  position: 'absolute',
+  bottom: forgeSpace.S400,
+  left: '50%',
+  transform: 'translateX(-50%)',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: forgeSpace.S100,
+  width: 'max-content',
+  maxWidth: `calc(100% - ${forgeSpace.S700})`,
+  padding: `${forgeSpace.S100} ${forgeSpace.S300}`,
+  borderRadius: forgeRadius.control,
+  background: tint(game.Bg, 85),
+  ...forgeType.bodySm,
+  textAlign: 'center',
+});

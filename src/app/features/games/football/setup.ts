@@ -6,7 +6,7 @@ export { HALF_OPTIONS };
 
 // The menu's choices, kept per browser so the next match starts where the last one did.
 
-export type Mode = 'cpu' | 'local' | 'online';
+export type Mode = 'cpu' | 'local' | 'online' | 'cup';
 
 export type Choices = {
   mode: Mode;
@@ -16,6 +16,8 @@ export type Choices = {
   halfMinutes: number;
   // Online: people a side, 1 to 4.
   perSide: number;
+  // A draw goes to a penalty shootout.
+  shootout: boolean;
 };
 
 const KEY = 'blazeroom.football.choices';
@@ -27,6 +29,7 @@ export const DEFAULT_CHOICES: Choices = {
   difficulty: 'normal',
   halfMinutes: 4,
   perSide: 1,
+  shootout: false,
 };
 
 export const parseChoices = (text: string | null): Choices => {
@@ -36,7 +39,7 @@ export const parseChoices = (text: string | null): Choices => {
     const team = (id: unknown, fallback: string) =>
       typeof id === 'string' && TEAMS.some((t) => t.id === id) ? id : fallback;
     return {
-      mode: raw.mode === 'local' || raw.mode === 'online' ? raw.mode : 'cpu',
+      mode: raw.mode === 'local' || raw.mode === 'online' || raw.mode === 'cup' ? raw.mode : 'cpu',
       home: team(raw.home, DEFAULT_CHOICES.home),
       away: team(raw.away, DEFAULT_CHOICES.away),
       difficulty: ['easy', 'normal', 'hard'].includes(raw.difficulty as string)
@@ -48,6 +51,7 @@ export const parseChoices = (text: string | null): Choices => {
       perSide: [1, 2, 3, 4].includes(raw.perSide as number)
         ? (raw.perSide as number)
         : DEFAULT_CHOICES.perSide,
+      shootout: raw.shootout === true,
     };
   } catch {
     return DEFAULT_CHOICES;

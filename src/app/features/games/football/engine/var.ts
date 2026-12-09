@@ -48,7 +48,7 @@ const redLocked = (m: MatchState, i: VarIncident) =>
 
 // A decision can be reviewed until play goes on, and not twice.
 export const varWindow = (m: MatchState): void => {
-  if (m.varIncident && (m.phase === 'play' || m.phase === 'halftime' || m.phase === 'over'))
+  if (m.varIncident && ((m.phase !== 'restart' && m.phase !== 'goal') || m.shootout))
     m.varIncident = undefined;
 };
 
@@ -56,7 +56,7 @@ export const varWindow = (m: MatchState): void => {
 // the restart (the card is shown before anyone reviews it, a substitution finishes).
 export const canCallVar = (m: MatchState): boolean => {
   const i = m.varIncident;
-  if (!i || m.varReview || m.phase === 'play' || m.phase === 'halftime' || m.phase === 'over')
+  if (!i || m.varReview || m.shootout || (m.phase !== 'restart' && m.phase !== 'goal'))
     return false;
   return !sceneHolds(m) && !redLocked(m, i);
 };

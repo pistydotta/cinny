@@ -13,6 +13,8 @@ export type Room = {
   halfMinutes: number;
   // Seats per side, 1 to 4, and the people sitting on each side.
   perSide: number;
+  // A draw goes to penalties (left out by an older API).
+  shootout?: boolean;
   teams: [string, string];
   host: string;
   sides: [RoomSeat[], RoomSeat[]];
@@ -51,6 +53,7 @@ export const createFootballApi = (getToken: () => string | null) => {
       away: string;
       halfMinutes: number;
       perSide: number;
+      shootout: boolean;
     }): Promise<Room> =>
       (await (await request('/api/football/matches', 'POST', opts)).json()).match,
     cancel: async (id: string): Promise<void> => {

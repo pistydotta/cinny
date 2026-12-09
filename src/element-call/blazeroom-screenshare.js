@@ -1,6 +1,6 @@
 // Loaded by Element Call's index.html before its own script (see vite.config.js): publishes the
 // share state on window, where the patched bundle and Cinny find it.
-import { canRetryWithoutSound, createShareStore, wrapGetDisplayMedia } from './shareState.js';
+import { createShareStore, soundRetryFor, wrapGetDisplayMedia } from './shareState.js';
 import { createVoiceStore } from './voiceVolume.js';
 import { forgeCallCss, keepCallDark } from './forgeCallTheme.js';
 
@@ -20,7 +20,7 @@ store.layoutShares = (vms) => {
 
 if (navigator.mediaDevices?.getDisplayMedia) {
   wrapGetDisplayMedia(navigator.mediaDevices, store, {
-    retryWithoutSound: canRetryWithoutSound(navigator.userAgent),
+    retryWithoutSound: soundRetryFor(navigator.userAgent),
   });
 }
 
@@ -78,4 +78,12 @@ try {
 } catch {
   storage = undefined;
 }
-window.blazeroomVoices = createVoiceStore(storage);
+const voices = createVoiceStore(storage);
+// Every remote person passes here as soon as the call makes their tile, before any share of theirs
+// has a view model: from then on, share sound nobody is listening to is silenced as it arrives.
+const { observeParticipant } = voices;
+voices.observeParticipant = (userId, slot, participant) => {
+  store.guardParticipant(participant);
+  observeParticipant(userId, slot, participant);
+};
+window.blazeroomVoices = voices;

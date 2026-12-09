@@ -48,6 +48,19 @@ export type Hud = {
       }
     | undefined;
   reds: [number, number];
+  // A penalty shootout: each side's kicks so far, the side to shoot next, the winner once
+  // decided and the kick just taken (while the next waits).
+  shootout:
+    | {
+        kicks: [boolean[], boolean[]];
+        turn: Side;
+        winner: Side | undefined;
+        last: { side: Side; scored: boolean } | undefined;
+      }
+    | undefined;
+  // At a penalty, what the people on this computer do in it: take it, keep goal, or both
+  // (two people on one keyboard).
+  duel: ('taker' | 'keeper')[];
   // A substitution being made: the side and the shirt numbers going off and coming on.
   sub: { side: Side; out: number; on: number } | undefined;
   // Changes the people on this computer asked for, still waiting for the ball to stop.
@@ -343,7 +356,8 @@ export class FootballRunner {
           this.goal = { side: goal.side, num: p?.num ?? 0, own: goal.own };
           this.pushHud(true);
         }
-        if (events.some((e) => e.type === 'replay' || e.type === 'var')) this.pushHud(true);
+        if (events.some((e) => e.type === 'replay' || e.type === 'var' || e.type === 'shootout'))
+          this.pushHud(true);
         if (events.length) this.opts.onEvents?.(events, m);
         if (this.source.ended()) {
           this.ended = true;
@@ -449,6 +463,24 @@ export class FootballRunner {
         left: review.verdict >= 0 ? 0 : Math.max(0, 1 - review.t / VAR.review),
         verdict: review.verdict,
       },
+      shootout: m.shootout && {
+        kicks: [[...m.shootout.kicks[0]], [...m.shootout.kicks[1]]],
+        turn: m.shootout.turn,
+        winner: m.shootout.winner,
+        last:
+          m.phase !== 'shootout' || m.shootout.last === undefined
+            ? undefined
+            : {
+                side: m.shootout.last,
+                scored: !!m.shootout.kicks[m.shootout.last].at(-1),
+              },
+      },
+      duel:
+        m.penalty && m.phase === 'restart' && !away
+          ? (['taker', 'keeper'] as const).filter((role) =>
+              this.opts.mine.some((s) => m.people[s]?.control === m.penalty?.[role])
+            )
+          : [],
       // Half a second of waiting before saying so: a tick or two is normal online.
       waiting: this.waited > 30,
     });

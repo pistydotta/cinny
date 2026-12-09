@@ -17,6 +17,30 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-football-penalties',
+    items: () => [
+      {
+        title: tr('whats_new.football_penalties_title', 'FIFUMA: penalties, taker against keeper'),
+        body: tr(
+          'whats_new.football_penalties_body',
+          'At a penalty, whoever plays the defending side takes the keeper: step along the line and pick a side to dive while the taker aims and charges the shot. Choose Penalties under A draw in the menu (championship matches always have them) and a draw at full time goes to a shootout: five kicks each, then sudden death.'
+        ),
+      },
+    ],
+  },
+  {
+    id: '2026-12-football-cup',
+    items: () => [
+      {
+        title: tr('whats_new.football_cup_title', 'FIFUMA: championships and better keepers'),
+        body: tr(
+          'whats_new.football_cup_body',
+          'Pick Championship in FIFUMA to make a knockout bracket for the group: draw it, type the results (a draw goes to penalties) and share the link so everyone follows it. Keepers now face the ball and step along the line, dive toward the ball and hold it in their hands, and nobody teleports to the ball at a restart any more: they run to it.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-11-games-showcase',
     items: () => [
       {

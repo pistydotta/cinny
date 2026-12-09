@@ -22,21 +22,38 @@ export type LocalShare = {
   videoTrack: MediaStreamTrack;
 };
 
+/**
+ * failed: nothing went live. no-sound: live, without the PC sound, which couldn't start.
+ * pick-again: the PC sound couldn't start and an older Windows app opens its picker again.
+ */
+export type ShareIssue = { kind: 'failed' | 'no-sound' | 'pick-again' };
+
 export type ShareSnapshot = {
   local: LocalShare | null;
   remotes: RemoteShare[];
   peopleHidden: boolean;
+  /** What last went wrong with the person's own share: a new object each time. */
+  issue: ShareIssue | null;
 };
 
 // The parts of LiveKit's RemoteTrackPublication and RemoteParticipant that we use.
 export type SharePublication = {
   isDesired: boolean;
   setSubscribed: (subscribed: boolean) => void;
+  source?: string;
+  track?: { mediaStreamTrack?: { enabled: boolean } };
 };
 
 export type ShareParticipant = {
+  identity?: string;
   getTrackPublication: (source: string) => SharePublication | undefined;
-  on: (event: 'trackPublished', listener: () => void) => unknown;
+  on: {
+    (event: 'trackPublished', listener: () => void): unknown;
+    (
+      event: 'trackSubscribed',
+      listener: (track: SharePublication['track'], publication: SharePublication) => void
+    ): unknown;
+  };
   off: (event: 'trackPublished', listener: () => void) => unknown;
 };
 
@@ -74,6 +91,8 @@ export type ShareStore = {
   subscribe: (listener: () => void) => () => void;
   changes: ShareChanges;
   layoutShares: (vms: ShareVm[]) => ShareVm[];
+  /** Silences a person's share sound on arrival unless that share is being listened to. */
+  guardParticipant: (participant: ShareParticipant | null | undefined) => void;
   /** The grid's tiles plus a stand-in after its sharer for each share not watched yet. */
   gridShares: <T extends { id: string; type?: string }>(
     people: T[],
@@ -91,6 +110,7 @@ export type ShareStore = {
   setLocalStream: (stream: MediaStream) => void;
   setLocalSound: (on: boolean) => void;
   setLocalVolume: (value: number) => void;
+  reportShareIssue: (kind: ShareIssue['kind']) => void;
 };
 
 export function grabFrame(publication: unknown): Promise<string | null>;
@@ -104,10 +124,10 @@ export function createCaptureVolume(
   Context?: typeof AudioContext
 ): Promise<{ setVolume: (value: number) => void; dispose: () => void } | undefined>;
 
-export function canRetryWithoutSound(userAgent: string | undefined): boolean;
+export function soundRetryFor(userAgent: string | undefined): 'same' | 'again' | null;
 
 export function wrapGetDisplayMedia(
   mediaDevices: Pick<MediaDevices, 'getDisplayMedia'>,
   store: ShareStore,
-  options?: { retryWithoutSound?: boolean }
+  options?: { retryWithoutSound?: boolean | 'same' | 'again' | null }
 ): void;

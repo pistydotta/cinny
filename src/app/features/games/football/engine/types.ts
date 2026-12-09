@@ -138,6 +138,9 @@ export type Queued = { key: 'pass' | 'through'; until: number; mx: number; mz: n
 export type RestartKind = 'kickoff' | 'throw' | 'corner' | 'goalkick' | 'freekick' | 'penalty';
 
 // A person's button pressed before the restart was ready is kept and used once it is.
+// A player running to their place for a restart: player index, the spot and the way to face.
+export type Going = { i: number; x: number; z: number; face: number };
+
 export type Restart = {
   kind: RestartKind;
   side: Side;
@@ -145,6 +148,11 @@ export type Restart = {
   z: number;
   taker: number;
   queued?: 'pass' | 'lob' | 'cross' | 'shot';
+  // Players still running to their place for it (the taker to the ball first, the wall, the
+  // keeper to the line, the other team out of the box or 9.15 m back), and the ticks left
+  // before they are put there anyway; undefined once everyone is in place.
+  going?: Going[];
+  left?: number;
 };
 
 // The referee's last decision, shown while play waits for the restart.
@@ -153,7 +161,8 @@ export type Call =
   | { kind: 'offside'; player: number }
   | { kind: 'penalty'; player: number; card: 'yellow' | 'red' | undefined; secondYellow: boolean };
 
-export type Phase = 'play' | 'restart' | 'goal' | 'halftime' | 'over';
+// 'shootout' is the pause between two kicks of a penalty shootout (and before the first).
+export type Phase = 'play' | 'restart' | 'goal' | 'halftime' | 'over' | 'shootout';
 
 // One person's controls for one tick. `mx`/`mz` is a direction in the world, as whole numbers
 // from -100 to 100, so an input sent over the network or kept in a replay reads back the same.
@@ -191,6 +200,8 @@ export type MatchSetup = {
   // Real minutes per half.
   halfMinutes: number;
   difficulty: Difficulty;
+  // A draw at full time goes to a penalty shootout (left out: the draw stands).
+  shootout?: boolean;
 };
 
 // What each person holds: the player they control and their buttons' state.
@@ -260,6 +271,26 @@ export type Scene =
     };
 
 export type SceneKind = Scene['kind'];
+
+// A penalty being taken, from its restart until the ball is dead or someone has it: the keeper
+// facing it (a person may play them: they step along the line and pick the side to dive) and
+// the tick it was struck (-1 before).
+export type PenaltyKick = { keeper: number; taker: number; struck: number };
+
+// A penalty shootout after a draw: five kicks each, then one each until a round is won. Both
+// sides shoot at the goal at `end` (+1 or -1 in x). `kicks` holds each side's results in
+// order; `turn` is the side shooting next (or now); `order` the takers of each side, best
+// first and the keeper last, gone round again after eleven.
+export type Shootout = {
+  end: number;
+  first: Side;
+  turn: Side;
+  kicks: [boolean[], boolean[]];
+  order: [number[], number[]];
+  // The side that won, once decided, and the side that took the last kick.
+  winner: Side | undefined;
+  last: Side | undefined;
+};
 
 // Moments worth showing again, as football on TV does once the ball is dead (replay.ts): a
 // goal, a booking or a penalty, an offside, a save the ball went out from, a shot off the post
@@ -364,7 +395,8 @@ export type GameEvent =
   | { type: 'scene'; kind: SceneKind; stage: 'start' | 'end' }
   | { type: 'replay'; kind: ReplayKind; stage: 'start' | 'end' }
   | { type: 'var'; stage: 'review' }
-  | { type: 'var'; stage: 'verdict'; choice: VarChoice; changed: boolean };
+  | { type: 'var'; stage: 'verdict'; choice: VarChoice; changed: boolean }
+  | { type: 'shootout'; side: Side; scored: boolean };
 
 export type MatchState = {
   setup: MatchSetup;
@@ -406,5 +438,8 @@ export type MatchState = {
   varIncident: VarIncident | undefined;
   varReview: VarReview | undefined;
   varLog: { minute: number; choice: VarChoice; changed: boolean }[];
+  // The penalty being taken, and the shootout after a draw (match.ts).
+  penalty: PenaltyKick | undefined;
+  shootout: Shootout | undefined;
   events: GameEvent[];
 };

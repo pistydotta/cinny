@@ -40,6 +40,15 @@ describe('shouldAutoWatch', () => {
   it("doesn't open with three", () => {
     expect(shouldAutoWatch(['@a', '@b', '@c'])).toBe(false);
   });
+
+  it('counts the viewer while their own membership is still on its way', () => {
+    expect(shouldAutoWatch(['@a', '@b'], '@me')).toBe(false);
+  });
+
+  it('still opens for two when the viewer is listed', () => {
+    expect(shouldAutoWatch(['@a', '@me'], '@me')).toBe(true);
+    expect(shouldAutoWatch(['@a'], '@me')).toBe(true);
+  });
 });
 
 describe('saved volume', () => {

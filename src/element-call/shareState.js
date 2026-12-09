@@ -52,6 +52,7 @@ const sameLocal = (a, b) =>
 
 const sameSnapshot = (a, b) =>
   a.peopleHidden === b.peopleHidden &&
+  a.issue === b.issue &&
   sameLocal(a.local, b.local) &&
   a.remotes.length === b.remotes.length &&
   a.remotes.every((r, i) => sameRemote(r, b.remotes[i]));
@@ -129,13 +130,16 @@ export const createShareStore = ({ grab = grabFrame, peekEveryMs = PEEK_EVERY_MS
   let localMixer = null;
   let localVolume = 1;
   let localEnded = null;
+  // The last thing that went wrong with the person's own share, for Cinny to say once.
+  let issue = null;
   let sawLocalVm = false;
 
-  let snapshot = { local: null, remotes: [], peopleHidden: false };
+  let snapshot = { local: null, remotes: [], peopleHidden: false, issue: null };
   let batching = false;
 
   const build = () => ({
     peopleHidden: hidingPeople(),
+    issue,
     local: localVideo
       ? {
           name: localVideo.label,
@@ -175,12 +179,51 @@ export const createShareStore = ({ grab = grabFrame, peekEveryMs = PEEK_EVERY_MS
     e.vm.commitPlaybackVolume();
   };
 
+  // Not at volume 0 either: LiveKit's attach skips a volume of 0, so the element would play at 1.
+  const wantsSound = (e) => e.watching && !e.muted && e.volume > 0;
+
   const applySubscriptions = (e) => {
     if (!e.vm || !e.participant) return;
     subscribeTo(e.participant, VIDEO_SOURCE, e.watching || !!e.peeking);
-    // Not at volume 0 either: LiveKit's attach skips a volume of 0, so the element would play at 1.
-    subscribeTo(e.participant, SOUND_SOURCE, e.watching && !e.muted && e.volume > 0);
+    subscribeTo(e.participant, SOUND_SOURCE, wantsSound(e));
+    // A sound silenced on arrival (guardParticipant) may still be the one that plays now.
+    if (wantsSound(e))
+      guarded(() => {
+        const track = e.participant.getTrackPublication(SOUND_SOURCE)?.track?.mediaStreamTrack;
+        if (track) track.enabled = true;
+      });
   };
+
+  // LiveKit subscribes to every new track by itself, and the rules above only drop a share's sound
+  // once Element Call has made the share's view model. Until then a share nobody opened played at
+  // full volume: a moment when it starts, longer for someone joining a call that already has it.
+  // Every remote person is guarded as soon as the call sees them, so share sound nobody asked for
+  // is silenced the moment it arrives. A share's id starts with its sharer's LiveKit identity.
+  const guardedParticipants = new WeakSet();
+  const soundWanted = (participant) =>
+    [...entries.values()].some(
+      (e) =>
+        (e.participant === participant ||
+          (!!participant.identity && e.id.startsWith(`${participant.identity}:`))) &&
+        wantsSound(e)
+    );
+  const silenceUnwanted = (participant, track, publication) =>
+    guarded(() => {
+      if (publication?.source !== SOUND_SOURCE || soundWanted(participant)) return;
+      const media = track?.mediaStreamTrack;
+      if (media) media.enabled = false;
+      if (publication.isDesired) publication.setSubscribed(false);
+    });
+  const guardParticipant = (participant) =>
+    guarded(() => {
+      if (!participant || guardedParticipants.has(participant)) return;
+      guardedParticipants.add(participant);
+      participant.on('trackSubscribed', (track, publication) =>
+        silenceUnwanted(participant, track, publication)
+      );
+      const publication = participant.getTrackPublication(SOUND_SOURCE);
+      if (publication?.track) silenceUnwanted(participant, publication.track, publication);
+    });
 
   // A share nobody is watching downloads nothing, so its tile gets a picture by subscribing for
   // a moment: one frame, then the subscription goes again. Never emits on changes: the layout
@@ -218,6 +261,7 @@ export const createShareStore = ({ grab = grabFrame, peekEveryMs = PEEK_EVERY_MS
     if (e.participant !== participant) {
       unbindParticipant(e);
       if (participant) {
+        guardParticipant(participant);
         e.participant = participant;
         const onPublished = () => {
           applySubscriptions(e);
@@ -407,6 +451,7 @@ export const createShareStore = ({ grab = grabFrame, peekEveryMs = PEEK_EVERY_MS
     },
     changes,
     layoutShares,
+    guardParticipant,
     gridShares: (people, shares) => {
       try {
         return gridShares(people, shares);
@@ -481,6 +526,11 @@ export const createShareStore = ({ grab = grabFrame, peekEveryMs = PEEK_EVERY_MS
       localAudio.enabled = on;
       refresh();
     },
+    // A new object each time, so the same problem twice is said twice.
+    reportShareIssue: (kind) => {
+      issue = { kind };
+      refresh();
+    },
     setLocalVolume: (value) => {
       if (!localMixer || !Number.isFinite(value)) return;
       localVolume = Math.max(0, Math.min(1, value));
@@ -534,34 +584,49 @@ export async function createCaptureVolume(stream, Context = globalThis.AudioCont
   }
 }
 
-// The Windows app answers a request without sound, right after a failed one, with the source
-// already picked (desktop/main.js) from this version on. Older apps would open the picker again.
+// From this version on, the Windows app answers a request without sound, right after a failed one,
+// with the source already picked (desktop/main.js). Older versions open their picker again.
 const RETRY_APP_VERSION = [0, 2, 3];
 
-export const canRetryWithoutSound = (userAgent) => {
+// How a share whose PC sound can't start is asked for again: 'same' source by the app itself,
+// picked 'again' in an older app's picker, or null outside the Windows app (a browser's own picker
+// would open again with no word on why).
+export const soundRetryFor = (userAgent) => {
   const match = / Blazeroom\/(\d+)\.(\d+)\.(\d+)/.exec(userAgent ?? '');
-  if (!match || !userAgent.includes('Electron/')) return false;
+  if (!match || !userAgent.includes('Electron/')) return null;
   const version = match.slice(1).map(Number);
   const at = version.findIndex((n, i) => n !== RETRY_APP_VERSION[i]);
-  return at === -1 || version[at] > RETRY_APP_VERSION[at];
+  return at === -1 || version[at] > RETRY_APP_VERSION[at] ? 'same' : 'again';
 };
 
 // Replaces mediaDevices.getDisplayMedia so the store learns about the person's own share. The
 // Video stays untouched; optional audio gain is applied before publication. Picker errors propagate.
 // With retryWithoutSound, a share whose PC sound can't start is asked for again without it, so it
-// goes live with "No sound" instead of failing. A cancel fails both times, because the Windows app
-// refuses the second request too; NotAllowedError is a refusal everywhere, so it isn't retried.
-export const wrapGetDisplayMedia = (mediaDevices, store, { retryWithoutSound = false } = {}) => {
+// goes live with "No sound" instead of failing. NotAllowedError is a cancel or a refusal: it isn't
+// retried, and nothing is said about it. Any other failure used to vanish into Element Call's log,
+// so the button did nothing; the store now reports it (reportShareIssue) for Cinny to say.
+export const wrapGetDisplayMedia = (mediaDevices, store, { retryWithoutSound = null } = {}) => {
   const getDisplayMedia = mediaDevices.getDisplayMedia.bind(mediaDevices);
+  const retry = retryWithoutSound === true ? 'same' : retryWithoutSound;
+  const report = (kind) => guarded(() => store.reportShareIssue?.(kind));
   const capture = async (constraints) => {
     try {
       return await getDisplayMedia(constraints);
     } catch (e) {
-      if (!retryWithoutSound || !constraints?.audio || e?.name === 'NotAllowedError') throw e;
-      return getDisplayMedia({ ...constraints, audio: false });
+      if (e?.name === 'NotAllowedError') throw e;
+      if (!retry || !constraints?.audio) {
+        report('failed');
+        throw e;
+      }
+      report(retry === 'again' ? 'pick-again' : 'no-sound');
+      try {
+        return await getDisplayMedia({ ...constraints, audio: false });
+      } catch (again) {
+        if (again?.name !== 'NotAllowedError') report('failed');
+        throw again;
+      }
     }
   };
-
   // eslint-disable-next-line no-param-reassign
   mediaDevices.getDisplayMedia = async (constraints) => {
     const stream = await capture(constraints);

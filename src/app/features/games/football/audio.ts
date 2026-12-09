@@ -104,6 +104,7 @@ export class FootballAudio {
       if (e.type === 'kick') this.kick(e.power);
       else if (e.type === 'goal') this.roar(1.1, 5);
       else if (e.type === 'post' || e.type === 'save') this.roar(0.55, 2);
+      else if (e.type === 'shootout') this.roar(e.scored ? 0.95 : 0.6, e.scored ? 4 : 2);
       else if (e.type === 'whistle' && e.kind !== 'restart') this.whistle(WHISTLES[e.kind]);
       // Applause for a player going off, a murmur at a card.
       else if (e.type === 'sub') this.roar(0.4, 3);

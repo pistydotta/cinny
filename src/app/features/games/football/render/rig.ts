@@ -158,6 +158,67 @@ export const makeClips = (rig: RigInfo): Record<string, THREE.AnimationClip> => 
     };
   });
 
+  // The keeper's dive, stretched out: arms straight past the head, legs long, the back
+  // arched. The renderer rolls the whole body onto its side, so the hands lead toward the ball.
+  const dive = clipOf(rig, 'dive', 0.8, 8, (t) => {
+    const reach = Math.sin(t * TAU) * 3;
+    return {
+      upperarm_l: rx(-18).multiply(rz(78 + reach)),
+      upperarm_r: rx(-18).multiply(rz(-78 - reach)),
+      lowerarm_l: ry(-6),
+      lowerarm_r: ry(6),
+      clavicle_l: rz(10),
+      clavicle_r: rz(-10),
+      spine_01: rx(-6),
+      spine_03: rx(-4),
+      Head: rx(-10),
+      thigh_l: rx(-6).multiply(rz(-5)),
+      thigh_r: rx(8).multiply(rz(5)),
+      calf_l: rx(10),
+      calf_r: rx(22),
+      foot_l: rx(25),
+      foot_r: rx(25),
+    };
+  });
+
+  // The keeper with the ball: hugged to the chest, forearms folded under it.
+  const hold = clipOf(rig, 'hold', 2, 16, (t) => {
+    const b = Math.sin(t * TAU);
+    return {
+      upperarm_l: rx(-28).multiply(rz(-68)),
+      upperarm_r: rx(-28).multiply(rz(68)),
+      lowerarm_l: ry(-112),
+      lowerarm_r: ry(112),
+      spine_01: rx(10 + b),
+      Head: rx(4),
+      thigh_l: rz(-4),
+      thigh_r: rz(4),
+      calf_l: rx(8),
+      calf_r: rx(8),
+    };
+  });
+
+  // The keeper's side-step along the line, facing the ball: low, hands ready, the feet
+  // apart and together once per cycle.
+  const shuffle = clipOf(rig, 'shuffle', 0.5, 12, (t) => {
+    const a = t * TAU;
+    const open = 0.5 - 0.5 * Math.cos(a);
+    const bob = Math.abs(Math.sin(a));
+    return {
+      upperarm_l: rx(-35).multiply(rz(-55)),
+      upperarm_r: rx(-35).multiply(rz(55)),
+      lowerarm_l: ry(-35),
+      lowerarm_r: ry(35),
+      spine_01: rx(20 + bob * 2),
+      thigh_l: rx(-28).multiply(rz(-4 - 14 * open)),
+      thigh_r: rx(-28).multiply(rz(4 + 14 * open)),
+      calf_l: rx(50 + 8 * bob),
+      calf_r: rx(50 + 8 * bob),
+      foot_l: rx(-22).multiply(rz(6 * open)),
+      foot_r: rx(-22).multiply(rz(-6 * open)),
+    };
+  });
+
   // The referee's card and the linesman's flag: right arm straight up, the other one down.
   const raise = clipOf(rig, 'raise', 0.4, 8, (t) => {
     const up = Math.min(1, t * 2.5);
@@ -382,6 +443,9 @@ export const makeClips = (rig: RigInfo): Record<string, THREE.AnimationClip> => 
     run,
     kick,
     ready,
+    dive,
+    hold,
+    shuffle,
     raise,
     walk,
     airplane,

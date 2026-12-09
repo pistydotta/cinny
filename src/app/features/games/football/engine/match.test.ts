@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch, step } from './match';
-import { HALF_LENGTH, HALF_WIDTH } from './data';
+import { CIRCLE_RADIUS, HALF_LENGTH, HALF_WIDTH } from './data';
 import { TEAMS, keeperKit, matchKits, teamById } from './teams';
 import { Input, MatchSetup, MatchState, NO_INPUT } from './types';
 
@@ -33,6 +33,28 @@ describe('football match', () => {
     expect(m.half).toBe(2);
   });
 
+  it('never moves anyone in one go: restarts send the taker, the wall and the keeper running', () => {
+    [7, 11, 12].forEach((seed) => {
+      const m = createMatch(setup(seed));
+      let restarts = 0;
+      while (m.phase !== 'over') {
+        const before = m.players.map((p) => ({ x: p.x, z: p.z, off: p.off }));
+        // The kick-off lines both teams up after a goal or half time, and a substitution swaps
+        // the two at the line: those are put in place on purpose.
+        const lineUp = m.phase === 'goal' || m.phase === 'halftime' || m.scene?.kind === 'sub';
+        step(m, []);
+        if (m.events.some((e) => e.type === 'out')) restarts += 1;
+        if (!lineUp && m.scene?.kind !== 'sub')
+          m.players.forEach((p, i) => {
+            // A fouled player goes down a step on (scenes.ts).
+            if (p.off || before[i].off || p.action === 'down') return;
+            expect(Math.hypot(p.x - before[i].x, p.z - before[i].z)).toBeLessThan(0.75);
+          });
+      }
+      expect(restarts).toBeGreaterThan(3);
+    });
+  });
+
   it('gives the same match for the same seed and inputs', () => {
     const a = play(createMatch(setup(42)), 4000);
     const b = play(createMatch(setup(42)), 4000);
@@ -52,7 +74,7 @@ describe('football match', () => {
   it('keeps the ball near the pitch and scores goals over many matches', () => {
     let goals = 0;
     let restarts = 0;
-    for (let seed = 1; seed <= 6; seed += 1) {
+    for (let seed = 1; seed <= 10; seed += 1) {
       const m = createMatch(setup(seed));
       while (m.phase !== 'over') {
         step(m, [NO_INPUT, NO_INPUT]);
@@ -62,7 +84,7 @@ describe('football match', () => {
       }
       goals += m.score[0] + m.score[1];
     }
-    // Six short matches: some goals, but not a shooting gallery.
+    // Ten short matches: some goals, but not a shooting gallery.
     expect(goals).toBeGreaterThan(3);
     expect(goals).toBeLessThan(60);
     expect(restarts).toBeGreaterThan(20);
@@ -73,6 +95,59 @@ describe('football match', () => {
     step(m, [{ ...NO_INPUT, pass: true }, NO_INPUT]);
     play(m, 90);
     expect(m.phase).toBe('play');
+  });
+
+  it('keeps the other team out of the centre circle until the kick-off', () => {
+    const outside = (m: MatchState) => {
+      const r = m.restart;
+      if (m.phase !== 'restart' || r?.kind !== 'kickoff') return;
+      m.players.forEach((p, i) => {
+        if (p.off || i === r.taker) return;
+        if (p.side !== r.side)
+          expect(Math.hypot(p.x - r.x, p.z - r.z)).toBeGreaterThanOrEqual(CIRCLE_RADIUS);
+        // Everyone in their own half (the kicking side's 10 stands beside the ball).
+        if (p.side === r.side && p.num === 10) return;
+        const f = (p.side === 0 ? 1 : -1) * (m.half === 1 ? 1 : -1);
+        expect(p.x * f).toBeLessThanOrEqual(0);
+      });
+    };
+    // The CPU against the CPU: through every kick-off of whole matches, nobody walks in, and the
+    // CPU's players wait where they were put.
+    [3, 8].forEach((seed) => {
+      const m = createMatch(setup(seed));
+      let waited = 0;
+      while (m.phase !== 'over') {
+        const before = m.players.map((p) => [p.x, p.z]);
+        const waiting = m.phase === 'restart' && m.restart?.kind === 'kickoff' && !m.scene;
+        step(m, []);
+        outside(m);
+        if (waiting && m.phase === 'restart') {
+          waited += 1;
+          m.players.forEach((p, i) => {
+            if (p.off || i === m.restart?.taker) return;
+            expect(Math.hypot(p.x - before[i][0], p.z - before[i][1])).toBeLessThan(0.05);
+          });
+        }
+      }
+      expect(waited).toBeGreaterThan(100);
+    });
+    // A person on the side waiting runs straight at the ball: stopped at the circle.
+    const m = createMatch(setup(5, { slots: [1] }));
+    const me = m.people[0].control;
+    for (let t = 0; t < 60 && m.phase === 'restart'; t += 1) {
+      const p = m.players[me];
+      const d = Math.hypot(p.x, p.z) || 1;
+      step(m, [
+        {
+          ...NO_INPUT,
+          mx: Math.round((-p.x / d) * 100),
+          mz: Math.round((-p.z / d) * 100),
+          sprint: true,
+        },
+      ]);
+      outside(m);
+    }
+    expect(Math.hypot(m.players[me].x, m.players[me].z)).toBeLessThan(CIRCLE_RADIUS + 1.5);
   });
 
   it('lets a person run with the ball and shoot', () => {

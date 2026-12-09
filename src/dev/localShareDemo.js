@@ -1,6 +1,6 @@
 // A generated feed for the opt-in presenter on localhost. It uses no device or desktop capture.
 if (window.top !== window && sessionStorage.getItem('blazeroom-local-share-demo') === 'true') {
-  navigator.mediaDevices.getDisplayMedia = async () => {
+  navigator.mediaDevices.getDisplayMedia = async (constraints) => {
     const canvas = document.createElement('canvas');
     canvas.width = 1280;
     canvas.height = 720;
@@ -27,6 +27,17 @@ if (window.top !== window && sessionStorage.getItem('blazeroom-local-share-demo'
     draw();
     const stream = canvas.captureStream(15);
     const [track] = stream.getVideoTracks();
+    // A quiet tone stands for the PC's sound, so viewers' sound subscriptions can be checked.
+    if (constraints?.audio) {
+      const context = new AudioContext();
+      const tone = context.createOscillator();
+      const gain = context.createGain();
+      gain.gain.value = 0.05;
+      const sink = context.createMediaStreamDestination();
+      tone.connect(gain).connect(sink);
+      tone.start();
+      stream.addTrack(sink.stream.getAudioTracks()[0]);
+    }
     const interval = window.setInterval(() => {
       if (track.readyState === 'ended') window.clearInterval(interval);
       else draw();

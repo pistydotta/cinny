@@ -590,10 +590,12 @@ export const inTunnel = (p: Player): boolean => p.out === 'red' && dist(p, TUNNE
 // The match no longer steps, so these play until the screen closes.
 export const fullTime = (m: MatchState): void => {
   const [a, b] = m.score;
+  let winner: Side | undefined = m.shootout?.winner;
+  if (a !== b) winner = a > b ? 0 : 1;
   m.players.forEach((p) => {
     if (p.out === 'red') return;
     let action: Action = 'clap';
-    if (a !== b) action = a > b === (p.side === 0) ? 'cheer' : 'dejected';
+    if (winner !== undefined) action = winner === p.side ? 'cheer' : 'dejected';
     p.action = action;
     p.busy = 1e6;
     p.vx = 0;

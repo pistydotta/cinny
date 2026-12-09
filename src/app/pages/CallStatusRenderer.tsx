@@ -4,6 +4,7 @@ import { CallStatus } from '../features/call-status';
 import { useSelectedRoom } from '../hooks/router/useSelectedRoom';
 import { ScreenSize, useScreenSizeContext } from '../hooks/useScreenSize';
 import { ShareAutoWatch } from '../features/screen-share/ShareAutoWatch';
+import { ShareIssueNotice } from '../features/screen-share/ShareIssueNotice';
 
 export function CallStatusRenderer() {
   const callEmbed = useCallEmbed();
@@ -18,6 +19,7 @@ export function CallStatusRenderer() {
   return (
     <>
       <ShareAutoWatch callEmbed={callEmbed} />
+      <ShareIssueNotice callEmbed={callEmbed} />
       {!hidden && <CallStatus callEmbed={callEmbed} />}
     </>
   );

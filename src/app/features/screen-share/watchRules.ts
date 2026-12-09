@@ -5,8 +5,13 @@ const VOLUME_KEY = 'blazeroom.screenShareVolume';
 // Two people in the call means the one watching is the only possible viewer, so the share opens
 // by itself. Several devices of one person count once. undefined: fewer than two people listed,
 // wait. A remote share means at least two are there, so a shorter list is still loading.
-export const shouldAutoWatch = (memberUserIds: string[]): boolean | undefined => {
-  const people = new Set(memberUserIds).size;
+// The viewer counts too: while they join, their own membership isn't listed yet, and a call of
+// three looked like two, so the share opened, sound and all, for someone who never chose it.
+export const shouldAutoWatch = (
+  memberUserIds: string[],
+  myUserId?: string
+): boolean | undefined => {
+  const people = new Set(myUserId ? [...memberUserIds, myUserId] : memberUserIds).size;
   if (people < 2) return undefined;
   return people === 2;
 };

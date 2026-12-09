@@ -24,6 +24,7 @@ import {
   getGamesHordePath,
   getGamesFootballPath,
   getGamesFootballMatchPath,
+  getGamesFootballCupPath,
   getGamesTableGamePath,
   getGamesPokerPath,
   getGamesPokerPracticePath,
@@ -89,7 +90,7 @@ export function HordeGamePage() {
 export function FootballGamePage() {
   const mx = useMatrixClient();
   const navigate = useNavigate();
-  const { matchId } = useParams();
+  const { matchId, cupId } = useParams();
   const [search] = useSearchParams();
   const as = search.get('as');
   const getToken = useCallback(() => mx.getAccessToken(), [mx]);
@@ -110,6 +111,9 @@ export function FootballGamePage() {
       matchRole={as === 'play' || as === 'watch' ? as : undefined}
       onOpenMatch={(id, role) => navigate(`${getGamesFootballMatchPath(id)}?as=${role}`)}
       onCloseMatch={() => navigate(getGamesFootballPath())}
+      cupId={cupId ? decodeURIComponent(cupId) : undefined}
+      onOpenCup={(id) => navigate(getGamesFootballCupPath(id))}
+      onCloseCup={() => navigate(getGamesFootballPath())}
     />
   );
 }

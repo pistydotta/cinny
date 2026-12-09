@@ -146,6 +146,8 @@ describe('football referee', () => {
       m.players[slider].actX = 1;
       m.players[slider].actZ = 0;
       hold(m, NO_INPUT, 20);
+      // They run there, nobody is put there at once.
+      for (let t = 0; t < 1200 && m.restart?.going; t += 1) hold(m, NO_INPUT, 1);
       if (m.restart?.kind === 'freekick') {
         const { x, z } = m.restart;
         const near = m.players.filter(

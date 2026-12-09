@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // rxjs is only a transitive dependency here; it proves `changes` interoperates with the real thing.
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { combineLatest, of } from 'rxjs';
-import { canRetryWithoutSound, createShareStore, wrapGetDisplayMedia } from './shareState';
+import { createShareStore, soundRetryFor, wrapGetDisplayMedia } from './shareState';
 
 // Same shape as the BehaviorSubjects in the Element Call bundle: subscribe(fn) emits the
 // current value at once and returns { unsubscribe }.
@@ -330,6 +330,96 @@ describe('remote share downloads', () => {
     participant.publish('screen_share_audio', fakePublication());
     store.layoutShares([]);
     expect(next).not.toHaveBeenCalled();
+  });
+});
+
+describe('share sound arriving before its view model', () => {
+  // A LiveKit participant that delivers tracks: its share sound is subscribed by the server on its
+  // own, before Element Call has made the share's view model.
+  const sharer = (identity = '@bob:example.org:DEV') => {
+    let onSubscribed: ((track: unknown, publication: unknown) => void) | undefined;
+    const sound = {
+      ...fakePublication(),
+      source: 'screen_share_audio',
+      track: undefined as { mediaStreamTrack: { enabled: boolean } } | undefined,
+    };
+    const video = { ...fakePublication(), source: 'screen_share' };
+    sound.setSubscribed = vi.fn((on: boolean) => {
+      sound.isDesired = on;
+    });
+    const participant = {
+      identity,
+      getTrackPublication: (source: string) =>
+        (({ screen_share_audio: sound, screen_share: video } as Record<string, unknown>)[source]),
+      on: vi.fn((event: string, fn: (track: unknown, publication: unknown) => void) => {
+        if (event === 'trackSubscribed') onSubscribed = fn;
+      }),
+      off: vi.fn(),
+    };
+    const deliver = () => {
+      sound.track = { mediaStreamTrack: { enabled: true } };
+      onSubscribed?.(sound.track, sound);
+      return sound.track.mediaStreamTrack as { enabled: boolean };
+    };
+    return { participant, sound, video, deliver };
+  };
+  const asParticipant = (p: unknown) =>
+    p as Parameters<ReturnType<typeof createShareStore>['guardParticipant']>[0];
+
+  it('silences and drops share sound from someone nobody is watching', () => {
+    const store = newStore();
+    const { participant, sound, deliver } = sharer();
+    store.guardParticipant(asParticipant(participant));
+    const track = deliver();
+    expect(track.enabled).toBe(false);
+    expect(sound.setSubscribed).toHaveBeenCalledWith(false);
+  });
+
+  it('silences sound already playing when the person is first seen', () => {
+    const store = newStore();
+    const { participant, sound } = sharer();
+    sound.track = { mediaStreamTrack: { enabled: true } };
+    store.guardParticipant(asParticipant(participant));
+    expect(sound.track?.mediaStreamTrack.enabled).toBe(false);
+  });
+
+  it('leaves the sound of a watched share alone, and listens once per person', () => {
+    const store = newStore();
+    const { participant, sound, deliver } = sharer('@alice:example.org:DEV');
+    const vm = fakeVm('@alice:example.org:DEV:0:screen-share');
+    store.layoutShares(asVms([vm]));
+    store.watch(vm.id, 0.5);
+    store.guardParticipant(asParticipant(participant));
+    store.guardParticipant(asParticipant(participant));
+    expect(participant.on).toHaveBeenCalledTimes(1);
+    expect(deliver().enabled).toBe(true);
+    expect(sound.setSubscribed).not.toHaveBeenCalled();
+  });
+
+  it('turns a silenced sound back on when the share is watched', () => {
+    const store = newStore();
+    const { participant, video, deliver } = sharer('@alice:example.org:DEV');
+    store.guardParticipant(asParticipant(participant));
+    const track = deliver();
+    const video$ = fakeSubject<unknown>({
+      participant,
+      publication: video,
+      source: 'screen_share',
+    });
+    const vm = fakeVm('@alice:example.org:DEV:0:screen-share', { video$ });
+    store.layoutShares(asVms([vm]));
+    store.watch(vm.id, 0.5);
+    expect(track.enabled).toBe(true);
+  });
+
+  it('ignores a missing participant and other tracks', () => {
+    const store = newStore();
+    expect(() => store.guardParticipant(null)).not.toThrow();
+    const { participant, video } = sharer();
+    store.guardParticipant(asParticipant(participant));
+    const camera = { mediaStreamTrack: { enabled: true } };
+    (participant.on.mock.calls[0][1] as (t: unknown, p: unknown) => void)(camera, video);
+    expect(camera.mediaStreamTrack.enabled).toBe(true);
   });
 });
 
@@ -686,9 +776,9 @@ describe('wrapGetDisplayMedia', () => {
     expect(store.getSnapshot().local?.name).toBe('Screen 1');
   });
 
-  it('a failed getDisplayMedia leaves the state alone and rethrows', async () => {
+  it('a cancelled getDisplayMedia leaves the state alone and rethrows', async () => {
     const store = newStore();
-    const error = new Error('denied');
+    const error = new DOMException('Permission denied', 'NotAllowedError');
     const mediaDevices = { getDisplayMedia: vi.fn().mockRejectedValue(error) };
     wrapGetDisplayMedia(mediaDevices as never, store);
     const before = store.getSnapshot();
@@ -706,6 +796,40 @@ describe('wrapGetDisplayMedia', () => {
     await expect(mediaDevices.getDisplayMedia({ video: true, audio: true })).resolves.toBe(stream);
     expect(original).toHaveBeenLastCalledWith({ video: true, audio: false });
     expect(store.getSnapshot().local?.hasSound).toBe(false);
+    expect(store.getSnapshot().issue).toEqual({ kind: 'no-sound' });
+  });
+
+  it('an older app picks again, and the person is told why', async () => {
+    const store = newStore();
+    const stream = fakeStream([fakeTrack('video', 'Screen 1')]);
+    const failed = new DOMException('Could not start audio source', 'NotReadableError');
+    const original = vi.fn().mockRejectedValueOnce(failed).mockResolvedValueOnce(stream);
+    const mediaDevices = { getDisplayMedia: original };
+    wrapGetDisplayMedia(mediaDevices as never, store, { retryWithoutSound: 'again' });
+    await expect(mediaDevices.getDisplayMedia({ video: true, audio: true })).resolves.toBe(stream);
+    expect(original).toHaveBeenLastCalledWith({ video: true, audio: false });
+    expect(store.getSnapshot().issue).toEqual({ kind: 'pick-again' });
+  });
+
+  it('says a share failed instead of doing nothing, but not after a cancel', async () => {
+    const failed = new DOMException('Could not start video source', 'NotReadableError');
+    const store = newStore();
+    const mediaDevices = { getDisplayMedia: vi.fn().mockRejectedValue(failed) };
+    wrapGetDisplayMedia(mediaDevices as never, store);
+    await expect(mediaDevices.getDisplayMedia({ video: true })).rejects.toBe(failed);
+    const first = store.getSnapshot().issue;
+    expect(first).toEqual({ kind: 'failed' });
+    await expect(mediaDevices.getDisplayMedia({ video: true })).rejects.toBe(failed);
+    expect(store.getSnapshot().issue).not.toBe(first);
+
+    const cancelled = newStore();
+    const refused = new DOMException('Permission denied', 'NotAllowedError');
+    const retried = {
+      getDisplayMedia: vi.fn().mockRejectedValueOnce(failed).mockRejectedValueOnce(refused),
+    };
+    wrapGetDisplayMedia(retried as never, cancelled, { retryWithoutSound: true });
+    await expect(retried.getDisplayMedia({ video: true, audio: true })).rejects.toBe(refused);
+    expect(cancelled.getSnapshot().issue).toEqual({ kind: 'no-sound' });
   });
 
   it('does not ask again after a refusal, without sound requested, or outside the app', async () => {
@@ -727,20 +851,20 @@ describe('wrapGetDisplayMedia', () => {
     );
   });
 
-  it('retries only in Windows apps that answer the second request themselves', () => {
+  it('retries with the same source in new Windows apps, through the picker in older ones', () => {
     const app = (version: string) =>
       `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Blazeroom/${version} Chrome/140.0.0.0 Electron/45.1.0 Safari/537.36`;
-    expect(canRetryWithoutSound(app('0.2.3'))).toBe(true);
-    expect(canRetryWithoutSound(app('0.10.0'))).toBe(true);
-    expect(canRetryWithoutSound(app('1.0.0'))).toBe(true);
-    expect(canRetryWithoutSound(app('0.2.2'))).toBe(false);
-    expect(canRetryWithoutSound(app('0.1.9'))).toBe(false);
+    expect(soundRetryFor(app('0.2.3'))).toBe('same');
+    expect(soundRetryFor(app('0.10.0'))).toBe('same');
+    expect(soundRetryFor(app('1.0.0'))).toBe('same');
+    expect(soundRetryFor(app('0.2.2'))).toBe('again');
+    expect(soundRetryFor(app('0.1.9'))).toBe('again');
     expect(
-      canRetryWithoutSound(
+      soundRetryFor(
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
       )
-    ).toBe(false);
-    expect(canRetryWithoutSound(undefined)).toBe(false);
+    ).toBeNull();
+    expect(soundRetryFor(undefined)).toBeNull();
   });
 });
 

@@ -95,6 +95,7 @@ export const GAMES_IDLE_PATH = '/games/idle/';
 export const GAMES_HORDE_PATH = '/games/horde/';
 export const GAMES_FOOTBALL_PATH = '/games/football/';
 export const GAMES_FOOTBALL_MATCH_PATH = '/games/football/match/:matchId/';
+export const GAMES_FOOTBALL_CUP_PATH = '/games/football/cup/:cupId/';
 export const GAMES_TRUCO_PATH = '/games/truco/';
 export const GAMES_FODINHA_PATH = '/games/fodinha/';
 export const GAMES_CHESS_PATH = '/games/chess/';

@@ -106,7 +106,7 @@ describe('football scenes', () => {
 
   it('the CPU coach makes changes in the second half, one scene each', () => {
     const seen: GameEvent[] = [];
-    const m = run(createMatch(setup(4)), Infinity, seen);
+    const m = run(createMatch(setup(5)), Infinity, seen);
     expect(m.phase).toBe('over');
     ([0, 1] as Side[]).forEach((side) => {
       const subs = m.subs.filter((s) => s.side === side);
@@ -209,7 +209,7 @@ describe('football scenes', () => {
   });
 
   it('a copy taken in the middle of a scene steps on the same (rollback)', () => {
-    const m = createMatch(setup(4));
+    const m = createMatch(setup(5));
     while (m.phase !== 'over' && m.scene?.kind !== 'sub') step(m, []);
     expect(m.scene?.kind).toBe('sub');
     const copy = structuredClone(m);

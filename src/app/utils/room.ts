@@ -29,6 +29,8 @@ import {
   StateEvent,
   UnreadInfo,
 } from '../../types/matrix/room';
+import { unreadInLoadedEvents } from '../features/call-notify/loadedUnread';
+import { latestReceiptTs } from '../features/call-notify/receiptTs';
 
 export const getStateEvent = (
   room: Room,
@@ -224,13 +226,16 @@ export const roomHaveUnread = (mx: MatrixClient, room: Room) => {
     return false;
   }
 
-  for (let i = liveEvents.length - 1; i >= 0; i -= 1) {
-    const event = liveEvents[i];
-    if (!event) return false;
-    if (event.getId() === readUpToId) return false;
-    if (isNotificationEvent(event)) return true;
-  }
-  return true;
+  return unreadInLoadedEvents({
+    events: liveEvents.map((event) => ({
+      id: event.getId(),
+      ts: event.getTs(),
+      notifies: isNotificationEvent(event),
+    })),
+    readUpToId,
+    receiptTs: latestReceiptTs(room, userId),
+    serverTotal: room.getUnreadNotificationCount(NotificationCountType.Total),
+  });
 };
 
 export const getUnreadInfo = (room: Room): UnreadInfo => {

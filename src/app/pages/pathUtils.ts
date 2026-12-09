@@ -38,6 +38,7 @@ import {
   GAMES_HORDE_PATH,
   GAMES_FOOTBALL_PATH,
   GAMES_FOOTBALL_MATCH_PATH,
+  GAMES_FOOTBALL_CUP_PATH,
 } from './paths';
 import { trimLeadingSlash, trimTrailingSlash } from '../utils/common';
 import { HashRouterConfig } from '../hooks/useClientConfig';
@@ -181,8 +182,12 @@ export const getGamesHordePath = (): string => GAMES_HORDE_PATH;
 export const getGamesFootballPath = (): string => GAMES_FOOTBALL_PATH;
 export const getGamesFootballMatchPath = (matchId: string): string =>
   generatePath(GAMES_FOOTBALL_MATCH_PATH, { matchId: encodeURIComponent(matchId) });
-export const getGamesTableGamePath = (kind: 'truco' | 'fodinha' | 'chess', tableId?: string): string =>
-  `/games/${kind}/${tableId ? `table/${encodeURIComponent(tableId)}/` : ''}`;
+export const getGamesFootballCupPath = (cupId: string): string =>
+  generatePath(GAMES_FOOTBALL_CUP_PATH, { cupId: encodeURIComponent(cupId) });
+export const getGamesTableGamePath = (
+  kind: 'truco' | 'fodinha' | 'chess',
+  tableId?: string
+): string => `/games/${kind}/${tableId ? `table/${encodeURIComponent(tableId)}/` : ''}`;
 export const getGamesPokerPracticePath = (): string => GAMES_POKER_PRACTICE_PATH;
 export const getGamesPokerTournamentPath = (): string => GAMES_POKER_TOURNAMENT_PATH;
 export const getGamesPokerTablePath = (tableId: string): string =>

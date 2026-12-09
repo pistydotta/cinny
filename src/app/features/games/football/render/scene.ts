@@ -35,6 +35,22 @@ type Body = {
   drop: number;
   // A clock for the body's own bobbing and rolling.
   t: number;
+  // Both hands, where a keeper holds the ball.
+  hands: THREE.Object3D[];
+  // The way the body faces on screen: the engine's, except a keeper facing the ball while
+  // stepping along the line; eased so a body never snaps round.
+  face: number;
+  // A dive: seconds since it started and how far the body is rolled onto its side (0 to 1).
+  diveT: number;
+  roll: number;
+  rollSide: number;
+  // Where the engine had the body last frame and how far it is drawn from it now: a jump the
+  // running speed can't explain (a rollback online, the fall of a fouled player) is eased
+  // away instead of drawn as a teleport.
+  lastX: number;
+  lastZ: number;
+  offX: number;
+  offZ: number;
 };
 
 // Which clip each action plays, and whether it plays once. Actions moving the body (a run
@@ -44,7 +60,7 @@ const MOVE_CLIPS: Partial<
 > = {
   kick: { clip: 'kick', once: true },
   slide: { clip: 'Slide_Start', once: true, speed: 1.3 },
-  dive: { clip: 'NinjaJump_Start', once: true, speed: 1.4 },
+  dive: { clip: 'dive', once: false },
   fall: { clip: 'Hit_Knockback', once: true, speed: 1.2 },
   celebrate: { clip: 'Yes', once: false },
   throw: { clip: 'OverhandThrow', once: true, speed: 1.5 },
@@ -125,12 +141,42 @@ const playClip = (body: Body, name: string, once: boolean, speed = 1) => {
 // The run's pace matched to the feet: about 2.2 m per stride cycle at a jog, longer sprinting.
 const runSpeed = (speed: number) => speed / (1.6 + speed * 0.12);
 
+// Turning the short way round.
+const angleDiff = (a: number, b: number) => {
+  let d = b - a;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+};
+
+// A keeper below this speed keeps facing the ball and steps sideways or backpedals.
+const KEEPER_STEP_SPEED = 4.5;
+
+// What a keeper does with the ball on screen: held to the chest (or in the dive that caught
+// it), or nothing special.
+type Keeper = { facing: boolean; holding: boolean } | undefined;
+
 // Picks the clip for what the player is doing: an action's own clip, a walk or a run at a pace
-// that matches the feet to the ground, or standing.
-const animate = (body: Body, p: Pick<Player, 'vx' | 'vz' | 'action' | 'role'>, dt: number) => {
+// that matches the feet to the ground, or standing. A keeper facing the ball side-steps,
+// backpedals or stands ready; holding it, hugs it.
+const animate = (
+  body: Body,
+  p: Pick<Player, 'vx' | 'vz' | 'action' | 'role'>,
+  dt: number,
+  keeper?: Keeper
+) => {
   const speed = Math.hypot(p.vx, p.vz);
   const move = MOVE_CLIPS[p.action];
-  if (move?.moving) {
+  // Along the body and across it, for a keeper facing the ball.
+  const along = Math.cos(body.face) * p.vx + Math.sin(body.face) * p.vz;
+  const across = Math.abs(-Math.sin(body.face) * p.vx + Math.cos(body.face) * p.vz);
+  if (keeper?.holding && !move && speed < 2.3) {
+    playClip(body, 'hold', false);
+  } else if (keeper?.facing && !move && speed > 0.35) {
+    if (across > Math.abs(along)) playClip(body, 'shuffle', false, Math.max(0.6, speed / 1.6));
+    // Backpedalling: the walk played backwards.
+    else playClip(body, 'walk', false, (along < 0 ? -1 : 1) * Math.max(0.5, speed / 1.45));
+  } else if (move?.moving) {
     playClip(body, move.clip, false, runSpeed(Math.max(speed, 3)));
   } else if (move) {
     if (body.lastAction !== p.action) playClip(body, move.clip, move.once, move.speed);
@@ -141,6 +187,13 @@ const animate = (body: Body, p: Pick<Player, 'vx' | 'vz' | 'action' | 'role'>, d
     playClip(body, 'walk', false, Math.max(0.5, speed / 1.45));
   } else {
     playClip(body, p.role === 'gk' ? 'ready' : 'idle', false);
+  }
+  // A dive rolls the body onto its side as it takes off and back up after it.
+  if (p.action === 'dive') {
+    body.diveT = body.lastAction === 'dive' ? body.diveT + dt : 0;
+    body.roll += (Math.min(1, body.diveT / 0.16) - body.roll) * (1 - Math.exp(-dt * 30));
+  } else {
+    body.roll += (0 - body.roll) * (1 - Math.exp(-dt * 7));
   }
   body.lastAction = p.action;
   body.mixer.update(dt);
@@ -171,6 +224,48 @@ const place = (body: Body, x: number, z: number, face: number, action: Action) =
     root.position.y += 0.14 * body.lie;
   }
   if (action === 'cheer') root.position.y += Math.max(0, Math.sin(body.t * 9)) * 0.22;
+  if (body.roll > 0.01) {
+    // The dive: rolled about the feet toward the ball (the model's left is local +x, so a roll
+    // to its right is a positive turn about z), lifted off the ground in an arc and then lying
+    // on the side; the feet trail a little so the hands reach about as far as the engine's.
+    const flight = action === 'dive' ? Math.sin(Math.PI * Math.min(1, body.diveT / 0.45)) : 0;
+    root.rotateZ(body.rollSide * body.roll * 1.35);
+    root.position.y += flight * 0.45 + 0.08 * body.roll;
+    const back = -0.4 * body.roll * body.rollSide;
+    root.position.x += back * -Math.sin(face);
+    root.position.z += back * Math.cos(face);
+  }
+};
+
+// Eases away a jump of a drawn body that its speed can't explain. `live` is false when the
+// picture cuts (a replay), and then it is drawn where it is.
+const smoothed = (
+  body: Body,
+  x: number,
+  z: number,
+  vx: number,
+  vz: number,
+  dt: number,
+  live: boolean
+): [number, number] => {
+  const jx = x - (body.lastX + vx * dt);
+  const jz = z - (body.lastZ + vz * dt);
+  const jump = Math.hypot(jx, jz);
+  // The engine steps 60 times a second, not once a frame: allow for a frame or two of running.
+  const usual = 0.3 + 2 * Math.hypot(vx, vz) * dt;
+  if (!live || jump > 6) {
+    body.offX = 0;
+    body.offZ = 0;
+  } else if (jump > usual) {
+    body.offX -= jx;
+    body.offZ -= jz;
+  }
+  body.lastX = x;
+  body.lastZ = z;
+  const k = Math.exp(-dt * 10);
+  body.offX *= k;
+  body.offZ *= k;
+  return [x + body.offX, z + body.offZ];
 };
 
 // The fourth official's board: the number coming on in green over the one going off in red.
@@ -219,6 +314,17 @@ const ballTexture = (): THREE.CanvasTexture => {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+};
+
+// A penalty, from its set-up until it is over, and a whole shootout: the TV camera looks between
+// the spot and the goal, so whoever keeps goal sees the keeper and the taker at once.
+const penaltyFocus = (m: MatchState): { x: number; z: number; zoom: number } | undefined => {
+  let end = 0;
+  if (m.shootout) end = m.shootout.end;
+  else if (m.penalty && m.phase === 'restart') end = Math.sign(m.restart?.x ?? 0);
+  else if (m.penalty && m.phase === 'play') end = Math.sign(m.players[m.penalty.keeper].x);
+  if (!end) return undefined;
+  return { x: end * (HALF_LENGTH - 7), z: 0, zoom: 0.85 };
 };
 
 export class FootballScene {
@@ -270,6 +376,12 @@ export class FootballScene {
   private line: THREE.Mesh;
 
   private ready = false;
+
+  // The ball drawn where the engine has it, but for a jump eased away (a catch, a rollback),
+  // as for the bodies.
+  private ballLast = new THREE.Vector3();
+
+  private ballOff = new THREE.Vector3();
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -377,8 +489,10 @@ export class FootballScene {
       const root = cloneSkinned(gltf.scene);
       const material = kitMaterial(kit, look, keeper);
       let hand: THREE.Object3D | undefined;
+      const hands: THREE.Object3D[] = [];
       root.traverse((o) => {
         if (o.name === 'hand_r') hand = o;
+        if (o.name === 'hand_r' || o.name === 'hand_l') hands.push(o);
         const mesh = o as THREE.SkinnedMesh;
         if (!mesh.isMesh) return;
         mesh.material = material;
@@ -405,12 +519,23 @@ export class FootballScene {
         lie: 0,
         drop: 0,
         t: delay,
+        hands,
+        face: 0,
+        diveT: 0,
+        roll: 0,
+        rollSide: 1,
+        lastX: 0,
+        lastZ: 0,
+        offX: 0,
+        offZ: 0,
       };
     };
     // The kit is painted once: a substitute keeper wears the keeper's colours from the bench.
     m.players.forEach((p, i) => {
       const kit = p.role === 'gk' ? keeperKit(this.kits, p.side) : this.kits[p.side];
-      this.bodies.push(body(kit, p.look, p.role === 'gk', i * 0.37));
+      const b = body(kit, p.look, p.role === 'gk', i * 0.37);
+      Object.assign(b, { face: p.face, lastX: p.x, lastZ: p.z });
+      this.bodies.push(b);
     });
 
     // The officials: a colour neither team wears; the referee's card and the flags in hand.
@@ -521,32 +646,71 @@ export class FootballScene {
   // for the clips (slowed down in a slow-motion take).
   render(m: MatchState, dt: number, replay?: ReplayView): void {
     if (!this.ready) return;
+    const key = replay ? `${replay.take}:${replay.cam}` : '';
+    const cut = key !== this.shot;
+    const { ball } = m;
+    // Where a keeper holds the ball, it is drawn in their hands.
+    let held: THREE.Vector3 | undefined;
     m.players.forEach((p, i) => {
       const body = this.bodies[i];
       // Someone sent off is drawn until they reach the tunnel; the benches are always there.
       body.root.visible = !inTunnel(p);
       if (!body.root.visible) return;
-      animate(body, p, dt);
-      place(body, p.x, p.z, p.face, p.action);
-      if (p.action === 'dive') {
-        // Thrown sideways toward the dive.
-        const right = -Math.sin(p.face) * p.actX + Math.cos(p.face) * p.actZ;
-        body.root.rotateZ(-Math.sign(right || 1) * 1.1);
-        body.root.position.y = 0.35;
-      } else if (p.action === 'slide') {
-        body.root.position.y = 0;
+      const keeper = p.role === 'gk' && !p.off ? this.keeperView(m, i) : undefined;
+      // A keeper stepping along the line faces the ball; a dive keeps the way it took off.
+      let target = p.face;
+      if (p.action === 'dive') target = body.face;
+      else if (keeper?.facing) target = Math.atan2(ball.z - p.z, ball.x - p.x);
+      body.face = cut
+        ? target
+        : body.face + angleDiff(body.face, target) * (1 - Math.exp(-dt * 12));
+      if (p.action === 'dive' && body.lastAction !== 'dive') {
+        // Which way it goes, from the body as drawn: toward its right is +1.
+        const right = -Math.sin(body.face) * p.actX + Math.cos(body.face) * p.actZ;
+        body.rollSide = right < 0 ? -1 : 1;
+      }
+      animate(body, p, dt, keeper);
+      const [x, z] = smoothed(body, p.x, p.z, p.vx, p.vz, dt, !replay && !cut);
+      place(body, x, z, body.face, p.action);
+      if (p.action === 'slide') body.root.position.y = 0;
+      // Hugged, or caught in the dive (a keeper running with it carries it as before).
+      const inHands = body.current === 'hold' || p.action === 'dive';
+      if (keeper?.holding && inHands && body.hands.length === 2) {
+        body.root.updateMatrixWorld(true);
+        const a = body.hands[0].getWorldPosition(new THREE.Vector3());
+        held = body.hands[1].getWorldPosition(new THREE.Vector3()).add(a).multiplyScalar(0.5);
       }
     });
 
-    const { ball } = m;
-    this.ball.position.set(ball.x, ball.y + BALL_RADIUS * 0.25, ball.z);
+    if (held) {
+      this.ball.position.copy(held);
+      this.ballOff.set(0, 0, 0);
+      this.ballLast.set(ball.x, ball.y, ball.z);
+    } else {
+      // A jump the ball's own speed can't explain (out of a keeper's hands, a rollback) is
+      // eased away; a cut or a restart's ball put on its spot is drawn as it is.
+      const jump = new THREE.Vector3(ball.x, ball.y, ball.z)
+        .sub(this.ballLast)
+        .addScaledVector(new THREE.Vector3(ball.vx, ball.vy, ball.vz), -dt);
+      const size = jump.length();
+      const usual = 0.9 + 2 * Math.hypot(ball.vx, ball.vy, ball.vz) * dt;
+      if (replay || cut || size > 6) this.ballOff.set(0, 0, 0);
+      else if (size > usual) this.ballOff.sub(jump);
+      this.ballOff.multiplyScalar(Math.exp(-dt * 12));
+      this.ballLast.set(ball.x, ball.y, ball.z);
+      this.ball.position.set(
+        ball.x + this.ballOff.x,
+        Math.max(BALL_RADIUS * 0.75, ball.y + this.ballOff.y) + BALL_RADIUS * 0.25,
+        ball.z + this.ballOff.z
+      );
+    }
     const v = Math.hypot(ball.vx, ball.vz);
     if (v > 0.05) {
       const axis = new THREE.Vector3(ball.vz, 0, -ball.vx).normalize();
       this.ball.rotateOnWorldAxis(axis, (v * dt) / (BALL_RADIUS * 1.25));
     }
-    this.ballShadow.position.set(ball.x, 0.02, ball.z);
-    this.ballShadow.scale.setScalar(1 + ball.y * 0.15);
+    this.ballShadow.position.set(this.ball.position.x, 0.02, this.ball.position.z);
+    this.ballShadow.scale.setScalar(1 + this.ball.position.y * 0.15);
 
     m.officials.forEach((o, k) => this.placeOfficial(o, k, dt));
 
@@ -579,8 +743,6 @@ export class FootballScene {
       (arrow.material as THREE.MeshBasicMaterial).opacity = inFlight ? 0.95 : 0.55;
     });
 
-    const key = replay ? `${replay.take}:${replay.cam}` : '';
-    const cut = key !== this.shot;
     this.shot = key;
     this.line.visible = replay?.line !== undefined;
     if (replay) this.replayCamera(m, replay, dt, cut);
@@ -588,13 +750,29 @@ export class FootballScene {
     this.renderer.render(this.scene, this.camera);
   }
 
+  // How a keeper is drawn: facing the ball while stepping about in play, or holding it.
+  // eslint-disable-next-line class-methods-use-this
+  private keeperView(m: MatchState, i: number): Keeper {
+    const p = m.players[i];
+    const { ball } = m;
+    const holding = ball.owner === i && ball.y > 0.5;
+    const speed = Math.hypot(p.vx, p.vz);
+    const live = m.phase === 'play' || m.phase === 'restart';
+    const facing =
+      live && !holding && p.action === 'none' && speed < KEEPER_STEP_SPEED && ball.owner !== i;
+    return { facing, holding };
+  }
+
   // The TV camera: on the near touchline, high, sliding along with the ball; during a scene it
   // closes in on what matters (the card, the scorer, the substitution at the far line). Back
   // from a replay it cuts straight to where it should be.
   private tvCamera(m: MatchState, dt: number, cut: boolean) {
     const { ball } = m;
-    const focus = sceneFocus(m);
-    const tx = Math.max(-HALF_LENGTH + 14, Math.min(HALF_LENGTH - 14, focus?.x ?? ball.x));
+    const spot = penaltyFocus(m);
+    const focus = spot ?? sceneFocus(m);
+    // A penalty frames the taker and the keeper together, so the camera may go nearer the goal.
+    const edge = HALF_LENGTH - (spot ? 6 : 14);
+    const tx = Math.max(-edge, Math.min(edge, focus?.x ?? ball.x));
     const tz = focus
       ? Math.max(-HALF_WIDTH - 2, Math.min(HALF_WIDTH, focus.z)) * 0.8
       : Math.max(-HALF_WIDTH + 6, Math.min(HALF_WIDTH - 6, ball.z)) * 0.55;

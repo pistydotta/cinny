@@ -77,6 +77,73 @@ function SubBanner({ sub, teams }: { sub: NonNullable<Hud['sub']>; teams: [Team,
   );
 }
 
+// The shootout's kicks so far, a row per side, at least five places each.
+function ShootoutTally({
+  shootout,
+  teams,
+}: {
+  shootout: NonNullable<Hud['shootout']>;
+  teams: [Team, Team];
+}) {
+  const places = Math.max(5, shootout.kicks[0].length, shootout.kicks[1].length);
+  return (
+    <div className={css.Shootout} aria-label={tr('football.shootout.title', 'Penalty shootout')}>
+      {([0, 1] as Side[]).map((side) => (
+        <React.Fragment key={side}>
+          <span
+            className={
+              shootout.winner === undefined && shootout.turn === side ? css.ShootoutTurn : undefined
+            }
+          >
+            {teams[side].short}
+          </span>
+          <span className={css.Kicks}>
+            {Array.from({ length: places }, (_, k) => {
+              const kick = shootout.kicks[side][k];
+              let cls = css.Kick;
+              if (kick === true) cls = `${css.Kick} ${css.KickScored}`;
+              else if (kick === false) cls = `${css.Kick} ${css.KickMissed}`;
+              // eslint-disable-next-line react/no-array-index-key
+              return <span key={k} className={cls} />;
+            })}
+          </span>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+// Between two kicks: the one just taken, or the start, or who won.
+function ShootoutBanner({
+  shootout,
+  teams,
+}: {
+  shootout: NonNullable<Hud['shootout']>;
+  teams: [Team, Team];
+}) {
+  const { last, winner } = shootout;
+  const goals = (side: Side) => shootout.kicks[side].filter(Boolean).length;
+  let title = tr('football.shootout.title', 'Penalty shootout');
+  if (last)
+    title = last.scored ? tr('football.goal', 'GOAL!') : tr('football.shootout.missed', 'Missed!');
+  let sub = tr('football.shootout.first', '{{team}} shoot first', {
+    team: teams[shootout.turn].name,
+  });
+  if (winner !== undefined)
+    sub = tr('football.shootout.won', '{{team}} win {{a}}–{{b}} on penalties', {
+      team: teams[winner].name,
+      a: Math.max(goals(0), goals(1)),
+      b: Math.min(goals(0), goals(1)),
+    });
+  else if (last) sub = `${teams[last.side].name} · ${goals(0)}–${goals(1)}`;
+  return (
+    <>
+      <span className={css.Banner}>{title}</span>
+      <span className={css.BannerSub}>{sub}</span>
+    </>
+  );
+}
+
 const replayName = (kind: ReplayKind): string =>
   ({
     goal: tr('football.replay.goal', 'Goal'),
@@ -342,8 +409,14 @@ export function MatchHud({
             {away.short}
           </span>
           <span className={css.KitBar} style={{ background: kits[1].shirt }} />
-          <span className={css.Clock}>{`${Math.min(90, hud.minute)}′`}</span>
+          <span className={css.Clock}>
+            {hud.shootout ? tr('football.shootout.short', 'Pens') : `${Math.min(90, hud.minute)}′`}
+          </span>
         </div>
+      )}
+      {hud?.shootout && <ShootoutTally shootout={hud.shootout} teams={teams} />}
+      {hud?.shootout && hud.phase === 'shootout' && (
+        <ShootoutBanner shootout={hud.shootout} teams={teams} />
       )}
       {hud?.goal && (
         <>
@@ -366,7 +439,28 @@ export function MatchHud({
       )}
       {hud?.call && <CallBanner call={hud.call} teams={teams} />}
       {hud?.sub && !hud.call && <SubBanner sub={hud.sub} teams={teams} />}
-      {hint && <span className={css.Hint}>{hint}</span>}
+      {hud && hud.duel.length > 0 ? (
+        <div className={css.DuelHint}>
+          {hud.duel.includes('taker') && (
+            <span>
+              {tr(
+                'football.duel.taker',
+                'Taking it: aim up or down with the stick, hold shoot for power'
+              )}
+            </span>
+          )}
+          {hud.duel.includes('keeper') && (
+            <span>
+              {tr(
+                'football.duel.keeper',
+                'In goal: step along the line; hold a side as it is struck to dive, or shoot to dive now'
+              )}
+            </span>
+          )}
+        </div>
+      ) : (
+        hint && <span className={css.Hint}>{hint}</span>
+      )}
       {children}
     </div>
   );
@@ -384,6 +478,7 @@ const scoreLine = (m: MatchState, side: Side) =>
 
 export function FinalScore({ match, teams }: { match: MatchState; teams: [Team, Team] }) {
   const [home, away] = teams;
+  const so = match.shootout;
   return (
     <>
       <div className={css.FinalScore}>
@@ -393,6 +488,15 @@ export function FinalScore({ match, teams }: { match: MatchState; teams: [Team, 
         </span>
         <Shirt team={away} big />
       </div>
+      {so && so.winner !== undefined && (
+        <p className={css.Scorers}>
+          {tr('football.end.shootout', '{{team}} win {{a}}–{{b}} on penalties', {
+            team: teams[so.winner].name,
+            a: so.kicks[so.winner].filter(Boolean).length,
+            b: so.kicks[1 - so.winner].filter(Boolean).length,
+          })}
+        </p>
+      )}
       <p className={css.Scorers}>
         {home.name}: {scoreLine(match, 0) || '—'}
         <br />

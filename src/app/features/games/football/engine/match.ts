@@ -10,6 +10,7 @@ import {
   keeperOf,
   len,
   loft,
+  ownGoalX,
   passTo,
   pickReceiver,
   rand,
@@ -29,7 +30,9 @@ import {
   CHARGE_MAX,
   CIRCLE_RADIUS,
   CPU,
+  KICKOFF_CLEAR,
   DIVE_REACH,
+  DIVE_STICK,
   DIVE_TICKS,
   DRIBBLE_GAP,
   DT,
@@ -52,7 +55,9 @@ import {
   JOG,
   KEEPER_MAX_HOLD,
   KEEPER_REACH,
+  LINE_STEP,
   MATCH_SECONDS,
+  PENALTY_SAVE_DROP,
   PENALTY_SPOT,
   POST_RADIUS,
   QUEUE_TICKS,
@@ -65,9 +70,14 @@ import {
   RECEIVE_HARD,
   RECEIVE_REACH,
   RESTART_PATIENCE,
+  TAKER_NEAR,
+  TAKER_RUN,
   RESTART_WAIT,
   ROLL_FIXED,
   ROLL_PER_SPEED,
+  SHOOTOUT_KICK_MAX,
+  SHOOTOUT_START,
+  SHOOTOUT_WAIT,
   SLIDE_SPEED,
   SLIDE_TICKS,
   SPRINT,
@@ -104,9 +114,19 @@ import {
   stepScene,
   subFromInput,
 } from './scenes';
+import {
+  nextTaker,
+  nextTurn,
+  shootoutWinner,
+  shootoutSpot,
+  takerOrder,
+  waitingSpot,
+} from './shootout';
 import { teamById } from './teams';
 import {
   Ball,
+  Going,
+  Restart,
   Input,
   MatchSetup,
   MatchState,
@@ -226,10 +246,17 @@ const giveControl = (m: MatchState, s: number, i: number) => {
   m.people[s].control = i;
 };
 
-// Pushes players of `side` out of a circle around (x, z).
-const clearCircle = (m: MatchState, side: Side, x: number, z: number, r: number) => {
-  m.players.forEach((p) => {
-    if (p.side !== side || p.off) return;
+// Pushes players of `side` out of a circle around (x, z), but those already on their way out.
+const clearCircle = (
+  m: MatchState,
+  side: Side,
+  x: number,
+  z: number,
+  r: number,
+  going: Going[] = []
+) => {
+  m.players.forEach((p, i) => {
+    if (p.side !== side || p.off || going.some((g) => g.i === i)) return;
     const d = len(p.x - x, p.z - z);
     if (d >= r) return;
     const k = d > 0.01 ? r / d : 1;
@@ -238,11 +265,106 @@ const clearCircle = (m: MatchState, side: Side, x: number, z: number, r: number)
   });
 };
 
+// Until the kick-off is taken, the other team stays outside the centre circle and both teams in
+// their own half (a step pushed back, not a jump: they are stopped at the line, as people
+// keep to it). The taker, and the kicking side's 10 beside them, are the exceptions.
+const keepKickoffShape = (m: MatchState, r: Restart) => {
+  m.players.forEach((p, i) => {
+    if (p.off || i === r.taker) return;
+    if (p.side !== r.side) {
+      const d = len(p.x - r.x, p.z - r.z);
+      if (d < KICKOFF_CLEAR) {
+        const ux = d > 0.01 ? (p.x - r.x) / d : -attackDir(m, p.side);
+        const uz = d > 0.01 ? (p.z - r.z) / d : 0;
+        p.x = r.x + ux * KICKOFF_CLEAR;
+        p.z = r.z + uz * KICKOFF_CLEAR;
+        const inward = -(p.vx * ux + p.vz * uz);
+        if (inward > 0) {
+          p.vx += inward * ux;
+          p.vz += inward * uz;
+        }
+      }
+    }
+    if (p.side === r.side && p.num === 10) return;
+    const f = attackDir(m, p.side);
+    if (p.x * f > -0.3) {
+      p.x = -0.3 * f;
+      if (p.vx * f > 0) p.vx = 0;
+    }
+  });
+};
+
+// A player reaches their place for a restart: the taker stands behind the ball facing where it
+// goes (with it in the hands for a throw-in), the others face the play.
+const putInPlace = (m: MatchState, g: Going, kind: RestartKind, taker: boolean) => {
+  Object.assign(m.players[g.i], { x: g.x, z: g.z, vx: 0, vz: 0, face: g.face });
+  if (!taker) return;
+  Object.assign(m.players[g.i], { action: 'none', busy: 0 });
+  if (kind === 'throw') m.ball.y = 1.9;
+};
+
+// Players on the way to their places run there (nobody is put there in one tick: it looked
+// like a teleport), and are put on the spot once close, or after TAKER_RUN ticks if something
+// kept them away. A scene holding the restart (the card, the player down) doesn't count.
+const goToPlaces = (m: MatchState) => {
+  const r = m.restart;
+  if (!r?.going) return;
+  if (!sceneHolds(m)) r.left = (r.left ?? TAKER_RUN) - 1;
+  r.going = r.going.filter((g) => {
+    const p = m.players[g.i];
+    // Sent off on the way (the offender of the foul itself): out of it, left where they are.
+    if (p.off) return false;
+    const there = len(p.x - g.x, p.z - g.z) < 0.45 || (r.left ?? 0) <= 0;
+    if (there) putInPlace(m, g, r.kind, g.i === r.taker);
+    return !there;
+  });
+  if (r.going.length === 0) {
+    r.going = undefined;
+    r.left = undefined;
+  }
+};
+
+const goingOf = (m: MatchState, i: number): Going | undefined =>
+  m.phase === 'restart' ? m.restart?.going?.find((g) => g.i === i) : undefined;
+
 // A restart: the ball on its spot, the taker beside it and everyone else sent toward their
 // places. Kick-offs put both teams back in their halves; free kicks push the other team back
 // 9.15 m and, near goal, build a wall; penalties clear the box.
-const setRestart = (m: MatchState, kind: RestartKind, side: Side, x: number, z: number) => {
+// A shootout kick is over: scored or not, the next side's turn after a pause (or the end, once
+// one side has won). The keepers change places in the pause, since attackDir follows `turn`.
+const endKick = (m: MatchState, scored: boolean) => {
+  const so = m.shootout;
+  if (!so) return;
+  so.kicks[so.turn].push(scored);
+  so.last = so.turn;
+  m.events.push({ type: 'shootout', side: so.turn, scored });
+  so.winner = shootoutWinner(so.kicks);
+  so.turn = nextTurn(so);
+  m.penalty = undefined;
+  m.restart = undefined;
+  m.call = undefined;
+  m.ball.owner = -1;
+  m.ball.shot = false;
+  m.ball.target = -1;
+  m.phase = 'shootout';
+  m.wait = SHOOTOUT_WAIT;
+};
+
+// In a shootout only its own penalties are restarts: a ball gone out ends the kick, missed.
+// `chosen` is the shootout's taker.
+const setRestart = (
+  m: MatchState,
+  kind: RestartKind,
+  side: Side,
+  x: number,
+  z: number,
+  chosen?: number
+) => {
   const { ball } = m;
+  if (m.shootout && kind !== 'penalty') {
+    endKick(m, false);
+    return;
+  }
   const f = attackDir(m, side);
   let bx = x;
   if (kind === 'penalty') bx = goalX(m, side) - f * PENALTY_SPOT;
@@ -265,9 +387,11 @@ const setRestart = (m: MatchState, kind: RestartKind, side: Side, x: number, z: 
   } else if (kind === 'goalkick') {
     taker = keeperOf(m, side);
   } else if (kind === 'penalty') {
-    taker = teammates(m, side)
-      .filter((i) => m.players[i].role !== 'gk')
-      .reduce((a, b) => (m.players[a].skill >= m.players[b].skill ? a : b));
+    taker =
+      chosen ??
+      teammates(m, side)
+        .filter((i) => m.players[i].role !== 'gk')
+        .reduce((a, b) => (m.players[a].skill >= m.players[b].skill ? a : b));
   } else {
     // Not someone lying hurt (a foul's victim), unless nobody else can.
     const outfield = teammates(m, side).filter((i) => m.players[i].role !== 'gk');
@@ -276,27 +400,28 @@ const setRestart = (m: MatchState, kind: RestartKind, side: Side, x: number, z: 
       dist(m.players[a], ball) <= dist(m.players[b], ball) ? a : b
     );
   }
-  const t = m.players[taker];
   // The taker stands behind the ball, facing into the pitch (or at goal).
   let a: number;
   if (kind === 'throw') a = datan2(-Math.sign(z), 0);
   else if (kind === 'corner') a = datan2(-Math.sign(z) * 0.6, -Math.sign(bx) || f);
   else if (kind === 'freekick' || kind === 'penalty') a = datan2(-ball.z, goalX(m, side) - ball.x);
   else a = datan2(0, f);
-  Object.assign(t, {
-    x: ball.x - dcos(a) * 0.6,
-    z: ball.z - dsin(a) * 0.6,
-    vx: 0,
-    vz: 0,
-    face: a,
-    action: 'none',
-    busy: 0,
-  });
-  if (kind === 'throw') ball.y = 1.9;
+  // Only the kick-off puts everyone in place at once; anyone else further than TAKER_NEAR
+  // from their place runs there.
+  const going: Going[] = [];
+  const sendTo = (i: number, px: number, pz: number, face: number) => {
+    const p = m.players[i];
+    const g = { i, x: px, z: pz, face };
+    if (len(p.x - px, p.z - pz) > TAKER_NEAR) going.push(g);
+    else putInPlace(m, g, kind, i === taker);
+  };
+  const spotX = ball.x - dcos(a) * 0.6;
+  const spotZ = ball.z - dsin(a) * 0.6;
+  if (kind === 'kickoff') putInPlace(m, { i: taker, x: spotX, z: spotZ, face: a }, kind, true);
+  else sendTo(taker, spotX, spotZ, a);
 
   const other = (1 - side) as Side;
-  if (kind === 'freekick' || kind === 'corner')
-    clearCircle(m, other, ball.x, ball.z, WALL_DISTANCE);
+  const wallers: number[] = [];
   if (kind === 'freekick' && len(goalX(m, side) - ball.x, ball.z) < FREEKICK_RANGE) {
     // A wall of three on the line from the ball to the goal.
     const gx = goalX(m, side);
@@ -308,15 +433,26 @@ const setRestart = (m: MatchState, kind: RestartKind, side: Side, x: number, z: 
       .sort((i, j) => dist(m.players[i], ball) - dist(m.players[j], ball))
       .slice(0, 3)
       .forEach((i, k) => {
-        const p = m.players[i];
-        Object.assign(p, {
-          x: ball.x + ux * WALL_DISTANCE - uz * (k - 1) * 0.75,
-          z: ball.z + uz * WALL_DISTANCE + ux * (k - 1) * 0.75,
-          vx: 0,
-          vz: 0,
-          face: a + Math.PI,
-        });
+        wallers.push(i);
+        sendTo(
+          i,
+          ball.x + ux * WALL_DISTANCE - uz * (k - 1) * 0.75,
+          ball.z + uz * WALL_DISTANCE + ux * (k - 1) * 0.75,
+          a + Math.PI
+        );
       });
+  }
+  if (kind === 'freekick' || kind === 'corner') {
+    // The rest of the other team back to 9.15 m from the ball.
+    m.players.forEach((p, i) => {
+      if (p.side !== other || p.off || wallers.includes(i)) return;
+      const d = len(p.x - ball.x, p.z - ball.z);
+      if (d >= WALL_DISTANCE) return;
+      const k = d > 0.01 ? WALL_DISTANCE / d : 1;
+      const px = ball.x + (p.x - ball.x) * k + (d > 0.01 ? 0 : WALL_DISTANCE);
+      const pz = ball.z + (p.z - ball.z) * k;
+      sendTo(i, px, pz, datan2(ball.z - pz, ball.x - px));
+    });
   }
   if (kind === 'penalty') {
     // Everyone but the taker and the keeper out of the box, behind the ball.
@@ -324,14 +460,16 @@ const setRestart = (m: MatchState, kind: RestartKind, side: Side, x: number, z: 
     m.players.forEach((p, i) => {
       if (p.off || i === taker) return;
       if (p.role === 'gk' && p.side === other) {
-        Object.assign(p, { x: gx - f * 0.3, z: 0, vx: 0, vz: 0, face: a + Math.PI });
+        sendTo(i, gx - f * 0.3, 0, a + Math.PI);
         return;
       }
       if (Math.abs(p.x - gx) < BOX_DEPTH + 1 && Math.abs(p.z) < BOX_HALF_WIDTH + 1)
-        Object.assign(p, { x: gx - f * (BOX_DEPTH + 2), vx: 0, vz: 0 });
+        sendTo(i, gx - f * (BOX_DEPTH + 2), p.z, p.face);
     });
   }
   m.restart = { kind, side, x: ball.x, z: ball.z, taker };
+  m.penalty = kind === 'penalty' ? { keeper: keeperOf(m, other), taker, struck: -1 } : undefined;
+  if (going.length) Object.assign(m.restart, { going, left: TAKER_RUN });
   m.phase = 'restart';
   m.wait = RESTART_WAIT[kind];
   m.people.forEach((person) => {
@@ -378,6 +516,8 @@ export const createMatch = (setup: MatchSetup): MatchState => {
     varIncident: undefined,
     varReview: undefined,
     varLog: [],
+    penalty: undefined,
+    shootout: undefined,
     events: [],
   };
   ([0, 1] as Side[]).forEach((side) => {
@@ -573,27 +713,59 @@ const personActs = (m: MatchState, s: number, input: Input, taken: number[]): vo
 const shootingRange = (m: MatchState, side: Side, x: number, z: number) =>
   len(goalX(m, side) - x, z) < FREEKICK_RANGE && Math.abs(z) < 22;
 
-// The keeper picks a side before a penalty is struck: left, the middle or right.
-const keeperGuess = (m: MatchState, side: Side) => {
-  const k = m.players[keeperOf(m, side)];
-  const r = rand(m);
-  let z = 0;
-  if (r < 0.4) z = -2.6;
-  else if (r < 0.8) z = 2.6;
-  if (z !== 0) {
-    k.action = 'dive';
-    k.busy = DIVE_TICKS;
-    k.actX = 0;
-    k.actZ = Math.sign(z);
-    k.vz = Math.sign(z) * 6.5;
+// A keeper on the line diving to one side (-1 or 1 in z) for a penalty.
+const diveKeeper = (m: MatchState, i: number, way: number) => {
+  const k = m.players[i];
+  if (way === 0 || k.busy > 0) return;
+  k.action = 'dive';
+  k.busy = DIVE_TICKS;
+  k.actX = 0;
+  k.actZ = way;
+  k.vx = 0;
+  k.vz = way * 6.5;
+};
+
+// The keeper picks a side as a penalty is struck: the CPU's at random (left, the middle or
+// right), a person's the way their stick points then (or the middle, to stay up and react).
+const keeperGuess = (m: MatchState, i: number, input: Input | undefined) => {
+  if (input) {
+    const dir = stick(input);
+    if (dir && Math.abs(dir[1]) > DIVE_STICK) diveKeeper(m, i, Math.sign(dir[1]));
+    return;
   }
+  const r = rand(m);
+  if (r < 0.4) diveKeeper(m, i, -1);
+  else if (r < 0.8) diveKeeper(m, i, 1);
+};
+
+// A person playing the keeper facing a penalty: before the kick the stick steps along the
+// line, and shoot or pass dives at once toward where it points (guessing early, which the
+// taker can see). After the kick a press still dives, late. The keeper faces the ball.
+const keeperDuel = (m: MatchState, s: number, input: Input, i: number): Move => {
+  const p = m.players[i];
+  const still = { x: 0, z: 0, sprint: false };
+  const dir = stick(input);
+  const before = m.people[s].prev;
+  if (pressed(input, before, 'shoot') || pressed(input, before, 'pass')) {
+    diveKeeper(m, i, dir && Math.abs(dir[1]) > DIVE_STICK ? Math.sign(dir[1]) : 0);
+    if (p.busy > 0) return still;
+  }
+  if (m.phase !== 'restart') return still;
+  const lineX = ownGoalX(m, p.side) + attackDir(m, p.side) * 0.3;
+  const way = dir && Math.abs(dir[1]) > DIVE_STICK ? Math.sign(dir[1]) : 0;
+  const tz = clamp(p.z + way, -(GOAL_HALF_WIDTH - 1), GOAL_HALF_WIDTH - 1);
+  return {
+    x: clamp(lineX - p.x, -1, 1) * LINE_STEP,
+    z: clamp(tz - p.z, -1, 1) * LINE_STEP,
+    sprint: false,
+  };
 };
 
 // Taking a restart: the person picks pass, lob, a cross, or (free kick, penalty) holds shoot
 // for a shot; the CPU picks after the wait. The ball goes in and play is back on.
 const takeRestart = (m: MatchState, inputs: Input[], by: number[]) => {
   const r = m.restart;
-  if (!r) return;
+  if (!r || r.going) return;
   const i = r.taker;
   const p = m.players[i];
   const s = by[i];
@@ -648,8 +820,17 @@ const takeRestart = (m: MatchState, inputs: Input[], by: number[]) => {
   const busy = r.kind === 'throw' ? THROW_TICKS : undefined;
   const [fx, fz] = faceVector(p);
   m.ball.owner = -1;
+  if (m.shootout && go !== 'shot') {
+    // No passing it in a shootout: whatever was pressed is the shot.
+    go = 'shot';
+    aim = (rand(m) - 0.5) * 0.8;
+  }
+  if (m.penalty) m.penalty.struck = m.tick;
   if (go === 'shot') {
-    if (r.kind === 'penalty') keeperGuess(m, (1 - r.side) as Side);
+    if (r.kind === 'penalty') {
+      const k = keeperOf(m, (1 - r.side) as Side);
+      keeperGuess(m, k, by[k] >= 0 ? inputs[by[k]] ?? NO_INPUT : undefined);
+    }
     shoot(m, i, aim, power);
   } else if (go === 'cross') {
     const gx = goalX(m, r.side);
@@ -685,6 +866,28 @@ const takeRestart = (m: MatchState, inputs: Input[], by: number[]) => {
   m.restart = undefined;
   m.call = undefined;
   m.events.push({ type: 'whistle', kind: 'restart' });
+};
+
+// Full time on a draw, with a shootout to settle it: a coin picks the end and who shoots
+// first, everyone walks to the centre circle and the keepers to the goal.
+const startShootout = (m: MatchState) => {
+  const end = rand(m) < 0.5 ? 1 : -1;
+  const first: Side = rand(m) < 0.5 ? 0 : 1;
+  m.shootout = {
+    end,
+    first,
+    turn: first,
+    kicks: [[], []],
+    order: [takerOrder(m, 0), takerOrder(m, 1)],
+    winner: undefined,
+    last: undefined,
+  };
+  m.phase = 'shootout';
+  m.wait = SHOOTOUT_START;
+  m.penalty = undefined;
+  m.restart = undefined;
+  m.highlight = undefined;
+  Object.assign(m.ball, newBall(), { x: shootoutSpot(m.shootout), z: 0 });
 };
 
 // Moves a player toward the velocity it wants, turning its body to where it runs.
@@ -745,6 +948,10 @@ const moveBusy = (p: Player) => {
 
 const goalScored = (m: MatchState, scoringSide: Side) => {
   const { ball } = m;
+  if (m.shootout) {
+    endKick(m, true);
+    return;
+  }
   let scorer = ball.lastPlayer;
   let own = scorer >= 0 && m.players[scorer].side !== scoringSide;
   // Saved or deflected in: the goal is the kicker's, not an own goal.
@@ -812,7 +1019,19 @@ const moveBall = (m: MatchState) => {
     } else ball.vy = 0;
   }
 
-  if (m.phase === 'goal') {
+  if (m.phase === 'shootout' && Math.abs(ball.x) > HALF_LENGTH) {
+    const inNet = Math.abs(ball.z) < GOAL_HALF_WIDTH && ball.y < GOAL_HEIGHT;
+    if (!inNet) {
+      // A shootout kick gone wide or over stops at the boards behind the goal.
+      if (Math.abs(ball.x) > HALF_LENGTH + PITCH_MARGIN) {
+        ball.x = Math.sign(ball.x) * (HALF_LENGTH + PITCH_MARGIN);
+        ball.vx = 0;
+        ball.vz *= 0.5;
+      }
+      return;
+    }
+  }
+  if (m.phase === 'goal' || m.phase === 'shootout') {
     // Inside the net: it stops the ball.
     const back = HALF_LENGTH + GOAL_DEPTH;
     if (Math.abs(ball.x) > back) {
@@ -995,7 +1214,8 @@ const contacts = (m: MatchState, inputs: Input[]) => {
   if (keeperHands) {
     if (ball.shot || rel > 12) {
       const nudge = sideHasPeople(m, p.side) ? 0 : CPU[m.setup.difficulty].skill;
-      const save = clamp(0.62 + p.skill * 0.3 - (rel - 18) * 0.025 + nudge, 0.2, 0.95);
+      const spot = m.penalty && m.penalty.struck >= 0 ? PENALTY_SAVE_DROP : 0;
+      const save = clamp(0.62 + p.skill * 0.3 - (rel - 18) * 0.025 + nudge - spot, 0.2, 0.95);
       if (rand(m) > save) {
         p.noTouch = 30;
         return;
@@ -1086,14 +1306,49 @@ const separate = (m: MatchState) => {
   }
 };
 
+// In a shootout the people of a side take the kicks in turn, and face them in turn as keeper.
+const shootoutControl = (m: MatchState) => {
+  const { shootout: so, penalty: pen } = m;
+  if (!so || !pen) return;
+  ([0, 1] as Side[]).forEach((side) => {
+    const slots = slotsOf(m, side);
+    if (!slots.length) return;
+    const shooting = m.players[pen.taker].side === side;
+    const k = so.kicks[shooting ? side : 1 - side].length;
+    const s = slots[k % slots.length];
+    const i = shooting ? pen.taker : pen.keeper;
+    if (m.people[s].control !== i) giveControl(m, s, i);
+  });
+};
+
 // Who each person controls. The carrier and a restart's taker were given in gainBall and
 // below; a pass on its way to a teammate nobody plays goes to the passer's person. Alone on a
 // side, a person is switched when someone else is clearly nearer the ball, as before; with
 // several, each switches with the pass button, so nobody's player is taken from under them.
 const updateControl = (m: MatchState) => {
   const { ball } = m;
+  if (m.shootout) {
+    shootoutControl(m);
+    return;
+  }
   const by = controllers(m);
+  const pen = m.penalty;
+  // A keeper sent off for the foul itself hands the gloves on: the penalty is faced by the new
+  // one.
+  if (pen && pen.struck < 0) pen.keeper = keeperOf(m, (1 - m.players[pen.taker].side) as Side);
+  if (pen) {
+    // A side's people facing a penalty: the nearest takes the keeper, and keeps them until it
+    // is over.
+    const k = m.players[pen.keeper];
+    if (by[pen.keeper] < 0 && slotsOf(m, k.side).length) {
+      const s = nearestSlot(m, k.side, k.x, k.z);
+      by[m.people[s].control] = -1;
+      giveControl(m, s, pen.keeper);
+      by[pen.keeper] = s;
+    }
+  }
   m.people.forEach((person, s) => {
+    if (pen && person.control === pen.keeper) return;
     const side = m.setup.slots[s];
     const current = m.players[person.control];
     if (current.off) {
@@ -1242,8 +1497,20 @@ export const step = (m: MatchState, inputs: Input[], orders: readonly Order[] = 
         setRestart(m, 'kickoff', last ? ((1 - last.side) as Side) : 0, 0, 0);
       }
     }
-  } else if (m.phase === 'restart' && !sceneHolds(m)) {
+  } else if (m.phase === 'shootout' && m.shootout) {
     m.wait -= 1;
+    const so = m.shootout;
+    if (m.wait <= 0 && so.winner !== undefined) {
+      m.phase = 'over';
+      m.events.push({ type: 'whistle', kind: 'end' });
+      fullTime(m);
+    } else if (m.wait <= 0) {
+      setRestart(m, 'penalty', so.turn, 0, 0, nextTaker(m, so, so.turn));
+    }
+  } else if (m.phase === 'restart' && !sceneHolds(m)) {
+    // Waiting for players still running to their places doesn't count toward a person's
+    // patience.
+    if (!(m.restart?.going && m.wait <= 0)) m.wait -= 1;
   }
   if (m.phase === 'over') {
     m.players.forEach((p) => moveBusy(p));
@@ -1296,7 +1563,22 @@ export const step = (m: MatchState, inputs: Input[], orders: readonly Order[] = 
     const hasBall = ball.owner === i;
     let want: Move = { x: 0, z: 0, sprint: false };
 
-    if (restart && (restart.taker === i || wall || restart.kind === 'penalty')) {
+    const place = goingOf(m, i);
+    const so = m.shootout;
+    const duelKeeper = m.penalty?.keeper === i && (m.phase === 'restart' || m.phase === 'play');
+    if (place) {
+      want = toward(p, place.x, place.z, true);
+    } else if (duelKeeper && s >= 0) {
+      want = keeperDuel(m, s, inputs[s] ?? NO_INPUT, i);
+    } else if (so && !duelKeeper && restart?.taker !== i) {
+      // A shootout: everyone not in the kick walks to where they wait for theirs.
+      const next = m.phase === 'shootout' ? nextTaker(m, so, so.turn) : undefined;
+      const spot = waitingSpot(m, so, i, next);
+      const d = len(spot.x - p.x, spot.z - p.z);
+      if (d > 0.3) want = toward(p, spot.x, spot.z, d > 12);
+      if (d < 0.6) want = { ...want, walk: true };
+      if (d < 0.3 && len(p.vx, p.vz) < 0.6) turnTo(p, spot.face);
+    } else if (restart && (restart.taker === i || wall || restart.kind === 'penalty')) {
       // The taker waits on the ball; at a free kick or penalty everyone holds their place.
       want = { x: 0, z: 0, sprint: false };
     } else if (m.phase === 'goal' || m.phase === 'halftime') {
@@ -1329,11 +1611,23 @@ export const step = (m: MatchState, inputs: Input[], orders: readonly Order[] = 
       }
     }
     if (restart && restart.taker !== i && restart.kind === 'kickoff') {
-      // Nobody crosses into the other half before the kick-off.
+      // Before the kick-off the CPU's players wait where they were put; a person may move, but
+      // nobody crosses into the other half and the other team stays out of the centre circle.
+      if (s < 0) want = { x: 0, z: 0, sprint: false };
       const f = attackDir(m, side);
       if ((p.x + want.x) * f > -0.5 && !(side === restart.side && p.num === 10)) want.x = 0;
+      const d = len(p.x - restart.x, p.z - restart.z);
+      if (side !== restart.side && d < KICKOFF_CLEAR + 1 && d > 0.01) {
+        const ux = (p.x - restart.x) / d;
+        const uz = (p.z - restart.z) / d;
+        const inward = -(want.x * ux + want.z * uz);
+        if (inward > 0) want = { ...want, x: want.x + inward * ux, z: want.z + inward * uz };
+      }
     }
     if (p.busy === 0) movePlayer(p, want, ball.owner === i);
+    // The keeper facing a penalty keeps facing the ball while stepping along the line.
+    if (duelKeeper && m.phase === 'restart' && !place && p.busy === 0)
+      p.face = datan2(ball.z - p.z, ball.x - p.x);
   });
 
   m.players.forEach((p) => {
@@ -1344,19 +1638,33 @@ export const step = (m: MatchState, inputs: Input[], orders: readonly Order[] = 
     p.z = clamp(p.z, -HALF_WIDTH - PITCH_MARGIN, HALF_WIDTH + PITCH_MARGIN);
   });
   separate(m);
+  if (m.phase === 'restart' && m.restart?.kind === 'kickoff') keepKickoffShape(m, m.restart);
   if (m.phase === 'restart' && m.restart && m.restart.kind !== 'throw') {
     const r = m.restart;
     if (r.kind === 'freekick' || r.kind === 'corner')
-      clearCircle(m, (1 - r.side) as Side, r.x, r.z, WALL_DISTANCE - 0.5);
+      clearCircle(m, (1 - r.side) as Side, r.x, r.z, WALL_DISTANCE - 0.5, r.going);
   }
 
+  if (m.phase === 'restart') goToPlaces(m);
   if (m.phase === 'restart') takeRestart(m, inputs, controllers(m));
   if (m.phase !== 'restart') moveBall(m);
   contacts(m, inputs);
+  const pen = m.penalty;
+  if (pen && pen.struck >= 0) {
+    if (m.shootout) {
+      // A kick in the shootout is missed once someone has the ball, it stops short or it has
+      // been rolling about for too long (a goal or a ball out ended it already).
+      const stopped = len(ball.vx, ball.vz) < 0.8 && ball.y < BALL_RADIUS + 0.1;
+      if (ball.owner >= 0 || stopped || m.tick - pen.struck > SHOOTOUT_KICK_MAX) endKick(m, false);
+    } else if (m.phase !== 'play' || ball.owner >= 0 || !ball.shot) {
+      // A penalty in the match: once saved, missed or in, play goes on as usual.
+      m.penalty = undefined;
+    }
+  }
   moveOffPitch(m);
   moveOfficials(m);
 
-  if (m.phase === 'play' || m.phase === 'restart') {
+  if ((m.phase === 'play' || m.phase === 'restart') && !m.shootout) {
     if (m.think[0] > 0) m.think[0] -= 1;
     if (m.think[1] > 0) m.think[1] -= 1;
     m.clock += HALF_SECONDS / (m.setup.halfMinutes * 60 * TICK_RATE);
@@ -1367,6 +1675,8 @@ export const step = (m: MatchState, inputs: Input[], orders: readonly Order[] = 
       if (m.half === 1) {
         m.phase = 'halftime';
         m.wait = HALFTIME_WAIT;
+      } else if (m.setup.shootout && m.score[0] === m.score[1]) {
+        startShootout(m);
       } else {
         m.phase = 'over';
         fullTime(m);
@@ -1381,7 +1691,8 @@ export const step = (m: MatchState, inputs: Input[], orders: readonly Order[] = 
 
 export const minuteOf = (m: MatchState): number => Math.floor(m.clock / 60);
 
+// The winner, on goals or, after a draw, on penalties.
 export const winnerOf = (m: MatchState): Side | undefined => {
-  if (m.score[0] === m.score[1]) return undefined;
+  if (m.score[0] === m.score[1]) return m.shootout?.winner;
   return m.score[0] > m.score[1] ? 0 : 1;
 };

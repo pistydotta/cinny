@@ -35,8 +35,13 @@ export const dist = (a: { x: number; z: number }, b: { x: number; z: number }): 
 export const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 // +1 when the side attacks the +x goal now, -1 when it attacks -x. Sides swap at half time.
-export const attackDir = (m: MatchState, side: Side): number =>
-  (side === 0 ? 1 : -1) * (m.half === 1 ? 1 : -1);
+// In a shootout both sides shoot at the same goal: the one shooting attacks it, the other
+// defends it.
+export const attackDir = (m: MatchState, side: Side): number => {
+  const so = m.shootout;
+  if (so) return side === so.turn ? so.end : -so.end;
+  return (side === 0 ? 1 : -1) * (m.half === 1 ? 1 : -1);
+};
 
 export const goalX = (m: MatchState, side: Side): number => HALF_LENGTH * attackDir(m, side);
 

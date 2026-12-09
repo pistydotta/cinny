@@ -63,8 +63,28 @@ export const RESTART_WAIT = {
   freekick: 110,
   penalty: 160,
 } as const;
+// A penalty shootout: the walk to the centre circle before the first kick, the pause after
+// each kick, and how long a kick is watched before it counts as missed (a ball still rolling
+// about the box). Five kicks each, then sudden death.
+export const SHOOTOUT_START = 300;
+export const SHOOTOUT_WAIT = 150;
+export const SHOOTOUT_KICK_MAX = 240;
+export const SHOOTOUT_ROUNDS = 5;
+// A person playing the keeper at a penalty steps along the line at this share of a jog, and
+// dives when the stick points this far across (or with a button).
+export const LINE_STEP = 0.5;
+// A penalty is struck hard from close: a keeper who gets to it keeps it out less often than a
+// shot in open play, so about three in four go in, as in real shootouts.
+export const PENALTY_SAVE_DROP = 0.3;
+export const DIVE_STICK = 0.3;
+// How far from the ball the other team waits for a kick-off: outside the centre circle.
+export const KICKOFF_CLEAR = 9.15 + 0.3;
 // After a scene lets the restart go, a decision still waits this long, so people read it.
 export const CALL_WAIT = 40;
+// A restart's taker further than TAKER_NEAR from the ball runs to it (never put there, which
+// looked like a teleport); after TAKER_RUN ticks they are put there anyway.
+export const TAKER_NEAR = 0.5;
+export const TAKER_RUN = 480;
 // A person taking a restart has this long before the game takes it for them.
 export const RESTART_PATIENCE = 360;
 export const KEEPER_HOLD = 70;

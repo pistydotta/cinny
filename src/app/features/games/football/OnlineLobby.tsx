@@ -18,6 +18,7 @@ export function OnlineLobby({
   away,
   perSide,
   halfMinutes,
+  shootout,
   nameOf,
   onOpen,
 }: {
@@ -27,6 +28,7 @@ export function OnlineLobby({
   away: string;
   perSide: number;
   halfMinutes: number;
+  shootout: boolean;
   nameOf: (userId: string) => string;
   onOpen: (id: string, role: 'play' | 'watch') => void;
 }) {
@@ -56,7 +58,7 @@ export function OnlineLobby({
   const create = () => {
     setCreating(true);
     api
-      .create({ home, away, halfMinutes, perSide })
+      .create({ home, away, halfMinutes, perSide, shootout })
       .then((room) => onOpen(room.id, 'play'))
       .catch(() => setFailed(true))
       .finally(() => setCreating(false));
@@ -128,6 +130,9 @@ export function OnlineLobby({
                         n: r.watchers.length,
                       }
                     )}
+                {r.shootout && r.state === 'waiting'
+                  ? ` · ${tr('football.online.row_pens', 'penalties on a draw')}`
+                  : ''}
               </span>
               <Shirt team={rowAway} />
               {mine && (
