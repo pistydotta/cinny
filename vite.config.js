@@ -51,6 +51,7 @@ const copyFiles = {
       { src: 'src/element-call/forgeCallTheme.js' },
       { src: 'src/element-call/shareState.js' },
       { src: 'src/element-call/voiceVolume.js' },
+      { src: 'src/element-call/speakers.js' },
       { src: 'src/element-call/audioSettings.js' },
       { src: `${noiseSuppressor}/index.js`, rename: 'noise-suppressor.js' },
       { src: `${noiseSuppressor}/rnnoise/workletProcessor.js`, rename: 'rnnoiseWorklet.js' },

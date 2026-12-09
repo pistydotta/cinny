@@ -70,4 +70,23 @@ describe('voice volume', () => {
     store.reload();
     expect(store.volumeFor('@a:x', 1)).toBe(1);
   });
+
+  it('answers who is talking from the participants the call registered', () => {
+    let mine = 0;
+    const store = createVoiceStore(storageWith('{}'), { localLevel: () => mine });
+    const me = { isLocal: true, isSpeaking: false, isMicrophoneEnabled: true };
+    const friend = { isLocal: false, isSpeaking: false, isMicrophoneEnabled: true };
+    const friendTile = {};
+    store.observeSpeaker?.('@me:x', {}, me);
+    store.observeSpeaker?.('@friend:x', friendTile, friend);
+    expect(store.speakers?.(0, 0)).toEqual([]);
+
+    mine = 0.1;
+    friend.isSpeaking = true;
+    expect(store.speakers?.(10, 10)).toEqual(['@friend:x', '@me:x']);
+
+    me.isMicrophoneEnabled = false;
+    store.observeSpeaker?.('@friend:x', friendTile, null);
+    expect(store.speakers?.(20, 20)).toEqual([]);
+  });
 });

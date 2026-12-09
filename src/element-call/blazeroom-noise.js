@@ -2,11 +2,22 @@
 // call mic through RNNoise when that setting is on, and always through the person's input
 // volume. The files it imports are copied next to it at build time.
 import { loadRnnoise, RnnoiseWorkletNode } from './noise-suppressor.js';
-import { disguiseTrack, noiseSuppressionEnabled, wrapGetUserMedia } from './micFilter.js';
+import {
+  createMicLevels,
+  disguiseTrack,
+  noiseSuppressionEnabled,
+  rmsLevel,
+  wrapGetUserMedia,
+} from './micFilter.js';
 import { INPUT_GAIN_KEY, readInputGain } from './audioSettings.js';
 
 const base = new URL('./', import.meta.url);
 let wasmBinary;
+
+// Our own speaking ring reads this (voiceVolume.js): the level of what we send, so it is silent
+// while LiveKit has the mic muted.
+const micLevels = createMicLevels();
+window.blazeroomMicLevel = () => micLevels.level();
 
 const denoiser = async (context) => {
   wasmBinary ??= await loadRnnoise({
@@ -22,6 +33,7 @@ const process = async (mic) => {
   const context = new AudioContext({ sampleRate: 48000 });
   let rnnoise;
   let onStorage;
+  let removeMeter;
   try {
     let node = context.createMediaStreamSource(new MediaStream([mic]));
     if (window.AudioWorkletNode && noiseSuppressionEnabled(localStorage)) {
@@ -45,15 +57,26 @@ const process = async (mic) => {
 
     const destination = context.createMediaStreamDestination();
     node.connect(gain).connect(destination);
+    // About 20 ms of audio at 48 kHz, read when the ring asks.
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 1024;
+    const samples = new Float32Array(analyser.fftSize);
+    gain.connect(analyser);
     await context.resume();
 
     const [output] = destination.stream.getAudioTracks();
+    removeMeter = micLevels.add(() => {
+      analyser.getFloatTimeDomainData(samples);
+      return rmsLevel(samples);
+    });
     return disguiseTrack(output, mic, () => {
+      removeMeter?.();
       window.removeEventListener('storage', onStorage);
       rnnoise?.destroy();
       context.close();
     });
   } catch (e) {
+    removeMeter?.();
     if (onStorage) window.removeEventListener('storage', onStorage);
     rnnoise?.destroy();
     context.close();

@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { disguiseTrack, noiseSuppressionEnabled, wrapGetUserMedia } from './micFilter';
+import {
+  createMicLevels,
+  disguiseTrack,
+  noiseSuppressionEnabled,
+  rmsLevel,
+  wrapGetUserMedia,
+} from './micFilter';
 
 const fakeTrack = (kind: string, label = '', settings = {}) =>
   Object.assign(new EventTarget(), {
@@ -118,5 +124,67 @@ describe('noiseSuppressionEnabled', () => {
     expect(noiseSuppressionEnabled(storage('{"callNoiseSuppression":true}'))).toBe(true);
     expect(noiseSuppressionEnabled(storage('{"callNoiseSuppression":false}'))).toBe(false);
     expect(noiseSuppressionEnabled(storage('not json'))).toBe(true);
+  });
+});
+
+// LiveKit's LocalTrack.setTrackMuted, as in the pinned Element Call bundle: it mutes by switching
+// `enabled` on the track it was given, which is our filter's output.
+const liveKitTrack = (mediaStreamTrack: MediaStreamTrack) => ({
+  isMuted: false,
+  _mediaStreamTrack: mediaStreamTrack,
+  setTrackMuted(muted: boolean) {
+    if (this.isMuted === muted && this._mediaStreamTrack.enabled !== muted) return;
+    this.isMuted = muted;
+    this._mediaStreamTrack.enabled = !muted;
+  },
+});
+
+describe('microphone mute through the filter', () => {
+  it("LiveKit's mute silences the real mic, and unmute brings it back, every time", () => {
+    const mic = fakeTrack('audio', 'USB Mic');
+    const output = fakeTrack('audio');
+    const lk = liveKitTrack(disguiseTrack(track(output), track(mic), () => undefined));
+
+    for (let i = 0; i < 3; i += 1) {
+      lk.setTrackMuted(true);
+      expect(mic.enabled).toBe(false);
+      expect(lk._mediaStreamTrack.enabled).toBe(false);
+      lk.setTrackMuted(true);
+      expect(mic.enabled).toBe(false);
+      lk.setTrackMuted(false);
+      expect(mic.enabled).toBe(true);
+      expect(lk._mediaStreamTrack.enabled).toBe(true);
+    }
+  });
+
+  it('a mic disabled underneath (another tab, the OS) reads as disabled, so LiveKit re-applies its mute', () => {
+    const mic = fakeTrack('audio');
+    const lk = liveKitTrack(disguiseTrack(track(fakeTrack('audio')), track(mic), () => undefined));
+    lk.setTrackMuted(true);
+    mic.enabled = true; // something re-enabled the raw mic behind LiveKit's back
+    lk.setTrackMuted(true);
+    expect(mic.enabled).toBe(false);
+  });
+});
+
+describe('mic levels for the speaking ring', () => {
+  it('measures RMS: silence is 0, a full-scale square wave is 1', () => {
+    expect(rmsLevel(new Float32Array(512))).toBe(0);
+    expect(rmsLevel(Float32Array.from({ length: 512 }, (_, i) => (i % 2 ? 1 : -1)))).toBeCloseTo(1);
+    expect(rmsLevel(Float32Array.from({ length: 512 }, () => 0.05))).toBeCloseTo(0.05);
+    expect(rmsLevel(undefined)).toBe(0);
+  });
+
+  it('reports the loudest live mic and forgets a stopped one', () => {
+    const levels = createMicLevels();
+    expect(levels.level()).toBeUndefined();
+    const removeOld = levels.add(() => 0.01);
+    const removeNew = levels.add(() => 0.08);
+    levels.add(() => Number.NaN);
+    expect(levels.level()).toBe(0.08);
+    removeNew();
+    expect(levels.level()).toBe(0.01);
+    removeOld();
+    expect(levels.level()).toBeUndefined();
   });
 });

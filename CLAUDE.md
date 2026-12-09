@@ -16,7 +16,7 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   `src/app/features/friends`, `invites`, `room-invite`, `admin`, `settings/admin`, `word-swap`, `home-direct`,
   `encryption-setup`, `room-nav-reorder`, `invite-to-server`, `translation`, `whats-new`, `home-overview`, `feedback`, `push`, `desktop-download`, `android-app`, `app-prompt`, `tooltips`, `profile-description`, `call-indicator`, `coffee`, `about`, `self-chat`, `first-login`, `register-page`, `auth-card`, `auth-showcase`, `forge-theme`, `settings-shell`, `app-update`, `pinned-chats`, `games`, `screen-share`
   (with `pages/client/games`),
-  `space-autojoin`, `call-rejoin`, `call-switch`, `call-notify`, `call-member-card`, `call-audio-settings`, `clock-format`, `room-nav/CallMemberAvatars.tsx` and
+  `space-autojoin`, `call-rejoin`, `call-switch`, `call-notify`, `call-member-card`, `call-audio-settings`, `call-speakers`, `clock-format`, `room-nav/CallMemberAvatars.tsx` and
   `room-nav/callMembers.ts`, `src/element-call`, `src/app/utils/blazeroomApi.ts`.
   Touch upstream files only to plug them in, with as few lines as you can.
 - The icon is a chat bubble whose top rises into a flame: `public/res/svg/cinny.svg` (ember
@@ -327,5 +327,17 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   expiring, session-scoped Matrix to-device reports for mute/deafen status outside
   the active call. Reports never enter chat history; old clients cannot report
   whether their call audio is off. See `../docs/call-audio-status.md`.
+- Deafen (`CallControl.setSound`) goes through Element Call's own output switch,
+  `window.controls.setAudioEnabled`, which disables every remote audio track; the audio
+  elements are muted too, and muted again on `volumechange`/`play`, because LiveKit's
+  `attachToElement` sets `muted = false` after an element is added (someone joining, a
+  reconnect). Element Call reports a new mic/camera state before it replies to
+  `io.element.device_mute`, so wait for the report before sending, and send only the field
+  that changes. `plugins/call/CallControl.test.ts` simulates that order.
+- Green speaking rings (`useCallSpeakers`, `features/call-speakers`) read LiveKit, not the
+  tiles' CSS (no ring in one-on-one or expanded layouts): a bundle patch hands every tile's
+  participant to `blazeroomVoices.observeSpeaker`, and `element-call/speakers.js` lights a
+  person by the server's `isSpeaking` or by the audio level itself (ours from the processed
+  mic in `blazeroom-noise.js`, others' from the received RTP level), with a short hold.
 - Home and Direct messages are one sidebar tab: the Direct tab is hidden, the Home page lists
   DMs (`features/home-direct`), and the `/direct` routes show the Home nav.

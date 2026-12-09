@@ -78,7 +78,8 @@ try {
 } catch {
   storage = undefined;
 }
-const voices = createVoiceStore(storage);
+// Our own mic level comes from blazeroom-noise.js, which processes the mic in this page.
+const voices = createVoiceStore(storage, { localLevel: () => window.blazeroomMicLevel?.() });
 // Every remote person passes here as soon as the call makes their tile, before any share of theirs
 // has a view model: from then on, share sound nobody is listening to is silenced as it arrives.
 const { observeParticipant } = voices;

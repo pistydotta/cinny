@@ -81,6 +81,8 @@
   "call_audio.mic_test_failed": "Não foi possível abrir este microfone.",
   "call_audio.sound_test": "Testar som",
   "call_audio.saved_here": "Fica salvo neste dispositivo e vale para todas as chamadas. As mudanças também valem para a chamada em andamento.",
+  "whats_new.call_deafen_title": "Chamadas: ensurdecer que ensurdece de verdade",
+  "whats_new.call_deafen_body": "Com o áudio desligado, dava para ouvir quem entrava ou reconectava depois, ou todo mundo se você já entrava com ele desligado. Agora o áudio desligado corta todo o som da chamada, e ligar de novo também devolve o microfone que ele tinha mutado. O círculo verde de quem está falando acende mais rápido, inclusive com voz baixa, e não pisca entre as palavras nem some com duas pessoas ou com uma tela em destaque.",
   "whats_new.chess_title": "Xadrez novo: relógio, computador e análise",
   "whats_new.chess_body": "O xadrez foi refeito: um tabuleiro de verdade, onde dá para arrastar as peças, com som nos lances e quatro cores de tabuleiro. Escolha um relógio de 1+0 bullet até 30+20 ou jogue sem, ofereça empate, peça para voltar um lance e jogue a revanche com as cores trocadas. Enfrente o Stockfish em oito níveis, e depois de qualquer partida a análise mostra a avaliação e marca suas imprecisões, erros e erros graves com o lance melhor.",
   "whats_new.audio_test_title": "Teste seu microfone e seu som",

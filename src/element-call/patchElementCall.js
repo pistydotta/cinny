@@ -12,6 +12,15 @@ const VOICE_ORIGINAL = 'sink$:e.behavior(n.participant$.pipe(W(e=>t=>e?.setVolum
 const VOICE_PATCHED =
   'sink$:e.behavior(IJ([n.participant$,window.blazeroomVoices?.changes??PJ(0)]).pipe(W(([e])=>{window.blazeroomVoices?.observeParticipant?.(n.userId,n,e);return t=>e?.setVolume(window.blazeroomVoices?.volumeFor(n.userId,t)??t)})))';
 
+// Every person's tile (local and remote, tot builds both) hands its LiveKit participant to
+// blazeroomVoices.observeSpeaker, so Cinny's green rings read who is talking from LiveKit itself
+// (speakers.js) instead of the tiles' CSS, which shows no ring in the one-on-one and expanded
+// layouts. The tile's scope (e) ending removes it. a is the tile's options (userId), QJ is tap.
+const SPEAKER_ORIGINAL =
+  'speaking$:e.behavior(o.pipe(ZJ(e=>e?m1(e,Y.IsSpeakingChanged).pipe(W(e=>e.isSpeaking)):PJ(!1))))';
+const SPEAKER_PATCHED =
+  'speaking$:(e.onEnd(()=>window.blazeroomVoices?.observeSpeaker?.(a.userId,a,null)),e.behavior(o.pipe(QJ(t=>window.blazeroomVoices?.observeSpeaker?.(a.userId,a,t)),ZJ(e=>e?m1(e,Y.IsSpeakingChanged).pipe(W(e=>e.isSpeaking)):PJ(!1)))))';
+
 // A watched share on a wide window always fills the room edge to edge, with the others' cameras
 // beside it (the screen script hides the expand button, which would do nothing). Hiding the people
 // (blazeroomShares.peopleHidden) switches to the share alone. Te is spotlight-expanded, Ce
@@ -86,6 +95,7 @@ const PATCHES = [
   [GRID_ORIGINAL, GRID_PATCHED, 'grid share'],
   [TILE_ORIGINAL, TILE_PATCHED, 'share tile'],
   [ONE_ON_ONE_ORIGINAL, ONE_ON_ONE_PATCHED, 'one-on-one'],
+  [SPEAKER_ORIGINAL, SPEAKER_PATCHED, 'speakers'],
 ];
 
 // Throws so that upgrading Element Call fails the build instead of silently bringing the old

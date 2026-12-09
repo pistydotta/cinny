@@ -9,6 +9,11 @@ export enum CallControlEvent {
   StateUpdate = 'state_update',
 }
 
+// Element Call's output switch for native apps (window.controls in the call page).
+type CallWindow = { controls?: { setAudioEnabled?: (enabled: boolean) => void } };
+
+const AUDIO_EVENTS = ['volumechange', 'play'] as const;
+
 export class CallControl extends EventEmitter implements CallControlState {
   private state: CallControlState;
 
@@ -23,6 +28,28 @@ export class CallControl extends EventEmitter implements CallControlState {
   private audioMutationObserver: MutationObserver;
 
   private mediaStatePromiseResolver: undefined | (() => void);
+
+  // The microphone state last asked of Element Call and not confirmed yet: a second click before
+  // the answer flips this, not the state still shown.
+  private requestedMicrophone: boolean | undefined;
+
+  // Deafening muted the microphone, so undeafening turns it back on (as on Discord).
+  private micMutedByDeafen = false;
+
+  private mediaRequests = 0;
+
+  private audioDocument: Document | undefined;
+
+  // LiveKit unmutes an audio element whenever it attaches a track to it (attachToElement sets
+  // muted from the stream), which happens after the element is added: someone joining, a track
+  // coming back after a reconnect. While deafened, any audio element that unmutes or starts
+  // playing is muted again right there.
+  private keepDeafened = (evt: Event) => {
+    if (this.sound) return;
+    const el = evt.target as HTMLMediaElement | null;
+    // nodeName and not instanceof: the element comes from the call iframe, another realm.
+    if (el?.nodeName === 'AUDIO' && !el.muted) el.muted = true;
+  };
 
   private get document(): Document | undefined {
     return this.iframe.contentDocument ?? this.iframe.contentWindow?.document;
@@ -120,26 +147,42 @@ export class CallControl extends EventEmitter implements CallControlState {
   }
 
   public async applyState() {
+    // Sound first: the media state's promise may wait for an answer that never changes anything.
+    this.setSound(this.sound);
+    this.emitStateUpdate();
     await this.setMediaState({
       audio_enabled: this.microphone,
       video_enabled: this.video,
     });
-    this.setSound(this.sound);
-    this.emitStateUpdate();
   }
 
   public startObserving() {
-    if (!this.document) return;
+    const doc = this.document;
+    if (!doc) return;
+    this.listenToAudio(doc);
+    // A call page that loaded again starts with its sound on.
+    this.applySound();
+    if (!doc.body) return;
 
-    this.bodyMutationObserver.observe(this.document.body, {
+    this.bodyMutationObserver.observe(doc.body, {
       childList: true,
       subtree: false, // only direct children of body
     });
     this.audioMutationObserver.disconnect();
-    this.audioMutationObserver.observe(this.document.body, { childList: true, subtree: true });
+    this.audioMutationObserver.observe(doc.body, { childList: true, subtree: true });
     this.onBodyMutation();
   }
-  
+
+  private listenToAudio(doc: Document | undefined) {
+    if (this.audioDocument === doc) return;
+    AUDIO_EVENTS.forEach((type) => {
+      this.audioDocument?.removeEventListener(type, this.keepDeafened, true);
+      // These events don't bubble: capture sees every element's.
+      doc?.addEventListener(type, this.keepDeafened, true);
+    });
+    this.audioDocument = doc;
+  }
+
   private onBodyMutation() {
     if (!this.document) return;
 
@@ -178,49 +221,109 @@ export class CallControl extends EventEmitter implements CallControlState {
     this.setSound(this.sound);
   }
 
-  private async setMediaState(state: ElementMediaStatePayload) {
-    const data = await this.call.transport.send(ElementWidgetActions.DeviceMute, state);
-    return new Promise<typeof data>(resolve => {
-      if (this.mediaStatePromiseResolver) {
-        this.mediaStatePromiseResolver();
-      }
-      this.mediaStatePromiseResolver = () => resolve(data);
+  private settleMediaState() {
+    const resolve = this.mediaStatePromiseResolver;
+    this.mediaStatePromiseResolver = undefined;
+    resolve?.();
+  }
+
+  // Resolves once Element Call reports the new state, or answers that nothing will change.
+  private async setMediaState(state: ElementMediaStatePayload): Promise<void> {
+    // Element Call sends its new state before it answers the request, so the promise must be
+    // waiting before the request goes out.
+    this.settleMediaState();
+    this.mediaRequests += 1;
+    const request = this.mediaRequests;
+    const settled = new Promise<void>((resolve) => {
+      this.mediaStatePromiseResolver = resolve;
     });
+    if (state.audio_enabled !== undefined) this.requestedMicrophone = state.audio_enabled;
+
+    let applied: ElementMediaStatePayload | undefined;
+    try {
+      applied = (await this.call.transport.send(ElementWidgetActions.DeviceMute, state)) as
+        | ElementMediaStatePayload
+        | undefined;
+    } catch (e) {
+      if (this.requestedMicrophone === state.audio_enabled) this.requestedMicrophone = undefined;
+      this.settleMediaState();
+      throw e;
+    }
+
+    // The answer is the state Element Call applied. A device it can't switch (none, or no
+    // permission) keeps its value and no new state follows, so show what it has.
+    const refused =
+      (state.audio_enabled !== undefined &&
+        typeof applied?.audio_enabled === 'boolean' &&
+        applied.audio_enabled !== state.audio_enabled) ||
+      (state.video_enabled !== undefined &&
+        typeof applied?.video_enabled === 'boolean' &&
+        applied.video_enabled !== state.video_enabled);
+    // Already in that state (or the new state arrived first): no further report will come.
+    const done =
+      (state.audio_enabled === undefined || state.audio_enabled === this.microphone) &&
+      (state.video_enabled === undefined || state.video_enabled === this.video);
+    if (refused || done) {
+      // A later request is still on its way: what it asked for is what counts.
+      const latest = request === this.mediaRequests;
+      if (latest && this.requestedMicrophone === state.audio_enabled)
+        this.requestedMicrophone = undefined;
+      if (refused && applied) this.updateMedia(applied);
+      if (latest) this.settleMediaState();
+    }
+    return settled;
   }
 
   private setSound(sound: boolean): void {
-    const callDocument = this.iframe.contentDocument ?? this.iframe.contentWindow?.document;
-    if (callDocument) {
-      callDocument.querySelectorAll('audio').forEach((el) => {
-        // eslint-disable-next-line no-param-reassign
-        el.muted = !sound;
-      });
+    try {
+      // Element Call's own switch for all call audio: its renderer disables every remote audio
+      // track, so a deafened person receives none (the elements below can't be trusted alone,
+      // see keepDeafened), and the call's sound effects go quiet too.
+      (this.iframe.contentWindow as CallWindow | null)?.controls?.setAudioEnabled?.(sound);
+    } catch {
+      // The call page hasn't loaded yet: startObserving applies it on load.
     }
+    this.listenToAudio(this.document);
+    this.document?.querySelectorAll('audio').forEach((el) => {
+      // eslint-disable-next-line no-param-reassign
+      el.muted = !sound;
+    });
   }
 
-  public onMediaState(evt: CustomEvent<ElementMediaStateDetail>) {
-    const { data } = evt.detail;
-    if (!data) return;
-
-    const state = new CallControlState(
+  private updateMedia(data: ElementMediaStatePayload) {
+    this.state = new CallControlState(
       data.audio_enabled ?? this.microphone,
       data.video_enabled ?? this.video,
       this.sound,
       this.screenshare,
       this.spotlight
     );
-
-    this.state = state;
     this.emitStateUpdate();
+  }
 
-    if (this.microphone && !this.sound) {
-      this.toggleSound();
-    }
+  public onMediaState(evt: CustomEvent<ElementMediaStateDetail>) {
+    const { data } = evt.detail;
+    if (!data) return;
 
-    if (this.mediaStatePromiseResolver) {
-      this.mediaStatePromiseResolver();
-      this.mediaStatePromiseResolver = undefined;
+    const microphone = data.audio_enabled ?? this.microphone;
+    // The microphone coming on while deafened undeafens, unless the last thing asked of it was
+    // to go off: an unmute answered after a deafen click must not undo the deafen.
+    const undeafen = microphone && !this.sound && this.requestedMicrophone !== false;
+    if (this.requestedMicrophone === microphone) this.requestedMicrophone = undefined;
+
+    if (undeafen) {
+      this.micMutedByDeafen = false;
+      this.setSound(true);
+      this.state = new CallControlState(
+        this.microphone,
+        this.video,
+        true,
+        this.screenshare,
+        this.spotlight
+      );
     }
+    this.updateMedia(data);
+    this.settleMediaState();
   }
 
   private onControlMutation() {
@@ -237,39 +340,42 @@ export class CallControl extends EventEmitter implements CallControlState {
     this.emitStateUpdate();
   }
 
+  // What the microphone will be once the last request lands.
+  private get microphoneWanted(): boolean {
+    return this.requestedMicrophone ?? this.microphone;
+  }
+
+  // Each request names only what it changes: sending the other one too would undo a click on it
+  // that Element Call hasn't confirmed yet.
   public toggleMicrophone() {
-    const payload: ElementMediaStatePayload = {
-      audio_enabled: !this.microphone,
-      video_enabled: this.video,
-    };
-    return this.setMediaState(payload);
+    this.micMutedByDeafen = false;
+    return this.setMediaState({ audio_enabled: !this.microphoneWanted });
   }
 
   public toggleVideo() {
-    const payload: ElementMediaStatePayload = {
-      audio_enabled: this.microphone,
-      video_enabled: !this.video,
-    };
-    return this.setMediaState(payload);
+    return this.setMediaState({ video_enabled: !this.video });
   }
 
   public toggleSound() {
     const sound = !this.sound;
+    const microphone = this.microphoneWanted;
 
     this.setSound(sound);
-
-    const state = new CallControlState(
+    this.state = new CallControlState(
       this.microphone,
       this.video,
       sound,
       this.screenshare,
       this.spotlight
     );
-    this.state = state;
     this.emitStateUpdate();
 
-    if (!this.sound && this.microphone) {
-      this.toggleMicrophone();
+    if (!sound && microphone) {
+      this.micMutedByDeafen = true;
+      this.setMediaState({ audio_enabled: false }).catch(() => undefined);
+    } else if (sound && this.micMutedByDeafen) {
+      this.micMutedByDeafen = false;
+      if (!microphone) this.setMediaState({ audio_enabled: true }).catch(() => undefined);
     }
   }
 
@@ -297,6 +403,8 @@ export class CallControl extends EventEmitter implements CallControlState {
     this.bodyMutationObserver.disconnect();
     this.controlMutationObserver.disconnect();
     this.audioMutationObserver.disconnect();
+    this.listenToAudio(undefined);
+    this.settleMediaState();
   }
 
   private emitStateUpdate() {

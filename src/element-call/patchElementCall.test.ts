@@ -1,5 +1,72 @@
-import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { describe, expect, it, vi } from 'vitest';
 import { patchElementCall } from './patchElementCall';
+
+// Just enough of RxJS to run a patched snippet: the bundle's IJ, W, ZJ, QJ, PJ are minified
+// combineLatest, map, switchMap, tap and of.
+type Sub = { unsubscribe: () => void };
+type Obs = {
+  subscribe: (next: (v: unknown) => void) => Sub;
+  pipe: (...ops: ((source: Obs) => Obs)[]) => Obs;
+};
+type Op = (source: Obs) => Obs;
+const obs = (subscribe: Obs['subscribe']): Obs => ({
+  subscribe,
+  pipe(...ops) {
+    return ops.reduce<Obs>((source, op) => op(source), this);
+  },
+});
+const none: Sub = { unsubscribe: () => undefined };
+const of = (value: unknown) =>
+  obs((next) => {
+    next(value);
+    return none;
+  });
+const map =
+  (f: (v: unknown) => unknown): Op =>
+  (source) =>
+    obs((next) => source.subscribe((v) => next(f(v))));
+const tap =
+  (f: (v: unknown) => void): Op =>
+  (source) =>
+    obs((next) =>
+      source.subscribe((v) => {
+        f(v);
+        next(v);
+      })
+    );
+const switchMap =
+  (f: (v: unknown) => Obs): Op =>
+  (source) =>
+    obs((next) => {
+      let inner: Sub | undefined;
+      const outer = source.subscribe((v) => {
+        inner?.unsubscribe();
+        inner = f(v).subscribe(next);
+      });
+      return {
+        unsubscribe: () => {
+          inner?.unsubscribe();
+          outer.unsubscribe();
+        },
+      };
+    });
+const behaviorSubject = (initial: unknown) => {
+  let value = initial;
+  const listeners = new Set<(v: unknown) => void>();
+  return {
+    ...obs((next) => {
+      listeners.add(next);
+      next(value);
+      return { unsubscribe: () => listeners.delete(next) };
+    }),
+    next(v: unknown) {
+      value = v;
+      listeners.forEach((listener) => listener(v));
+    },
+  };
+};
 
 const original = 'j.pipe(ZJ(e=>e.length>0?PJ({spotlight:e,pip$:ce}):';
 const voice = 'sink$:e.behavior(n.participant$.pipe(W(e=>t=>e?.setVolume(t))))';
@@ -14,13 +81,16 @@ const grid =
 const tile =
   'return o.type===`ringing`?(0,B.jsx)(Kit,{ref:a,vm:o,displayName:s,mxcAvatarUrl:c,...i})';
 const oneOnOne = 'return PJ(null)})),De=Ee.pipe(';
+const speakers =
+  'speaking$:e.behavior(o.pipe(ZJ(e=>e?m1(e,Y.IsSpeakingChanged).pipe(W(e=>e.isSpeaking)):PJ(!1))))';
 const six = `${original}${voice}${expand}${devices}${flat}${narrow}`;
-const all = `${six}${grid}${tile}${oneOnOne}`;
+const nine = `${six}${grid}${tile}${oneOnOne}`;
+const all = `${nine}${speakers}`;
 
 describe('patchElementCall', () => {
   it("patches the layout's share list and each person's volume", () => {
     const patched = patchElementCall(
-      `before;${original}mid;${voice}mid;${expand}mid;${devices}mid;${flat}mid;${narrow}mid;${grid}mid;${tile}mid;${oneOnOne}after`
+      `before;${original}mid;${voice}mid;${expand}mid;${devices}mid;${flat}mid;${narrow}mid;${grid}mid;${tile}mid;${oneOnOne}mid;${speakers}after`
     );
     expect(patched).toContain('blazeroomShares');
     expect(patched).toContain('blazeroomShares?.pipHidden?.()?void 0:t');
@@ -39,6 +109,8 @@ describe('patchElementCall', () => {
     expect(patched).not.toContain(grid);
     expect(patched).toContain('W(([t,n])=>t||n?e:null)');
     expect(patched).not.toContain(oneOnOne);
+    expect(patched).toContain('blazeroomVoices?.observeSpeaker?.(a.userId,a,t)');
+    expect(patched).not.toContain(speakers);
     expect(patched.startsWith('before;')).toBe(true);
     expect(patched.endsWith('after')).toBe(true);
   });
@@ -55,6 +127,7 @@ describe('patchElementCall', () => {
     expect(() => patchElementCall(six)).toThrow(/grid share/);
     expect(() => patchElementCall(`${six}${grid}`)).toThrow(/share tile/);
     expect(() => patchElementCall(`${six}${grid}${tile}`)).toThrow(/one-on-one/);
+    expect(() => patchElementCall(nine)).toThrow(/speakers/);
   });
 
   it('throws when the text appears twice', () => {
@@ -67,5 +140,70 @@ describe('patchElementCall', () => {
     expect(() => patchElementCall(`${all}${grid}`)).toThrow(/grid share/);
     expect(() => patchElementCall(`${all}${tile}`)).toThrow(/share tile/);
     expect(() => patchElementCall(`${all}${oneOnOne}`)).toThrow(/one-on-one/);
+    expect(() => patchElementCall(`${all}${speakers}`)).toThrow(/speakers/);
+  });
+
+  it('applies to the pinned Element Call bundle', () => {
+    const dir = fileURLToPath(
+      new URL('../../node_modules/@element-hq/element-call-embedded/dist/assets/', import.meta.url)
+    );
+    const bundle = readdirSync(dir).find((f) => /^index-.*\.js$/.test(f));
+    expect(bundle).toBeDefined();
+    const patched = patchElementCall(readFileSync(`${dir}${bundle}`, 'utf8'));
+    expect(patched).toContain('observeSpeaker');
+  });
+
+  // Runs the patched tile code with RxJS for the bundle's minified operators.
+  it("hands each tile's participant to observeSpeaker, and null when it goes", () => {
+    const patched = patchElementCall(`${nine}{${speakers}}`);
+    const code = patched.slice(patched.lastIndexOf('{speaking$'));
+    const observeSpeaker = vi.fn();
+    const ends: (() => void)[] = [];
+    const scope = {
+      behavior: (source: Obs) => source,
+      onEnd: (run: () => void) => ends.push(run),
+    };
+    const participant$ = behaviorSubject(null);
+    const options = { userId: '@a:x' };
+    // The point of this test is to run the patched text as the bundle would.
+    // eslint-disable-next-line no-new-func
+    const build = new Function(
+      'e',
+      'o',
+      'a',
+      'ZJ',
+      'm1',
+      'Y',
+      'W',
+      'PJ',
+      'QJ',
+      'window',
+      `return ${code}`
+    );
+    const vm = build(
+      scope,
+      participant$,
+      options,
+      switchMap,
+      (p: unknown) => of(p),
+      { IsSpeakingChanged: 'isSpeakingChanged' },
+      map,
+      of,
+      tap,
+      { blazeroomVoices: { observeSpeaker } }
+    ) as { speaking$: Obs };
+
+    const seen: unknown[] = [];
+    vm.speaking$.subscribe((v) => seen.push(v));
+    const p = { isSpeaking: true };
+    participant$.next(p);
+    expect(observeSpeaker).toHaveBeenLastCalledWith('@a:x', options, p);
+    expect(seen).toEqual([false, true]);
+
+    participant$.next(null);
+    expect(observeSpeaker).toHaveBeenLastCalledWith('@a:x', options, null);
+    participant$.next(p);
+    ends.forEach((run) => run());
+    expect(observeSpeaker).toHaveBeenLastCalledWith('@a:x', options, null);
   });
 });

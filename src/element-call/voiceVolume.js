@@ -1,4 +1,5 @@
 import { readOutputVolume } from './audioSettings.js';
+import { createSpeakerRegistry } from './speakers.js';
 
 // Per-person call audio, kept on this device only: a volume (0 to 1) and a mute for each
 // Matrix user, under the person's output volume for the whole call. Element Call's patched
@@ -33,7 +34,9 @@ export const playbackVolume = (voices, userId, base, output = 1) => {
   return value === 0 ? MUTED_VOLUME : value;
 };
 
-export function createVoiceStore(storage) {
+// localLevel: our own microphone's level right now (blazeroom-noise.js), for the speaking ring.
+export function createVoiceStore(storage, { localLevel } = {}) {
+  const speakerRegistry = createSpeakerRegistry({ localLevel });
   let voices = readVoices(storage);
   let output = readOutputVolume(storage);
   let revision = 0;
@@ -68,6 +71,11 @@ export function createVoiceStore(storage) {
         return undefined;
       return active.every((p) => !p.isMicrophoneEnabled);
     },
+    // Every participant tile, local and remote (patchElementCall.js), null when it goes away.
+    observeSpeaker: (userId, slot, participant) =>
+      speakerRegistry.observe(userId, slot, participant),
+    // User IDs talking now, sorted; Cinny polls it for the green rings (useCallSpeakers).
+    speakers: (now, perfNow) => speakerRegistry.speakers(now, perfNow),
     get: (userId) => voiceFor(voices, userId),
     volumeFor: (userId, base) => playbackVolume(voices, userId, base, output),
     // Called by Cinny after it saved, and on load in case another tab changed something.

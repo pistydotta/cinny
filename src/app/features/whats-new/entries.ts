@@ -17,6 +17,18 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-call-deafen-speaking',
+    items: () => [
+      {
+        title: tr('whats_new.call_deafen_title', 'Calls: deafen that really deafens'),
+        body: tr(
+          'whats_new.call_deafen_body',
+          "With your audio off you could still hear someone who joined or reconnected after you turned it off, or everyone if you joined with it off. Now audio off stops all call audio, and turning it back on also brings back the mic it had muted. The green ring of whoever is talking lights up sooner, quieter voices included, and doesn't blink between words or go dark with two people or a share on the big screen."
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-chess',
     items: () => [
       {

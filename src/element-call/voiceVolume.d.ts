@@ -17,9 +17,15 @@ export type VoiceStore = {
     participant: { isMicrophoneEnabled: boolean } | null | undefined
   ) => void;
   microphoneMuted: (userId: string) => boolean | undefined;
+  observeSpeaker?: (userId: string, slot: object, participant: object | null | undefined) => void;
+  // Optional: a call page loaded before this was deployed has no speakers().
+  speakers?: (now?: number, perfNow?: number) => readonly string[];
   changes: { subscribe: (observer: unknown) => { unsubscribe: () => void } };
   get: (userId: string) => Voice;
   volumeFor: (userId: string, base: number) => number;
   reload: () => void;
 };
-export function createVoiceStore(storage: Pick<Storage, 'getItem'> | undefined): VoiceStore;
+export function createVoiceStore(
+  storage: Pick<Storage, 'getItem'> | undefined,
+  options?: { localLevel?: () => number | undefined }
+): VoiceStore;

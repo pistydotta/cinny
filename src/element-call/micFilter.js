@@ -71,3 +71,32 @@ export const noiseSuppressionEnabled = (storage) => {
     return true;
   }
 };
+
+// RMS of a block of samples (-1 to 1): the scale RTP's audio level uses, so our own level and the
+// ones received from others light the speaking ring at the same loudness.
+export const rmsLevel = (samples) => {
+  if (!samples?.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
+  return Math.sqrt(sum / samples.length);
+};
+
+// The mics being processed right now (a new one replaces the old on a device change, and both
+// may overlap for a moment). level() is the loudest, or undefined with none.
+export function createMicLevels() {
+  const meters = new Set();
+  return {
+    add(read) {
+      meters.add(read);
+      return () => meters.delete(read);
+    },
+    level() {
+      let max;
+      meters.forEach((read) => {
+        const value = read();
+        if (typeof value === 'number' && Number.isFinite(value)) max = Math.max(max ?? 0, value);
+      });
+      return max;
+    },
+  };
+}
