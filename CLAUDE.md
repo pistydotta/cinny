@@ -19,6 +19,11 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   `space-autojoin`, `call-rejoin`, `call-switch`, `call-notify`, `call-member-card`, `call-audio-settings`, `clock-format`, `room-nav/CallMemberAvatars.tsx` and
   `room-nav/callMembers.ts`, `src/element-call`, `src/app/utils/blazeroomApi.ts`.
   Touch upstream files only to plug them in, with as few lines as you can.
+- The icon is a chat bubble whose top rises into a flame: `public/res/svg/cinny.svg` (ember
+  `#E06A52`, amber core), with `-unread` and `-highlight` copies that add the tab's dot. The PNGs
+  and `favicon.ico` in `public/`, `desktop/build/icon.png` and the Android launcher icon are renders
+  of it on a `#141619` tile, so change them together. No cannabis leaf anywhere: the owners want the
+  name to be the only wink, so someone who doesn't know sees fire and a chat.
 - Poker rules live in the blazeroom API, which deals, bets and pays. The client in `games` computes
   none: it shows the view the API sends and posts the player's action. The credits wallet
   (`games/credits`) is the API's too, shared only between card games. The Games hub shows
