@@ -14,7 +14,7 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
 
 - Keep our features in their own folders so upstream merges stay easy:
   `src/app/features/friends`, `invites`, `room-invite`, `admin`, `settings/admin`, `word-swap`, `home-direct`,
-  `encryption-setup`, `room-nav-reorder`, `invite-to-server`, `translation`, `whats-new`, `home-overview`, `feedback`, `push`, `desktop-download`, `android-app`, `app-prompt`, `tooltips`, `profile-description`, `call-indicator`, `coffee`, `about`, `self-chat`, `first-login`, `register-page`, `auth-card`, `app-background`, `forge-theme`, `settings-shell`, `app-update`, `pinned-chats`, `games`, `screen-share`
+  `encryption-setup`, `room-nav-reorder`, `invite-to-server`, `translation`, `whats-new`, `home-overview`, `feedback`, `push`, `desktop-download`, `android-app`, `app-prompt`, `tooltips`, `profile-description`, `call-indicator`, `coffee`, `about`, `self-chat`, `first-login`, `register-page`, `auth-card`, `auth-showcase`, `forge-theme`, `settings-shell`, `app-update`, `pinned-chats`, `games`, `screen-share`
   (with `pages/client/games`),
   `space-autojoin`, `call-rejoin`, `call-switch`, `call-notify`, `call-member-card`, `call-audio-settings`, `clock-format`, `room-nav/CallMemberAvatars.tsx` and
   `room-nav/callMembers.ts`, `src/element-call`, `src/app/utils/blazeroomApi.ts`.
@@ -217,7 +217,7 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   IconButton as Primary through their class names (`foldsClasses.ts`, checked by a test against
   folds 2.7.2), so use `variant="Primary"` in new code and leave Success to badges and status.
   folds Input and TextArea in a neutral variant are one field (raised surface, hairline, ember
-  ring); pick one of a few options with `forge-theme/Segmented`, and fill sliders with ember. The wallpaper shows only behind the logged-out pages.
+  ring); pick one of a few options with `forge-theme/Segmented`, and fill sliders with ember. The logged-out pages have no wallpaper: the theme background only.
   Games build on the kit in `games/ui`: `game` colour variables, set by `StageScope` where the
   game is played (always dark) or `LobbyScope` for lobbies, setup and dialogs (the app theme),
   plus `gameButton`, `GameTopBar`, `GameWallet` and `GameDialog`. Gold (`game.Money`) is for
@@ -266,6 +266,16 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   The one exception the owners asked for is `features/app-prompt`: a small card, not a dialog,
   offering the app to people in a browser on Android or Windows. It shows at most once a week and
   three times per user and browser, and never again after a download.
+- The logged-out pages show `features/auth-showcase` to the right of the card: what blazeroom
+  is and a carousel of pictures of it working. At the foot of the card a line opens to what it
+  never asks for (open on sign-up, where the password is made). A friend's link to a bare login
+  form looks like phishing; that's what these are for. On phones it opens like an app: the
+  showcase alone with Entrar and Criar conta at the bottom, which lead to the card (`useAuthStep`;
+  back returns to the showcase). The owners didn't want the showcase stacked above or below the
+  form. Reset-password links skip it. The pictures are staged on the
+  local test server with made-up people and emoji avatars, since this tree is public: never a real
+  chat or account (card tables at stake 0). Keep the card games' coin wallet and BrazilianBonk's
+  heroes out of them (they read as a betting site and as politics).
 - A new account (`features/first-login`) is marked in the browser when registration succeeds, so old
   accounts never count as new. For its first 24 hours the top encryption banner stays hidden, with the
   recovery key still on Visão geral, and one card invites it to the community. That card is the other

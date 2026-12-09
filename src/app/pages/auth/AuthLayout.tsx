@@ -11,7 +11,6 @@ import {
 import classNames from 'classnames';
 
 import { AuthFooter } from './AuthFooter';
-import { AppBackground } from '../../features/app-background/AppBackground';
 import * as css from './styles.css';
 import * as PatternsCss from '../../styles/Patterns.css';
 import {
@@ -23,6 +22,15 @@ import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { LOGIN_PATH, REGISTER_PATH, RESET_PASSWORD_PATH } from '../paths';
 import { ServerPicker } from './ServerPicker';
 import { AuthBrand, AuthCardSkin, ServerChip } from '../../features/auth-card';
+import {
+  AuthAside,
+  AuthBack,
+  AuthSafety,
+  AuthShowcase,
+  AuthStage,
+  AuthWelcome,
+  useAuthStep,
+} from '../../features/auth-showcase';
 import { tr } from '../../features/translation/tr';
 import { AutoDiscoveryAction, autoDiscovery } from '../../cs-api';
 import { SpecVersionsLoader } from '../../components/SpecVersionsLoader';
@@ -135,6 +143,12 @@ export function AuthLayout() {
     discoveryState.status === AsyncStatus.Success ? discoveryState.data.response : [];
   const serverList = clientConfig.homeserverList ?? [];
 
+  const authPath = currentAuthPath(location.pathname);
+  // A reset-password link goes straight to its form.
+  const welcomes = authPath !== RESET_PASSWORD_PATH;
+  const { step, openForm, closeForm } = useAuthStep(!welcomes);
+  const pathFor = (path: string) => generatePath(path, { server: encodeURIComponent(server) });
+
   return (
     <Scroll variant="Background" visibility="Hover" size="300" hideTrack>
       <Box
@@ -144,76 +158,103 @@ export function AuthLayout() {
         justifyContent="SpaceBetween"
         gap="400"
       >
-        <AppBackground />
-        <Box direction="Column" className={classNames(css.AuthCard, AuthCardSkin)}>
-          <Box className={css.AuthCardContent} direction="Column">
-            <Box direction="Column" gap="200">
-              <AuthBrand title={authTitle(currentAuthPath(location.pathname))} />
-              <ServerChip
-                server={server}
-                canChange={!!clientConfig.allowCustomHomeservers || serverList.length > 1}
-                forceOpen={discoveryState.status === AsyncStatus.Error || !!autoDiscoveryError}
-              >
-                <ServerPicker
-                  server={server}
-                  serverList={serverList}
-                  allowCustomServer={clientConfig.allowCustomHomeservers}
-                  onServerChange={selectServer}
-                />
-              </ServerChip>
-            </Box>
-            {discoveryState.status === AsyncStatus.Loading && (
-              <AuthLayoutLoading message="Looking for homeserver..." />
-            )}
-            {discoveryState.status === AsyncStatus.Error && (
-              <AuthLayoutError message="Failed to find homeserver." />
-            )}
-            {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_PROMPT && (
-              <AuthLayoutError
-                message={`Failed to connect. Homeserver configuration found with ${autoDiscoveryError.host} appears unusable.`}
-              />
-            )}
-            {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_ERROR && (
-              <AuthLayoutError message="Failed to connect. Homeserver configuration base_url appears invalid." />
-            )}
-            {discoveryState.status === AsyncStatus.Success && autoDiscoveryInfo && (
-              <AuthServerProvider value={discoveryState.data.serverName}>
-                <AutoDiscoveryInfoProvider value={autoDiscoveryInfo}>
-                  <SpecVersionsLoader
-                    baseUrl={autoDiscoveryInfo['m.homeserver'].base_url}
-                    fallback={() => (
-                      <AuthLayoutLoading
-                        message={`Connecting to ${autoDiscoveryInfo['m.homeserver'].base_url}`}
-                      />
-                    )}
-                    error={() => (
-                      <AuthLayoutError message="Failed to connect. Either homeserver is unavailable at this moment or does not exist." />
-                    )}
+        <div className={AuthStage} data-step={step}>
+          <div className={AuthAside}>
+            {welcomes && <AuthBack onBack={closeForm} />}
+            <Box direction="Column" className={classNames(css.AuthCard, AuthCardSkin)}>
+              <Box className={css.AuthCardContent} direction="Column">
+                <Box direction="Column" gap="200">
+                  <AuthBrand title={authTitle(authPath)} />
+                  <ServerChip
+                    server={server}
+                    canChange={!!clientConfig.allowCustomHomeservers || serverList.length > 1}
+                    forceOpen={discoveryState.status === AsyncStatus.Error || !!autoDiscoveryError}
                   >
-                    {(specVersions) => (
-                      <SpecVersionsProvider value={specVersions}>
-                        <AuthFlowsLoader
-                          fallback={() => (
-                            <AuthLayoutLoading message="Loading authentication flow..." />
-                          )}
-                          error={() => (
-                            <AuthLayoutError message="Failed to get authentication flow information." />
-                          )}
-                        >
-                          {(authFlows) => (
-                            <AuthFlowsProvider value={authFlows}>
-                              <Outlet />
-                            </AuthFlowsProvider>
-                          )}
-                        </AuthFlowsLoader>
-                      </SpecVersionsProvider>
+                    <ServerPicker
+                      server={server}
+                      serverList={serverList}
+                      allowCustomServer={clientConfig.allowCustomHomeservers}
+                      onServerChange={selectServer}
+                    />
+                  </ServerChip>
+                </Box>
+                {discoveryState.status === AsyncStatus.Loading && (
+                  <AuthLayoutLoading message={tr('auth.looking', 'Looking for the server...')} />
+                )}
+                {discoveryState.status === AsyncStatus.Error && (
+                  <AuthLayoutError message={tr('auth.not_found', 'Could not find the server.')} />
+                )}
+                {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_PROMPT && (
+                  <AuthLayoutError
+                    message={tr(
+                      'auth.unusable',
+                      'Could not connect: the server settings look broken.'
                     )}
-                  </SpecVersionsLoader>
-                </AutoDiscoveryInfoProvider>
-              </AuthServerProvider>
-            )}
-          </Box>
-        </Box>
+                  />
+                )}
+                {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_ERROR && (
+                  <AuthLayoutError
+                    message={tr(
+                      'auth.unusable',
+                      'Could not connect: the server settings look broken.'
+                    )}
+                  />
+                )}
+                {discoveryState.status === AsyncStatus.Success && autoDiscoveryInfo && (
+                  <AuthServerProvider value={discoveryState.data.serverName}>
+                    <AutoDiscoveryInfoProvider value={autoDiscoveryInfo}>
+                      <SpecVersionsLoader
+                        baseUrl={autoDiscoveryInfo['m.homeserver'].base_url}
+                        fallback={() => (
+                          <AuthLayoutLoading message={tr('auth.connecting', 'Connecting...')} />
+                        )}
+                        error={() => (
+                          <AuthLayoutError
+                            message={tr(
+                              'auth.unavailable',
+                              'Could not connect. The server may be down; try again in a few minutes.'
+                            )}
+                          />
+                        )}
+                      >
+                        {(specVersions) => (
+                          <SpecVersionsProvider value={specVersions}>
+                            <AuthFlowsLoader
+                              fallback={() => (
+                                <AuthLayoutLoading message={tr('auth.loading', 'Loading...')} />
+                              )}
+                              error={() => (
+                                <AuthLayoutError
+                                  message={tr(
+                                    'auth.flows_failed',
+                                    'Could not load the login options. Try again in a few minutes.'
+                                  )}
+                                />
+                              )}
+                            >
+                              {(authFlows) => (
+                                <AuthFlowsProvider value={authFlows}>
+                                  <Outlet />
+                                </AuthFlowsProvider>
+                              )}
+                            </AuthFlowsLoader>
+                          </SpecVersionsProvider>
+                        )}
+                      </SpecVersionsLoader>
+                    </AutoDiscoveryInfoProvider>
+                  </AuthServerProvider>
+                )}
+                <AuthSafety open={authPath === REGISTER_PATH} />
+              </Box>
+            </Box>
+          </div>
+          <AuthShowcase />
+          <AuthWelcome
+            register={authPath === REGISTER_PATH}
+            onLogin={() => openForm(pathFor(LOGIN_PATH))}
+            onRegister={() => openForm(pathFor(REGISTER_PATH))}
+          />
+        </div>
         <AuthFooter />
       </Box>
     </Scroll>
