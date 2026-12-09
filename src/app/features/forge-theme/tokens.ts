@@ -33,11 +33,12 @@ export const forgeSpace = {
   S900: rem(48),
 };
 
-// Square-shouldered controls, slightly softer cards; pill only where a pill means something
+// Square-shouldered controls, slightly softer cards (6px, folds' R500); round only for people
+// (shapes.css.ts); pill only where a pill means something
 // (a count, a live marker, the wallet).
 export const forgeRadius = {
   control: rem(4),
-  card: rem(8),
+  card: rem(6),
   round: '50%',
   pill: '9999px',
 };

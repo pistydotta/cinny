@@ -15,6 +15,7 @@ import {
   forgeTint,
 } from './tokens';
 import './switch.css';
+import './shapes.css';
 
 // Forge restyles Cinny's shell from here, so the upstream style files stay untouched.
 const { mono } = forgeFont;

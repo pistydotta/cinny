@@ -212,6 +212,10 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
 
 ## Traps already hit
 
+- Read `../docs/design-direction.md` before any UI work: it says what the owners have chosen
+  (shapes, buttons, headers, lists, settings, cards) and which screens still need it. People are
+  round (`UserAvatar`, made round by `forge-theme/shapes.css.ts`), places and controls are 4px
+  squares, floating cards 6px.
 - The only look is Forge (`features/forge-theme`), in a light and a dark mode; the Cinny themes
   are gone. Theme ids stay `light-theme` and `dark-theme`, and the palette lives in `palette.ts`,
   where a test checks contrast. Cinny's shell is restyled from `shell.css.ts` instead of editing

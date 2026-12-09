@@ -25,7 +25,8 @@ export const onDarkFontWeight = createTheme(config.fontWeight, {
   W900: '900',
 });
 
-// Forge is square-shouldered: one small radius everywhere, avatars stay round. folds' `Pill` stays
+// Forge is square-shouldered: one small radius everywhere. People's avatars are round by the rule in
+// forge-theme/shapes.css.ts (docs/design-direction.md). folds' `Pill` stays
 // 4px on purpose: upstream puts it on ~80 chips and buttons that Forge draws square. A real pill
 // (the live pill, counts, the wallet, a switch or slider track) takes forgeRadius.pill instead.
 export const forgeRadii = createTheme(config.radii, {
