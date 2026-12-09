@@ -5,6 +5,7 @@ import { useSelectedRoom } from '../hooks/router/useSelectedRoom';
 import { ScreenSize, useScreenSizeContext } from '../hooks/useScreenSize';
 import { ShareAutoWatch } from '../features/screen-share/ShareAutoWatch';
 import { ShareIssueNotice } from '../features/screen-share/ShareIssueNotice';
+import { CallCardDock } from '../features/screen-share/CallCardDock';
 
 export function CallStatusRenderer() {
   const callEmbed = useCallEmbed();
@@ -15,12 +16,13 @@ export function CallStatusRenderer() {
   if (!callEmbed) return null;
 
   const hidden = screenSize === ScreenSize.Mobile && callEmbed.roomId === selectedRoom;
+  const status = !hidden && <CallStatus callEmbed={callEmbed} />;
 
   return (
     <>
       <ShareAutoWatch callEmbed={callEmbed} />
       <ShareIssueNotice callEmbed={callEmbed} />
-      {!hidden && <CallStatus callEmbed={callEmbed} />}
+      {screenSize === ScreenSize.Mobile ? <CallCardDock>{status}</CallCardDock> : status}
     </>
   );
 }

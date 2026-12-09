@@ -3,7 +3,7 @@ import { recipe } from '@vanilla-extract/recipes';
 import { color, config, toRem } from 'folds';
 import { forgeColor } from '../forge-theme/forgeColor.css';
 import { forgeDark, forgeExtraDark, forgeStage } from '../forge-theme/palette';
-import { forgeRadius, forgeTint } from '../forge-theme/tokens';
+import { forgeRadius, forgeTint, forgeType, forgeZ } from '../forge-theme/tokens';
 
 // Slider thumbs and focus rings: ember reads on the dark panel, the wine doesn't.
 const ember = forgeColor.Ember.Main;
@@ -219,29 +219,18 @@ export const Preview = style({
   borderRadius: config.radii.R300,
   backgroundColor: color.Background.Container,
 });
-// The room card's own palette: gunmetal steel, with a darker band for the room. Fixed
-// rather than themed, so the card reads as the same object in every theme.
-const STEEL = {
-  card: '#262B31',
-  band: '#1D2126',
-  line: '#38404A',
-  plate: '#2F363E',
-  plateLine: '#434C57',
-  text: '#ECEFF2',
-  muted: '#98A2AD',
-};
-
 export const FloatingCall = recipe({
   base: {
     position: 'fixed',
     right: 16,
-    bottom: 100,
+    // Clears the call bar plus a one-line composer and the typing line under it.
+    bottom: 140,
     borderRadius: 12,
     border: `1px solid ${color.SurfaceVariant.ContainerLine}`,
     background: color.Surface.Container,
     color: color.Surface.OnContainer,
-    boxShadow: '0 12px 40px #0008',
-    zIndex: 50,
+    boxShadow: config.shadow.E200,
+    zIndex: forgeZ.floating,
     overflow: 'hidden',
   },
   variants: {
@@ -253,16 +242,32 @@ export const FloatingCall = recipe({
         background: '#090a0c',
         boxShadow: '0 12px 40px rgba(0, 0, 0, 0.55)',
       },
+      // The room card follows the theme, like any floating card.
       false: {
         width: 'min(300px, calc(100vw - 32px))',
-        borderRadius: 14,
-        borderColor: STEEL.line,
-        background: STEEL.card,
-        color: STEEL.text,
+        borderRadius: forgeRadius.card,
+        borderColor: color.Surface.ContainerLine,
       },
+    },
+    // On a phone: part of the page above the call bar, full width, with nothing floating about
+    // it (CallCardDock).
+    docked: {
+      true: {
+        position: 'relative',
+        right: 'auto',
+        bottom: 'auto',
+        width: '100%',
+        border: 'none',
+        borderTop: `1px solid ${color.Background.ContainerLine}`,
+        borderRadius: 0,
+        boxShadow: 'none',
+        zIndex: 'auto',
+      },
+      false: {},
     },
   },
 });
+export const CallCardDock = style({ flexShrink: 0 });
 export const FloatingStage = recipe({
   base: { width: '100%' },
   variants: {
@@ -380,25 +385,30 @@ export const RoomPill = style({
   touchAction: 'none',
   userSelect: 'none',
 });
-// The room sits on a band of its own, so the title is anchored rather than floating.
+// Docked, nothing is dragged, and a finger on the card scrolls the page as usual.
+globalStyle(`${CallCardDock} ${RoomPill}, ${CallCardDock} ${FloatingBar}`, {
+  cursor: 'auto',
+  touchAction: 'auto',
+});
+// The room on top, a hairline under it, then the people.
 export const RoomCardHeader = style({
   display: 'flex',
   alignItems: 'center',
   gap: toRem(10),
   padding: `${toRem(10)} ${toRem(8)} ${toRem(10)} ${toRem(10)}`,
-  background: STEEL.band,
-  borderBottom: `1px solid ${STEEL.line}`,
+  borderBottom: `1px solid ${color.Surface.ContainerLine}`,
 });
-globalStyle(`${RoomCardHeader} button`, { color: STEEL.muted });
+globalStyle(`${RoomCardHeader} button`, { color: forgeColor.Text.Secondary });
+// A place, so square: the speaker on the room's tile.
 export const RoomCardPlate = style({
   display: 'grid',
   placeItems: 'center',
   flexShrink: 0,
   width: toRem(34),
   height: toRem(34),
-  borderRadius: toRem(8),
-  background: STEEL.plate,
-  border: `1px solid ${STEEL.plateLine}`,
+  borderRadius: forgeRadius.control,
+  background: color.SurfaceVariant.Container,
+  border: `1px solid ${color.SurfaceVariant.ContainerLine}`,
 });
 export const RoomCardTitle = style({
   display: 'flex',
@@ -407,15 +417,19 @@ export const RoomCardTitle = style({
   minWidth: 0,
   lineHeight: 1.25,
 });
-export const RoomCardName = style({ fontWeight: 600, color: STEEL.text });
-export const RoomCardSpace = style({ color: STEEL.muted });
+export const RoomCardName = style({ fontWeight: 600 });
+export const RoomCardSpace = style({ color: forgeColor.Text.Secondary });
 export const RoomCardPeople = style({
   display: 'flex',
   alignItems: 'center',
   gap: toRem(8),
   padding: `${toRem(10)} ${toRem(10)} ${toRem(11)} ${toRem(12)}`,
 });
-export const RoomCardStatus = style({ flexGrow: 1, minWidth: 0, color: STEEL.muted });
+export const RoomCardStatus = style({
+  flexGrow: 1,
+  minWidth: 0,
+  color: forgeColor.Text.Secondary,
+});
 
 // Green means someone is talking, here and in the faces' rings, so at rest the speaker is grey.
 export const Speaker = recipe({
@@ -451,14 +465,14 @@ export const Face = recipe({
     // The Forge radii square off folds' Pill; faces are circles.
     borderRadius: '50%',
     overflow: 'hidden',
-    boxShadow: `0 0 0 2px ${STEEL.card}`,
+    boxShadow: `0 0 0 2px ${color.Surface.Container}`,
     transition: 'box-shadow 120ms, transform 120ms',
     selectors: { '& + &': { marginLeft: toRem(-8) } },
   },
   variants: {
     speaking: {
       true: {
-        boxShadow: `0 0 0 2px ${STEEL.card}, 0 0 0 4px ${color.Success.Main}`,
+        boxShadow: `0 0 0 2px ${color.Surface.Container}, 0 0 0 4px ${color.Success.Main}`,
         transform: 'translateY(-2px)',
         zIndex: 1,
       },
@@ -476,12 +490,12 @@ export const FaceMore = style({
   width: toRem(32),
   height: toRem(32),
   marginLeft: toRem(-8),
-  borderRadius: '50%',
-  fontSize: toRem(11),
+  borderRadius: forgeRadius.round,
+  fontSize: forgeType.overline.fontSize,
   fontWeight: 600,
-  background: STEEL.plate,
-  color: STEEL.text,
-  boxShadow: `0 0 0 2px ${STEEL.card}`,
+  background: color.SurfaceVariant.Container,
+  color: color.SurfaceVariant.OnContainer,
+  boxShadow: `0 0 0 2px ${color.Surface.Container}`,
 });
 export const GoToRoom = style({
   display: 'inline-flex',
@@ -490,14 +504,16 @@ export const GoToRoom = style({
   flexShrink: 0,
   padding: `${toRem(5)} ${toRem(10)} ${toRem(5)} ${toRem(12)}`,
   border: 'none',
-  borderRadius: config.radii.Pill,
-  background: color.Primary.Container,
-  color: color.Primary.OnContainer,
-  fontSize: toRem(12),
+  // The card's one action: the solid wine button, square-shouldered like every button.
+  borderRadius: forgeRadius.control,
+  background: color.Primary.Main,
+  color: color.Primary.OnMain,
+  ...forgeType.caption,
   fontWeight: 600,
   cursor: 'pointer',
   selectors: {
-    '&:hover': { background: color.Primary.ContainerHover },
+    '&:hover': { background: color.Primary.MainHover },
+    '&:active': { background: color.Primary.MainActive },
     '&:focus-visible': { outline: `2px solid ${ember}`, outlineOffset: 2 },
   },
 });

@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest';
 // token instead. games/ joins once the games share the stage kit; until then each game keeps its
 // own palette (see docs/ui-review-2026-11.md).
 const CEILING = {
-  hex: 54,
-  fontSize: 58,
-  boxShadow: 25,
-  zIndex: 4,
+  hex: 44,
+  fontSize: 56,
+  boxShadow: 23,
+  zIndex: 3,
   pill: 0,
 };
 

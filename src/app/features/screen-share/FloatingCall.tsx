@@ -7,7 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { atom, useSetAtom } from 'jotai';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { Icon, Icons, Text } from 'folds';
 import classNames from 'classnames';
 import { CallEmbed } from '../../plugins/call/CallEmbed';
@@ -18,6 +18,7 @@ import { tr } from '../translation/tr';
 import { LiveCards } from './LiveCards';
 import { RoomCard } from './RoomPill';
 import { useShares } from './useShares';
+import { callCardDockAtom } from './CallCardDock';
 import { Glyph, RETURN_TO_CALL } from './Glyph';
 import {
   clampPos,
@@ -31,6 +32,9 @@ import {
 import * as css from './styles.css';
 
 export const floatingCallHiddenAtom = atom(false);
+// The call a phone last folded the card away for, so it folds once per call and stays open
+// once someone opens it.
+const phoneFoldedForAtom = atom<CallEmbed | undefined>(undefined);
 
 const viewSize = () => ({ width: window.innerWidth, height: window.innerHeight });
 
@@ -56,6 +60,11 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
   const syncEmbed = useCallEmbedPlacementSync(stage);
   const hide = useSetAtom(floatingCallHiddenAtom);
   const { navigateRoom } = useRoomNavigate();
+  // On a phone the box sits in the page above the call bar, so it can't cover the composer;
+  // it isn't dragged or resized there.
+  const dock = useAtomValue(callCardDockAtom);
+  const docked = !!dock;
+  const [foldedFor, setFoldedFor] = useAtom(phoneFoldedForAtom);
 
   const [pos, setPos] = useState<FloatingPos | undefined>(loadPos);
   const drag = useRef<{ dx: number; dy: number } | undefined>(undefined);
@@ -99,7 +108,24 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
   }, [syncEmbed]);
   useLayoutEffect(() => {
     readStage();
-  }, [pos, width, watching, readStage]);
+  }, [pos, width, watching, docked, readStage]);
+
+  // Docked, the box moves when the call bar under it changes height, without resizing itself.
+  useEffect(() => {
+    const column = dock?.parentElement;
+    if (!column) return undefined;
+    const observer = new ResizeObserver(() => readStage());
+    observer.observe(column);
+    return () => observer.disconnect();
+  }, [dock, readStage]);
+
+  // A phone's call bar already says the room, who is in and who is talking, so there the card
+  // starts folded into it; the bar's arrow opens it. A watched share still shows.
+  useLayoutEffect(() => {
+    if (!docked || watching || foldedFor === callEmbed) return;
+    setFoldedFor(callEmbed);
+    hide(true);
+  }, [docked, watching, foldedFor, callEmbed, setFoldedFor, hide]);
 
   // Keep a saved spot reachable when the window shrinks or the box grows.
   useEffect(() => {
@@ -145,13 +171,13 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
   useEffect(() => {
     const embed = embedRef.current;
     if (!embed || !watching) return undefined;
-    embed.style.borderRadius = '0 0 11px 11px';
+    embed.style.borderRadius = docked ? '' : '0 0 11px 11px';
     embed.style.overflow = 'hidden';
     return () => {
       embed.style.borderRadius = '';
       embed.style.overflow = '';
     };
-  }, [watching, embedRef]);
+  }, [watching, docked, embedRef]);
 
   const endGesture = (evt: PointerEvent<HTMLElement>) => {
     setDragging(false);
@@ -165,7 +191,7 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
   };
 
   const handleDown = (evt: PointerEvent<HTMLElement>) => {
-    if (evt.button !== 0 || (evt.target as HTMLElement).closest('button')) return;
+    if (docked || evt.button !== 0 || (evt.target as HTMLElement).closest('button')) return;
     const rect = box.current?.getBoundingClientRect();
     if (!rect) return;
     evt.currentTarget.setPointerCapture(evt.pointerId);
@@ -189,7 +215,7 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
   useEffect(() => {
     const frame = callEmbed.control.iframe;
     const doc = frame.contentDocument;
-    if (!doc || !watching) return undefined;
+    if (!doc || !watching || docked) return undefined;
     let start: { x: number; y: number; dx: number; dy: number } | undefined;
     let moving = false;
     const pagePoint = (evt: MouseEvent, inFrame: boolean) => {
@@ -238,7 +264,7 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
       window.removeEventListener('mousemove', moveHere);
       window.removeEventListener('mouseup', onUp);
     };
-  }, [callEmbed, watching, fit]);
+  }, [callEmbed, watching, docked, fit]);
 
   const resetPos = () => {
     savePos(undefined);
@@ -333,12 +359,12 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
   const bar = watching && store && (
     <div
       className={css.FloatingBar}
-      title={dragHint}
+      title={docked ? undefined : dragHint}
       onPointerDown={handleDown}
       onPointerMove={handleMove}
       onPointerUp={handleUp}
       onPointerCancel={handleUp}
-      onDoubleClick={resetPos}
+      onDoubleClick={docked ? undefined : resetPos}
       style={dragging ? { cursor: 'grabbing' } : undefined}
     >
       <div className={css.FloatingWho}>
@@ -403,7 +429,7 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
   );
   // The corners sit over the iframe too, so they live in a layer of their own above it.
   const corners =
-    watching && boxRect
+    watching && boxRect && !docked
       ? createPortal(
           <div className={css.FloatingChrome} style={boxRect}>
             {CORNERS.map((corner) => (
@@ -429,14 +455,18 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
         )
       : null;
 
-  return (
+  const card = (
     <aside
       ref={box}
-      className={css.FloatingCall({ watching })}
-      style={{
-        ...(pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : {}),
-        ...(watching && width ? { width } : {}),
-      }}
+      className={css.FloatingCall({ watching, docked })}
+      style={
+        docked
+          ? undefined
+          : {
+              ...(pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : {}),
+              ...(watching && width ? { width } : {}),
+            }
+      }
       aria-label={tr('screen_share.floating', 'Floating call viewer')}
     >
       {bar}
@@ -444,12 +474,12 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
         <div
           className={css.RoomPill}
           style={dragging ? { cursor: 'grabbing' } : undefined}
-          title={dragHint}
+          title={docked ? undefined : dragHint}
           onPointerDown={handleDown}
           onPointerMove={handleMove}
           onPointerUp={handleUp}
           onPointerCancel={handleUp}
-          onDoubleClick={resetPos}
+          onDoubleClick={docked ? undefined : resetPos}
         >
           <RoomCard callEmbed={callEmbed} onOpen={openCall} hideButton={hideButton} />
         </div>
@@ -460,4 +490,5 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
       {corners}
     </aside>
   );
+  return dock ? createPortal(card, dock) : card;
 }
