@@ -9,6 +9,9 @@ import {
   getGamesTableGamePath,
 } from '../../../pages/pathUtils';
 import { tr } from '../../translation/tr';
+import { InviteList } from '../invite/InviteList';
+import { invitesOf } from '../invite/gameInvites';
+import { useGameInvites } from '../invite/useGameInvites';
 import { InviteOnlyToggle } from '../invite/InviteOnlyToggle';
 import { GameTopBar } from '../ui/GameTopBar';
 import { PeopleStack } from '../ui/PeopleStack';
@@ -86,6 +89,7 @@ export function ChessLobby() {
   const navigate = useNavigate();
   const api = useMemo(() => createTableGamesApi(() => mx.getAccessToken()), [mx]);
   const myId = mx.getUserId() ?? '';
+  const { invites } = useGameInvites();
   const [tables, setTables] = useState<TableSummary[]>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -232,6 +236,7 @@ export function ChessLobby() {
             {error}
           </p>
         )}
+        <InviteList invites={invitesOf(invites ?? [], ['chess'])} />
         <div className={css.Hero}>
           <section className={css.Card} aria-labelledby="chess-new-game">
             <h2 id="chess-new-game" className={css.CardTitle}>

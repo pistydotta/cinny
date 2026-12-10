@@ -14,6 +14,11 @@ import type { TableStatus } from '../invite/inviteCandidates';
 import * as css from './pokerPage.css';
 import { GameTopBar, GameWallet } from '../ui/GameTopBar';
 import { tr } from '../../translation/tr';
+import { InviteList, InviterFace } from '../invite/InviteList';
+import { invitesOf } from '../invite/gameInvites';
+import { useGameInvites } from '../invite/useGameInvites';
+import * as rows from '../invite/inviteList.css';
+import { tournamentRowDetail, tournamentRowTitle } from './tournament/lobbyRow';
 
 const NO_STATUS: ReadonlyMap<string, TableStatus> = new Map();
 
@@ -170,11 +175,12 @@ export function PokerLobby({ onOpenTable, onPractice, onTournament, onBack }: Po
 
   // Practice has its own card below, so it is not a row here.
   const tables = (list?.tables ?? []).filter((t) => t.id !== list?.practiceId);
-  const invites = list?.invites ?? [];
   const publicTables = list?.publicTables ?? [];
-  const tournaments = list?.tournaments ?? [];
+  // Invites are the shared rows (games/invite); here, the tournaments I'm already in.
+  const tournaments = (list?.tournaments ?? []).filter((t) => t.status === 'member');
   const myTournament = tournaments.find((t) => t.ownerId === myId);
-  const otherTournaments = tournaments.filter((t) => t.ownerId !== myId);
+  const { invites } = useGameInvites();
+  const myInvites = invitesOf(invites ?? [], ['poker', 'tournament']);
 
   const refreshAll = () => Promise.all([refreshLobby(), refreshCredits()]);
 
@@ -193,31 +199,11 @@ export function PokerLobby({ onOpenTable, onPractice, onTournament, onBack }: Po
     }
   };
 
-  const accept = (table: LobbyTable) =>
-    run(table.id, async () => {
-      await api.accept(table.id);
-      await refreshAll();
-      onOpenTable(table.id);
-    });
-
   const joinPublic = (table: LobbyTable) =>
     run(table.id, async () => {
       await api.joinPublic(table.id);
       await refreshAll();
       onOpenTable(table.id);
-    });
-
-  const openTournament = (id: string, invited: boolean) =>
-    run(id, async () => {
-      if (invited) await api.accept(id);
-      await refreshAll();
-      onOpenTable(id);
-    });
-
-  const decline = (table: LobbyTable) =>
-    run(table.id, async () => {
-      await api.dropMembership(table.id);
-      await refreshAll();
     });
 
   const ask = (kind: Confirm['kind'], id: string) => {
@@ -274,46 +260,7 @@ export function PokerLobby({ onOpenTable, onPractice, onTournament, onBack }: Po
         <div className={css.LobbyInner}>
           {error && !confirm && <p className={css.ErrorText}>{error}</p>}
 
-          {invites.length > 0 && (
-            <>
-              <h2 className={css.SectionTitle}>{tr('games.lobby.invites', 'Invites')}</h2>
-              <div className={css.TableList}>
-                {invites.map((table) => (
-                  <div key={table.id} className={css.TableRow}>
-                    <div className={css.TableIcon}>♠</div>
-                    <div className={css.TableInfo}>
-                      <span className={css.TableName}>{table.name}</span>
-                      <span className={css.TableMeta}>
-                        {tr('games.lobby.invite_from', 'Invite from {{name}}', {
-                          name: friendDisplayName(mx, table.invitedBy),
-                        })}
-                      </span>
-                    </div>
-                    <div className={css.RowActions}>
-                      <button
-                        type="button"
-                        className={css.QuietButton}
-                        disabled={busyId === table.id}
-                        onClick={() => decline(table)}
-                      >
-                        {tr('games.lobby.decline', 'Decline')}
-                      </button>
-                      <button
-                        type="button"
-                        className={css.SmallButton}
-                        disabled={busyId === table.id}
-                        onClick={() => accept(table)}
-                      >
-                        {busyId === table.id
-                          ? tr('games.lobby.joining', 'Joining…')
-                          : tr('games.lobby.accept', 'Accept')}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
+          <InviteList invites={myInvites} />
 
           <div className={css.SectionHeader}>
             <h2 className={css.SectionTitle}>
@@ -337,7 +284,6 @@ export function PokerLobby({ onOpenTable, onPractice, onTournament, onBack }: Po
                 const owned = table.ownerId === myId;
                 return (
                   <div key={table.id} className={css.TableRow}>
-                    <div className={css.TableIcon}>♠</div>
                     <div className={css.TableInfo}>
                       <span className={css.TableName}>{table.name}</span>
                       <span className={css.TableMeta}>{meta(table)}</span>
@@ -374,7 +320,6 @@ export function PokerLobby({ onOpenTable, onPractice, onTournament, onBack }: Po
               <div className={css.TableList}>
                 {publicTables.map((table) => (
                   <div key={table.id} className={css.TableRow}>
-                    <div className={css.TableIcon}>♠</div>
                     <div className={css.TableInfo}>
                       <span className={css.TableName}>{table.name}</span>
                       <span className={css.TableMeta}>
@@ -410,57 +355,41 @@ export function PokerLobby({ onOpenTable, onPractice, onTournament, onBack }: Po
             </>
           )}
 
-          <h2 className={css.SectionTitle}>{tr('tourney.lobby.section', 'Tournaments')}</h2>
-          <div className={css.PracticeCard}>
-            <div className={css.TableIcon} style={{ background: '#a5701c' }}>
-              ♛
-            </div>
-            <div className={css.TableInfo}>
-              <span className={css.TableName}>
-                {tr('tourney.lobby.card', 'Tournament against a field of bots')}
-              </span>
-              <span className={css.TableMeta}>
-                {tr(
-                  'tourney.lobby.card_meta',
-                  '45 to 180 players, rising blinds and antes, prizes for the top 15%'
-                )}
-              </span>
-            </div>
-            <button
-              type="button"
-              className={css.SmallButton}
-              onClick={() => (myTournament ? onOpenTable(myTournament.id) : onTournament())}
-            >
-              {myTournament ? tr('games.lobby.resume', 'Resume') : tr('tourney.lobby.play', 'Play')}
-            </button>
+          <div className={css.SectionHeader}>
+            <h2 className={css.SectionTitle}>{tr('tourney.lobby.section', 'Tournaments')}</h2>
+            {!myTournament && (
+              <button type="button" className={css.SmallButton} onClick={onTournament}>
+                {tr('tourney.lobby.new', 'New tournament')}
+              </button>
+            )}
           </div>
-          {otherTournaments.length > 0 && (
-            <div className={css.TableList}>
-              {otherTournaments.map((t) => (
-                <div key={t.id} className={css.TableRow}>
-                  <div className={css.TableIcon}>♛</div>
-                  <div className={css.TableInfo}>
-                    <span className={css.TableName}>
-                      {tr('tourney.lobby.of', "{{name}}'s tournament", {
-                        name: friendDisplayName(mx, t.ownerId),
-                      })}
+          {tournaments.length === 0 ? (
+            <p className={css.TableMeta}>
+              {tr(
+                'tourney.lobby.card_meta_long',
+                'Against a field of 45 to 180 bots, with rising blinds and antes and prizes for the top 15%. Friends you invite sit at your table.'
+              )}
+            </p>
+          ) : (
+            <div className={rows.List}>
+              {tournaments.map((t) => (
+                <div key={t.id} className={rows.Row}>
+                  <InviterFace userId={t.ownerId} />
+                  <div className={rows.Text}>
+                    <span className={rows.Title}>
+                      {tournamentRowTitle(t, t.ownerId === myId, friendDisplayName(mx, t.ownerId))}
                     </span>
-                    <span className={css.TableMeta}>
-                      {t.status === 'invited'
-                        ? tr('games.lobby.invite_from', 'Invite from {{name}}', {
-                            name: friendDisplayName(mx, t.invitedBy ?? t.ownerId),
-                          })
-                        : tr('tourney.lobby.joined', 'You are in')}
-                    </span>
+                    <span className={rows.Detail}>{tournamentRowDetail(t)}</span>
                   </div>
-                  <div className={css.RowActions}>
+                  <div className={rows.Actions}>
                     <button
                       type="button"
                       className={css.SmallButton}
-                      disabled={busyId === t.id}
-                      onClick={() => openTournament(t.id, t.status === 'invited')}
+                      onClick={() => onOpenTable(t.id)}
                     >
-                      {tr('games.lobby.open', 'Open')}
+                      {t.me?.status === 'playing' || t.me?.status === 'registered'
+                        ? tr('games.lobby.resume', 'Resume')
+                        : tr('games.lobby.open', 'Open')}
                     </button>
                   </div>
                 </div>

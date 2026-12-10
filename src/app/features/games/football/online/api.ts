@@ -56,6 +56,15 @@ export const createFootballApi = (getToken: () => string | null) => {
       shootout: boolean;
     }): Promise<Room> =>
       (await (await request('/api/football/matches', 'POST', opts)).json()).match,
+    /** Asks people to play; they see it in their game invites until they sit or say no. */
+    invite: async (id: string, userIds: string[]): Promise<string[]> =>
+      (
+        await (
+          await request(`/api/football/matches/${encodeURIComponent(id)}/invites`, 'POST', {
+            userIds,
+          })
+        ).json()
+      ).invited,
     cancel: async (id: string): Promise<void> => {
       await request(`/api/football/matches/${encodeURIComponent(id)}`, 'DELETE');
     },

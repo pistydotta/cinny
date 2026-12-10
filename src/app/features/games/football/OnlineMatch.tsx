@@ -4,6 +4,8 @@ import { getGamesFootballMatchPath } from '../../../pages/pathUtils';
 import { GameDialog } from '../ui/GameDialog';
 import { GameTopBar } from '../ui/GameTopBar';
 import { LobbyScope, StageScope } from '../ui/gameTheme.css';
+import { InvitePanel } from '../invite/InvitePanel';
+import type { TableStatus } from '../invite/inviteCandidates';
 import { gameButton } from '../ui/gameUi.css';
 import { createMatch } from './engine/match';
 import { Team, matchKits, teamById } from './engine/teams';
@@ -20,6 +22,10 @@ import { SpectatorFeed } from './online/spectate';
 import { CHEERS, FootballApi, Room, ServerMessage } from './online/api';
 import { FootballSocket, SocketStatus } from './online/socket';
 import * as css from './football.css';
+
+// Whoever already has a seat can't be picked in the invite list.
+const inviteStatus = (room: Room): ReadonlyMap<string, TableStatus> =>
+  new Map(room.sides.flat().map((s): [string, TableStatus] => [s.userId, 'member']));
 
 // One online match, from its link: the waiting room, where people pick a side (up to four a
 // side) and the host kicks off, then the match, played (each person one player, with rollback,
@@ -88,6 +94,7 @@ export function OnlineMatch({
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [subsOpen, setSubsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [inviting, setInviting] = useState(false);
   // The vote this person cast in a video referee's review, by the review (its moment's tick).
   const [vote, setVote] = useState<{ at: number; choice: number }>();
   const [editing, setEditing] = useState<0 | 1>();
@@ -418,6 +425,16 @@ export function OnlineMatch({
                 })}
               </span>
             )}
+            {mySide !== undefined && mySide >= 0 && (
+              <button
+                type="button"
+                className={gameButton({ variant: 'secondary' })}
+                aria-expanded={inviting}
+                onClick={() => setInviting((v) => !v)}
+              >
+                {tr('games.table.invite_title', 'Invite friends')}
+              </button>
+            )}
             <button
               type="button"
               className={gameButton({ variant: 'secondary' })}
@@ -440,6 +457,21 @@ export function OnlineMatch({
               </button>
             )}
           </div>
+          {inviting && room && (
+            <InvitePanel
+              everyone
+              status={inviteStatus(room)}
+              onInvite={(userIds) => api.invite(matchId, userIds)}
+              getLink={async () => link}
+              describeError={() =>
+                tr('football.online.invite_failed', 'The invite did not go. Try again.')
+              }
+              hint={tr(
+                'football.online.invite_hint',
+                'They see the match in their game invites until kick-off.'
+              )}
+            />
+          )}
           {isHost && !ready && (
             <p className={css.Note}>
               {tr('football.online.need_both', 'Each side needs at least one person to start.')}

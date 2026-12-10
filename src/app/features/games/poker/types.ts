@@ -330,15 +330,27 @@ export type LobbyTable = {
 
 export type TableMember = { userId: string; status: 'member' | 'invited' };
 
+export type LobbyTournament = {
+  id: string;
+  ownerId: string;
+  status: 'member' | 'invited';
+  invitedBy: string | null;
+  run: 'registering' | 'running';
+  field: number;
+  buyIn: number;
+  level: number;
+  entrants: number;
+  /** Players left in the whole field; only while running. */
+  left: number | null;
+  /** My entry: none when I only watch. */
+  me: { status: 'registered' | 'playing' | 'out'; place: number | null } | null;
+  createdAt: number;
+};
+
 export type LobbyList = {
   tables: LobbyTable[];
-  /** Tournaments I'm in or invited to. */
-  tournaments?: {
-    id: string;
-    ownerId: string;
-    status: 'member' | 'invited';
-    invitedBy: string | null;
-  }[];
+  /** Tournaments I'm in or invited to, until they finish. */
+  tournaments?: LobbyTournament[];
   /** Public tables I'm not in yet. */
   publicTables: LobbyTable[];
   invites: (LobbyTable & { invitedBy: string })[];

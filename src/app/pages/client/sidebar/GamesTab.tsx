@@ -11,7 +11,12 @@ import { UnreadBadge } from '../../../components/unread-badge';
 import { useGamesSelected } from '../../../hooks/router/useGamesSelected';
 import { getGamesPath } from '../../pathUtils';
 import { GamesIcon } from '../../../features/games/GamesIcon';
-import { useLobby, useLobbyPoller } from '../../../features/games/poker/useLobby';
+import { useLobbyPoller } from '../../../features/games/poker/useLobby';
+import {
+  useGameInvites,
+  useGameInvitesPoller,
+} from '../../../features/games/invite/useGameInvites';
+import { InviteToasts } from '../../../features/games/invite/InviteToasts';
 import { useLeaveOldPokerRooms } from '../../../features/games/legacy/useLeaveOldPokerRooms';
 import { useIdleBackground } from '../../../features/games/idle/useIdleGame';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -27,12 +32,14 @@ export function GamesTab() {
   const gamesSelected = useGamesSelected();
   // The sidebar is always mounted, so this is the app's single lobby poller.
   useLobbyPoller();
+  // And the single poller of every game's invites, which the badge and the toasts read.
+  useGameInvitesPoller();
   useLeaveOldPokerRooms();
   // Keeps an idle hero fighting on every screen, not only while the game is open.
   const mx = useMatrixClient();
   useIdleBackground(mx.getUserId());
-  const { list } = useLobby();
-  const inviteCount = list?.invites.length ?? 0;
+  const { invites } = useGameInvites();
+  const inviteCount = invites?.length ?? 0;
 
   return (
     <SidebarItem active={gamesSelected}>
@@ -53,6 +60,7 @@ export function GamesTab() {
           <UnreadBadge highlight count={inviteCount} />
         </SidebarItemBadge>
       )}
+      <InviteToasts />
     </SidebarItem>
   );
 }

@@ -14,6 +14,8 @@ import { LiveTable, useLiveTables } from './useLiveTables';
 import { liveGameName, liveStatus } from './liveText';
 import { gameStatus } from './hubStatus';
 import { PeopleStack } from './ui/PeopleStack';
+import { InviteList } from './invite/InviteList';
+import { useGameInvites } from './invite/useGameInvites';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import trucoArt from './art/truco.webp';
 import trucoBarArt from './art/truco-bar.webp';
@@ -222,7 +224,10 @@ export function GamesHub({
 }: GamesHubProps) {
   const mx = useMatrixClient();
   const { balance, atTables, refresh, topUp } = useCredits();
-  const { tables, loaded } = useLiveTables();
+  const { tables: live, loaded } = useLiveTables();
+  // Invites have their own list above; a table you're only invited to isn't happening for you yet.
+  const tables = live.filter((t) => t.relevance !== 'invited');
+  const { invites } = useGameInvites();
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
@@ -331,6 +336,8 @@ export function GamesHub({
             <TopUpButton atTables={atTables} topUp={topUp} className={css.ChipTopUp} compact />
           </div>
         </header>
+
+        <InviteList invites={invites ?? []} />
 
         <section className={css.Live} aria-labelledby="live-heading">
           <h2 id="live-heading" className={css.VisuallyHidden}>

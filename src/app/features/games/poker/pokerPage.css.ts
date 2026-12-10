@@ -327,7 +327,7 @@ export const PracticeCard = style({
   padding: '16px 18px',
   borderRadius: forgeRadius.card,
   backgroundColor: game.Raised,
-  boxShadow: `${forgeInset(game.Line)}, inset 3px 0 0 ${game.Accent}`,
+  boxShadow: forgeInset(game.Line),
 });
 
 export const TextInput = style({

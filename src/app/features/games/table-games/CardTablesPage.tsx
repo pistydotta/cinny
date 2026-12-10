@@ -7,6 +7,9 @@ import { useFriends } from '../../friends/useFriends';
 import { ApiError } from '../../../utils/blazeroomApi';
 import { getGamesPath, getGamesTableGamePath } from '../../../pages/pathUtils';
 import { tr } from '../../translation/tr';
+import { InviteList } from '../invite/InviteList';
+import { invitesOf } from '../invite/gameInvites';
+import { useGameInvites } from '../invite/useGameInvites';
 import { InviteOnlyToggle } from '../invite/InviteOnlyToggle';
 import * as pokerCss from '../poker/pokerPage.css';
 import { TopUpButton } from '../credits/TopUpButton';
@@ -172,6 +175,7 @@ export function CardTablesPage({ kind }: { kind: CardKind }) {
   const [switching, setSwitching] = useState(false);
   const [showRecent, setShowRecent] = useState(false);
   const { lists } = useFriends();
+  const { invites } = useGameInvites();
   const friends = useMemo(() => new Set((lists?.friends ?? []).map((f) => f.userId)), [lists]);
 
   const load = useCallback(async () => {
@@ -339,6 +343,14 @@ export function CardTablesPage({ kind }: { kind: CardKind }) {
   }
 
   const sections = lobbySections(tables, myId, friends);
+  // Invites are the shared rows, the same as on the Games page.
+  const myInvites = invitesOf(invites ?? [], [kind]);
+  // A table whose invite aged out of the list still has a seat for me: it's an open table.
+  const invitedIds = new Set(myInvites.map((i) => i.id));
+  const openTables = [
+    ...sections.invited.filter((t) => !invitedIds.has(t.id) && t.players.length < t.capacity),
+    ...sections.open,
+  ];
   const statusOf = (s: TableSummary) => {
     if (s.phase !== 'finished') return phaseText(s.phase);
     return wonBy(s, myId)
@@ -411,10 +423,7 @@ export function CardTablesPage({ kind }: { kind: CardKind }) {
       </>
     );
   const nothingOpen =
-    !sections.invited.length &&
-    !sections.mine.length &&
-    !sections.open.length &&
-    !sections.friends.length;
+    !myInvites.length && !sections.mine.length && !openTables.length && !sections.friends.length;
 
   return (
     <main className={css.Lobby}>
@@ -472,13 +481,9 @@ export function CardTablesPage({ kind }: { kind: CardKind }) {
           </div>
         )}
         {!loaded && <p className={css.Muted}>{tr('table_games.loading', 'Loading…')}</p>}
-        {section(
-          tr('table_games.invites', 'Invitations'),
-          sections.invited,
-          tr('table_games.invited_you', 'invited you')
-        )}
+        <InviteList invites={myInvites} />
         {section(tr('table_games.your_tables', 'Your tables'), sections.mine)}
-        {section(tr('table_games.open_tables', 'Open tables'), sections.open)}
+        {section(tr('table_games.open_tables', 'Open tables'), openTables)}
         {section(
           tr('table_games.friends_playing', 'Friends playing'),
           sections.friends,
