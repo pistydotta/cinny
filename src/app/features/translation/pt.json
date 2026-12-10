@@ -605,7 +605,8 @@
     "leave": "Sair",
     "reordering": "Reordenando",
     "no_rooms": "Nenhuma sala",
-    "no_rooms_desc": "Este servidor ainda não tem salas."
+    "no_rooms_desc": "Este servidor ainda não tem salas.",
+    "in_call": "Na chamada"
   },
   "explore": {
     "title": "Explorar",

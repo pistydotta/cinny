@@ -13,7 +13,7 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { SpaceItemCard } from './SpaceItem';
 import { AfterItemDropTarget, CanDropCallback } from './DnD';
 import { HierarchyItemMenu } from './HierarchyItemMenu';
-import { RoomItemCard } from './RoomItem';
+import { LobbyRoomRow, LobbyRoomsPanel } from '../lobby-rooms/LobbyRoomRow';
 import { RoomType, StateEvent } from '../../../types/matrix/room';
 import { SequenceCard } from '../../components/sequence-card';
 import { getRoomCreatorsForRoomId } from '../../hooks/useRoomCreators';
@@ -154,7 +154,7 @@ export const SpaceHierarchy = forwardRef<HTMLDivElement, SpaceHierarchyProps>(
           data-dragging={draggingSpace}
         />
         {childItems && childItems.length > 0 ? (
-          <Box direction="Column" gap="100">
+          <LobbyRoomsPanel>
             {childItems.map((roomItem, index) => {
               const roomSummary = rooms.get(roomItem.roomId);
 
@@ -168,7 +168,7 @@ export const SpaceHierarchy = forwardRef<HTMLDivElement, SpaceHierarchyProps>(
                 draggingItem.parentId === roomItem.parentId;
 
               return (
-                <RoomItemCard
+                <LobbyRoomRow
                   key={roomItem.roomId}
                   item={roomItem}
                   loading={fetching}
@@ -198,12 +198,12 @@ export const SpaceHierarchy = forwardRef<HTMLDivElement, SpaceHierarchyProps>(
                       canDrop={canDrop}
                     />
                   }
-                  data-dragging={roomDragging}
+                  dragging={roomDragging}
                   onDragging={onDragging}
                 />
               );
             })}
-          </Box>
+          </LobbyRoomsPanel>
         ) : (
           childItems && (
             <SequenceCard variant="SurfaceVariant" gap="300" alignItems="Center">

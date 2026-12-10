@@ -44,7 +44,7 @@ type RoomJoinButtonProps = {
   roomId: string;
   via?: string[];
 };
-function RoomJoinButton({ roomId, via }: RoomJoinButtonProps) {
+export function RoomJoinButton({ roomId, via }: RoomJoinButtonProps) {
   const mx = useMatrixClient();
 
   const [joinState, join] = useAsyncCallback<Room, MatrixError, []>(
