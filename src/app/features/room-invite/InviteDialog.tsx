@@ -3,7 +3,6 @@ import {
   Avatar,
   Box,
   Button,
-  Chip,
   Dialog,
   Header,
   Icon,
@@ -146,14 +145,12 @@ function PersonRow({ row, busy, onInvite }: PersonRowProps) {
           <Text size="B300">{tr('invite_dialog.invite', 'Invite')}</Text>
         </Button>
       ) : (
-        <Chip
-          variant={row.state === 'member' || row.state === 'invited' ? 'Success' : 'SurfaceVariant'}
-          radii="Pill"
-          before={
-            row.state === 'member' || row.state === 'invited' ? (
-              <Icon size="50" src={Icons.Check} />
-            ) : undefined
-          }
+        // A state, not a control: quiet grey text, so it doesn't read as a button beside Invite.
+        <Box
+          shrink="No"
+          alignItems="Center"
+          gap="100"
+          style={{ opacity: config.opacity.P300 }}
           title={
             row.state === 'outside_space'
               ? tr(
@@ -163,8 +160,11 @@ function PersonRow({ row, busy, onInvite }: PersonRowProps) {
               : undefined
           }
         >
+          {(row.state === 'member' || row.state === 'invited') && (
+            <Icon size="50" src={Icons.Check} />
+          )}
           <Text size="T200">{stateLabel(row.state)}</Text>
-        </Chip>
+        </Box>
       )}
     </Box>
   );

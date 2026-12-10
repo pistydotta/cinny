@@ -1,11 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Box, Button, Chip, Icon, Icons, Spinner, Text, color, config, toRem } from 'folds';
+import { Box, Button, Icon, Icons, Spinner, Text, color, config, toRem } from 'folds';
 import { Room } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useAlive } from '../../hooks/useAlive';
 import { useToast } from '../../components/toast';
 import { copyToClipboard } from '../../utils/dom';
 import { tr } from '../translation/tr';
+import { Select } from '../forge-theme/Select';
 import { expiresInLabel, minutesLabel, usesLabel } from '../invites/invitesApi';
 import {
   RoomCode,
@@ -15,38 +16,6 @@ import {
   createRoomCodesApi,
   roomCodeErrorMessage,
 } from './roomCodesApi';
-
-type ChoiceRowProps<T> = {
-  label: string;
-  values: T[];
-  selected: T;
-  name: (value: T) => string;
-  onSelect: (value: T) => void;
-};
-function ChoiceRow<T>({ label, values, selected, name, onSelect }: ChoiceRowProps<T>) {
-  return (
-    <Box direction="Column" gap="100">
-      <Text size="L400" priority="300">
-        {label}
-      </Text>
-      <Box gap="100" wrap="Wrap" role="radiogroup" aria-label={label}>
-        {values.map((value) => (
-          <Chip
-            key={String(value)}
-            role="radio"
-            aria-checked={value === selected}
-            variant={value === selected ? 'Primary' : 'Secondary'}
-            outlined={value !== selected}
-            radii="Pill"
-            onClick={() => onSelect(value)}
-          >
-            <Text size="T200">{name(value)}</Text>
-          </Chip>
-        ))}
-      </Box>
-    </Box>
-  );
-}
 
 function CodeCard({ code, onRevoke }: { code: RoomCode; onRevoke: () => Promise<void> }) {
   const toast = useToast();
@@ -230,19 +199,22 @@ export function RoomCodePanel({ room }: { room: Room }) {
       )}
       {info && choice && picking && (
         <>
-          <ChoiceRow
+          <Select
+            showLabel
             label={tr('room_codes.expires_after', 'Expires after')}
-            values={info.options.minutes}
-            selected={choice.minutes}
-            name={minutesLabel}
-            onSelect={(minutes) => setChoice({ ...choice, minutes })}
+            options={info.options.minutes.map((minutes) => ({
+              value: minutes,
+              name: minutesLabel(minutes),
+            }))}
+            value={choice.minutes}
+            onChange={(minutes) => setChoice({ ...choice, minutes })}
           />
-          <ChoiceRow
+          <Select
+            showLabel
             label={tr('room_codes.who', 'How many people')}
-            values={info.options.uses}
-            selected={choice.uses}
-            name={usesLabel}
-            onSelect={(uses) => setChoice({ ...choice, uses })}
+            options={info.options.uses.map((uses) => ({ value: uses, name: usesLabel(uses) }))}
+            value={choice.uses}
+            onChange={(uses) => setChoice({ ...choice, uses })}
           />
           <Box gap="200">
             <Button

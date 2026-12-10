@@ -150,7 +150,7 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
     };
 
     return (
-      <Menu ref={ref} style={{ maxWidth: toRem(160), width: '100vw' }}>
+      <Menu ref={ref} style={{ maxWidth: toRem(240), width: '100vw' }}>
         {invitePrompt && room && (
           <InviteUserPrompt
             room={room}

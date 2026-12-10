@@ -1,5 +1,4 @@
 import React, { RefObject, useRef } from 'react';
-import classNames from 'classnames';
 import { Box, color, Scroll, Text, toRem } from 'folds';
 import { useCallEmbed, useCallJoined, useCallEmbedPlacementSync } from '../../hooks/useCallEmbed';
 import { ContainerColor } from '../../styles/ContainerColor.css';
@@ -94,11 +93,7 @@ function CallPrescreen() {
 
   return (
     <Scroll variant="Surface" hideTrack>
-      <Box
-        className={classNames(css.CallViewContent, css.PrejoinBackdrop)}
-        alignItems="Center"
-        justifyContent="Center"
-      >
+      <Box className={css.CallViewContent} alignItems="Center" justifyContent="Center">
         <Box className={css.PrejoinCard} direction="Column" alignItems="Center" gap="500">
           <PrejoinOrbit room={room} members={callMembers} />
           <Box direction="Column" alignItems="Center" gap="100">

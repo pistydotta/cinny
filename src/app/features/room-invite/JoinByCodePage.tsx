@@ -1,8 +1,7 @@
 import React, { FormEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Box, Button, Input, Scroll, Spinner, Text, color, config, toRem } from 'folds';
-import { Page, PageContent } from '../../components/page';
-import { MobileBackHeader } from '../home-overview/MobileBackHeader';
+import { Box, Button, Input, Spinner, Text, color, toRem } from 'folds';
+import { SimplePage } from '../forge-theme/SimplePage';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { useAlive } from '../../hooks/useAlive';
@@ -67,36 +66,27 @@ export function JoinByCodePage() {
   };
 
   return (
-    <Page>
-      <MobileBackHeader />
-      <Scroll hideTrack visibility="Hover">
-        <PageContent>
-          <Box
-            as="form"
-            onSubmit={handleSubmit}
-            direction="Column"
-            gap="400"
-            style={{
-              maxWidth: toRem(420),
-              margin: '0 auto',
-              paddingTop: config.space.S700,
-              paddingBottom: config.space.S700,
-            }}
-          >
-            <Box direction="Column" gap="100">
-              <Text size="H3">{tr('room_codes.join_title', 'Join with code')}</Text>
-              <Text size="T300" priority="300">
-                {tr(
-                  'room_codes.join_body',
-                  'Type the four-digit code a friend gave you, or paste their invite link.'
-                )}
-              </Text>
-            </Box>
+    <SimplePage
+      title={tr('room_codes.join_title', 'Join with code')}
+      lede={tr(
+        'room_codes.join_body',
+        'Type the four-digit code a friend gave you, or paste their invite link.'
+      )}
+    >
+      <Box
+        as="form"
+        onSubmit={handleSubmit}
+        direction="Column"
+        gap="200"
+        style={{ maxWidth: toRem(420) }}
+      >
+        <Box gap="200">
+          <Box grow="Yes" direction="Column">
             <Input
               ref={inputRef}
-              size="500"
-              variant="Background"
-              radii="400"
+              size="400"
+              variant="SurfaceVariant"
+              radii="300"
               inputMode="numeric"
               autoComplete="off"
               autoFocus
@@ -116,24 +106,25 @@ export function JoinByCodePage() {
                 setError(undefined);
               }}
             />
-            {error && (
-              <Text size="T300" style={{ color: color.Critical.Main }}>
-                {error}
-              </Text>
-            )}
-            <Button
-              type="submit"
-              size="500"
-              variant="Primary"
-              radii="400"
-              disabled={joining || code.length !== 4}
-              before={joining ? <Spinner size="200" variant="Primary" fill="Solid" /> : undefined}
-            >
-              <Text size="B500">{tr('room_codes.join', 'Join')}</Text>
-            </Button>
           </Box>
-        </PageContent>
-      </Scroll>
-    </Page>
+          <Button
+            type="submit"
+            size="400"
+            variant="Primary"
+            fill="Solid"
+            radii="300"
+            disabled={joining || code.length !== 4}
+            before={joining ? <Spinner size="200" variant="Primary" fill="Solid" /> : undefined}
+          >
+            <Text size="B400">{tr('room_codes.join', 'Join')}</Text>
+          </Button>
+        </Box>
+        {error && (
+          <Text size="T300" style={{ color: color.Critical.Main }}>
+            {error}
+          </Text>
+        )}
+      </Box>
+    </SimplePage>
   );
 }

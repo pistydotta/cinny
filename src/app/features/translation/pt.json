@@ -882,11 +882,11 @@
       "chats": "Conversas",
       "notifications": "Notificações",
       "voice": "Voz e vídeo",
-      "privacy": "Privacidade e segurança",
-      "emojis": "Emojis e figurinhas",
+      "privacy": "Privacidade",
+      "emojis": "Emojis",
       "advanced": "Avançado",
       "admin": "Admin",
-      "help_about": "Ajuda e sobre"
+      "help_about": "Ajuda"
     },
     "section": {
       "theme": "Tema",
@@ -1350,6 +1350,19 @@
     "files": "Os arquivos não têm prazo de validade: ficam no servidor até eu removê-los. Apagar uma mensagem não apaga o arquivo dela do servidor. Cada arquivo pode ter até 100 MB. Se o espaço acabar, isso pode mudar.",
     "cost_title": "Quanto custa",
     "cost": "É gratuito. No futuro pode existir um VIP, para liberar recursos específicos e apoiar o servidor, mas comprar nunca vai ser obrigatório."
+  },
+  "call_status": {
+    "is_speaking": "está falando…",
+    "are_speaking": "estão falando…",
+    "and": "e",
+    "others": "mais {{n}}"
+  },
+  "pinned_messages": {
+    "title": "Mensagens fixadas",
+    "empty": "Nenhuma mensagem fixada",
+    "empty_body": "Quem tem permissão pode fixar uma mensagem pelo menu dela.",
+    "open": "Abrir",
+    "load_failed": "Não deu para carregar a mensagem."
   },
   "pinned_chats": {
     "pin": "Fixar no topo",

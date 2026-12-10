@@ -47,10 +47,13 @@ export const Toolbar = style({
 // A page with nothing to put in the toolbar keeps the hairline under its title.
 export const ToolbarBare = style({ minHeight: 0 });
 
+// It takes the rest of the line, so a search field can grow into it on a phone.
 export const ToolbarEnd = style({
   marginLeft: 'auto',
+  flexGrow: 1,
   display: 'flex',
   alignItems: 'center',
+  justifyContent: 'flex-end',
   gap: forgeSpace.S200,
   paddingBottom: forgeSpace.S200,
   minWidth: 0,
@@ -102,6 +105,23 @@ export const TabCount = style({
   border: `1px solid ${color.SurfaceVariant.ContainerLine}`,
   color: color.SurfaceVariant.OnContainer,
   textAlign: 'center',
+});
+
+// ---- A page with no tabs (SimplePage): one column as wide as Visão geral's.
+
+export const SimpleColumn = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: forgeSpace.S500,
+  maxWidth: toRem(640),
+  margin: '0 auto',
+  paddingBottom: forgeSpace.S700,
+});
+
+export const Lede = style({
+  ...forgeType.body,
+  margin: 0,
+  color: forgeColor.Text.Secondary,
 });
 
 // ---- Empty state: an outline icon, a title, one line and the action, centred, no box.

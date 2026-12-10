@@ -57,7 +57,7 @@ export function CallPresence({
         <SpeakerWaves talking={talking} inCall size={18} />
         {joined && <span className={css.OnlineDot} />}
       </span>
-      <Text as="span" size="L400" truncate>
+      <Text as="span" size="L400" truncate className={css.PillLine}>
         <button
           type="button"
           className={css.PillName}

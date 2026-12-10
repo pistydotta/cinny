@@ -66,7 +66,7 @@ const LobbyMenu = forwardRef<HTMLDivElement, LobbyMenuProps>(
     };
 
     return (
-      <Menu ref={ref} style={{ maxWidth: toRem(160), width: '100vw' }}>
+      <Menu ref={ref} style={{ maxWidth: toRem(240), width: '100vw' }}>
         {invitePrompt && (
           <InviteUserPrompt
             room={space}

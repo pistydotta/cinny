@@ -3,6 +3,29 @@ import { color, config, toRem } from 'folds';
 import { forgeInset, forgeRadius } from '../forge-theme/tokens';
 import { forgeColor } from '../forge-theme/forgeColor.css';
 
+// One item of a CardList, with a hairline above all but the first.
+export const CardRow = style({
+  display: 'flex',
+  flexDirection: 'column',
+  padding: `${config.space.S300} ${config.space.S400}`,
+});
+globalStyle(`${CardRow} + ${CardRow}`, {
+  borderTop: `1px solid ${color.SurfaceVariant.ContainerLine}`,
+});
+
+// An app in Aplicativos disponíveis: a card of its own, since the tiles sit side by side.
+export const AppTile = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: config.space.S300,
+  padding: config.space.S400,
+  border: `1px solid ${color.SurfaceVariant.ContainerLine}`,
+  borderRadius: forgeRadius.card,
+  backgroundColor: color.SurfaceVariant.Container,
+  color: color.SurfaceVariant.OnContainer,
+});
+
 export const LiveRow = style({ minWidth: 0 });
 
 export const LiveIcon = style({ color: forgeColor.Ember.Main, flexShrink: 0 });

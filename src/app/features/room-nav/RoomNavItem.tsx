@@ -114,7 +114,7 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
     };
 
     return (
-      <Menu ref={ref} style={{ maxWidth: toRem(160), width: '100vw' }}>
+      <Menu ref={ref} style={{ maxWidth: toRem(240), width: '100vw' }}>
         {invitePrompt && room && (
           <InviteUserPrompt
             room={room}
@@ -362,7 +362,11 @@ export function RoomNavItem({
         <NavLink to={linkPath} onClick={room.isCallRoom() ? handleStartCall : undefined}>
           <NavItemContent>
             <Box as="span" grow="Yes" alignItems="Center" gap="200">
-              <Avatar size="200" radii="400">
+              <Avatar
+                size="200"
+                radii="400"
+                style={direct ? { borderRadius: config.radii.Round } : undefined}
+              >
                 {showAvatar ? (
                   <RoomAvatar
                     roomId={room.roomId}

@@ -549,10 +549,6 @@ const ASH = {
   line: forgeTint(INK, 35),
   off: CRITICAL,
   on: EMBER,
-  // Leave wears the Watch button's oxblood and off-white (LiveTileWatch): quieter than a red.
-  leave: color.Primary.Main,
-  leaveHover: color.Primary.MainHover,
-  onLeave: INK,
 };
 
 // Keeps the controls readable on any picture.
@@ -723,14 +719,14 @@ export const LiveCallDivider = style({
 });
 
 // Leaving is the one solid shape on the share, so it is found at a glance.
+// Leave is the app's danger button, red text in a red border (design-direction.md), like the call
+// bar's own Sair. It used to paint itself wine with white text, and under the danger rule that
+// became white text in a red border. The stage is dark in both themes, so it takes the stage's red.
 export const LiveLeave = style({
+  vars: { [color.Critical.Main]: CRITICAL },
   pointerEvents: 'auto',
   marginLeft: config.space.S200,
   filter: 'drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6))',
-  selectors: {
-    '&&': { backgroundColor: ASH.leave, color: ASH.onLeave },
-    '&&:hover:not(:disabled)': { backgroundColor: ASH.leaveHover },
-  },
 });
 
 // Bare hang-up beside "Stop watching": still red, but no word to mistake for the share's.

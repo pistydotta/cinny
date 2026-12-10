@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Avatar, Box, Button, Spinner, Text, as } from 'folds';
+import { Avatar, Box, Button, Spinner, Text, as, config } from 'folds';
 import { Room } from 'matrix-js-sdk';
 import { useAtomValue } from 'jotai';
 import { IRoomCreateContent, Membership, StateEvent } from '../../../types/matrix/room';
@@ -54,7 +54,10 @@ export const RoomIntro = as<'div', RoomIntroProps>(({ room, ...props }, ref) => 
   return (
     <Box direction="Column" grow="Yes" gap="500" {...props} ref={ref}>
       <Box>
-        <Avatar size="500">
+        <Avatar
+          size="500"
+          style={mDirects.has(room.roomId) ? { borderRadius: config.radii.Round } : undefined}
+        >
           <RoomAvatar
             roomId={room.roomId}
             src={avatarHttpUrl ?? undefined}

@@ -9,6 +9,7 @@ import { callEmbedAtom } from '../../state/callEmbed';
 import { roomsInCallAtom } from '../call-indicator/RoomsInCallTracker';
 import { MemberGlance } from '../call-status/MemberGlance';
 import { tr } from '../translation/tr';
+import { ListSection } from '../forge-theme/ListPanel';
 import { GamesIcon } from '../games/GamesIcon';
 import { LiveTable, useLiveTables } from '../games/useLiveTables';
 import { liveGameName, liveStatus } from '../games/liveText';
@@ -142,8 +143,7 @@ export function HappeningNow() {
   const shownTables = tables.slice(0, MAX_TABLES);
 
   return (
-    <Box direction="Column" gap="100">
-      <Text size="L400">{tr('home.happening_now', 'Happening now')}</Text>
+    <ListSection label={tr('home.happening_now', 'Happening now')}>
       {rooms.length === 0 && shownTables.length === 0 ? (
         <Text size="T300" priority="300" className={css.LiveEmpty}>
           {tr('home.live_empty_all', 'Nobody is in a call or at a table right now.')}
@@ -158,6 +158,6 @@ export function HappeningNow() {
           ))}
         </CardList>
       )}
-    </Box>
+    </ListSection>
   );
 }

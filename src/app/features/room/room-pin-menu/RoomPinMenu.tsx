@@ -15,7 +15,6 @@ import {
   Scroll,
   Spinner,
   Text,
-  toRem,
 } from 'folds';
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { HTMLReactParserOptions } from 'html-react-parser';
@@ -70,7 +69,6 @@ import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
 import { VirtualTile } from '../../../components/virtualizer';
 import { usePowerLevelsContext } from '../../../hooks/usePowerLevels';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
-import { ContainerColor } from '../../../styles/ContainerColor.css';
 import { usePowerLevelTags } from '../../../hooks/usePowerLevelTags';
 import { useTheme } from '../../../hooks/useTheme';
 import { PowerIcon } from '../../../components/power';
@@ -87,6 +85,7 @@ import {
 import { useRoomCreatorsTag } from '../../../hooks/useRoomCreatorsTag';
 import { TipIconButton } from '../../tooltips/TipIconButton';
 import { tr } from '../../translation/tr';
+import { EmptyState } from '../../forge-theme/EmptyState';
 
 type PinnedMessageProps = {
   room: Room;
@@ -143,7 +142,7 @@ function PinnedMessage({
   const renderOptions = () => (
     <Box shrink="No" gap="200" alignItems="Center">
       <Chip data-event-id={eventId} onClick={handleOpenClick} variant="Secondary" radii="Pill">
-        <Text size="T200">Open</Text>
+        <Text size="T200">{tr('pinned_messages.open', 'Open')}</Text>
       </Chip>
       {canPinEvent && (
         <TipIconButton
@@ -170,7 +169,9 @@ function PinnedMessage({
     return (
       <Box gap="300" justifyContent="SpaceBetween" alignItems="Center">
         <Box>
-          <Text style={{ color: color.Critical.Main }}>Failed to load message!</Text>
+          <Text style={{ color: color.Critical.Main }}>
+            {tr('pinned_messages.load_failed', 'Failed to load message!')}
+          </Text>
         </Box>
         {renderOptions()}
       </Box>
@@ -456,7 +457,7 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
         <Box grow="Yes" direction="Column">
           <Header className={css.PinMenuHeader} size="500">
             <Box grow="Yes">
-              <Text size="H5">Pinned Messages</Text>
+              <Text size="H5">{tr('pinned_messages.title', 'Pinned Messages')}</Text>
             </Box>
             <Box shrink="No">
               <TipIconButton
@@ -513,34 +514,15 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
                     })}
                   </div>
                 ) : (
-                  <Box
-                    className={ContainerColor({ variant: 'SurfaceVariant' })}
-                    style={{
-                      marginBottom: config.space.S200,
-                      padding: `${config.space.S700} ${config.space.S400} ${toRem(60)}`,
-                      borderRadius: config.radii.R300,
-                    }}
-                    grow="Yes"
-                    direction="Column"
-                    gap="400"
-                    justifyContent="Center"
-                    alignItems="Center"
+                  <EmptyState
+                    icon={Icons.Pin}
+                    title={tr('pinned_messages.empty', 'No pinned messages')}
                   >
-                    <Icon src={Icons.Pin} size="600" />
-                    <Box
-                      style={{ maxWidth: toRem(300) }}
-                      direction="Column"
-                      gap="200"
-                      alignItems="Center"
-                    >
-                      <Text size="H4" align="Center">
-                        No Pinned Messages
-                      </Text>
-                      <Text size="T400" align="Center">
-                        Users with sufficient power level can pin a messages from its context menu.
-                      </Text>
-                    </Box>
-                  </Box>
+                    {tr(
+                      'pinned_messages.empty_body',
+                      'Anyone allowed to can pin a message from its menu.'
+                    )}
+                  </EmptyState>
                 )}
               </Box>
             </Scroll>

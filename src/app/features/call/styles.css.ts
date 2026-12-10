@@ -1,7 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
 import { forgeColor } from '../forge-theme/forgeColor.css';
-import { forgeRadius, forgeType } from '../forge-theme/tokens';
+import { forgeInset, forgeRadius, forgeType } from '../forge-theme/tokens';
 
 export const CallViewContent = style({
   padding: config.space.S400,
@@ -36,21 +36,17 @@ export const CallStage = style({
   '@media': { 'screen and (max-width: 700px)': { flexDirection: 'column' } },
 });
 
-// The room before you join: the room as an ember with its people around it, your devices and
-// the join button, on one lifted card with no outlines: fills, not borders, set things apart.
+// The room before you join: the room's mark with its people around it, your devices and the
+// join button, on one card. It sits on the page, so a hairline (drawn inside, taking no room)
+// and no shadow (design-direction.md).
 export const PrejoinCard = style({
   width: '100%',
   maxWidth: toRem(400),
   padding: `${config.space.S700} ${config.space.S600} ${config.space.S500}`,
   borderRadius: config.radii.R500,
+  boxShadow: forgeInset(color.SurfaceVariant.ContainerLine),
   backgroundColor: color.SurfaceVariant.Container,
   color: color.SurfaceVariant.OnContainer,
-  boxShadow: config.shadow.E300,
-});
-
-// A faint green glow behind the card, the colour of a call you can join.
-export const PrejoinBackdrop = style({
-  backgroundImage: `radial-gradient(circle at 50% 40%, color-mix(in srgb, ${color.Success.Main} 8%, transparent), transparent 55%)`,
 });
 
 export const PrejoinTitle = style({
@@ -115,12 +111,8 @@ export const OrbitRingInner = style({
   inset: '17%',
   borderRadius: forgeRadius.round,
   border: ring(75),
-  backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${color.Success.Main} 22%, transparent), transparent 70%)`,
   selectors: {
-    [`${OrbitEmpty} &`]: {
-      border: `1px solid ${color.SurfaceVariant.ContainerLine}`,
-      backgroundImage: 'none',
-    },
+    [`${OrbitEmpty} &`]: { border: `1px solid ${color.SurfaceVariant.ContainerLine}` },
   },
 });
 
@@ -131,14 +123,12 @@ export const OrbitEmber = style({
   placeItems: 'center',
   borderRadius: forgeRadius.round,
   color: 'white',
-  backgroundImage: `radial-gradient(circle at 35% 30%, ${color.Success.Main}, ${deepGreen(50)})`,
+  // Flat: no glow or shading (design-direction.md, "The idea").
+  backgroundColor: deepGreen(80),
   selectors: {
-    [DARK]: {
-      backgroundImage: `radial-gradient(circle at 35% 30%, ${deepGreen(70)}, ${deepGreen(35)})`,
-    },
+    [DARK]: { backgroundColor: deepGreen(55) },
     // As specific as the dark rule above, so an empty room stays grey in both modes.
     [`${OrbitEmpty} &, body.dark-theme ${OrbitEmpty} &`]: {
-      backgroundImage: 'none',
       backgroundColor: color.SurfaceVariant.ContainerActive,
       color: forgeColor.Text.Secondary,
     },

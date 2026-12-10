@@ -106,14 +106,14 @@ function Search({ active, loading, searchInputRef, onSearch, onReset }: SearchPr
 
   return (
     <Box as="form" direction="Column" gap="100" onSubmit={handleSearchSubmit}>
-      <span data-spacing-node />
-      <Text size="L400">{tr('explore.search', 'Search')}</Text>
       <Input
         ref={searchInputRef}
-        style={{ paddingRight: config.space.S300 }}
+        style={{ paddingRight: config.space.S200 }}
         name="searchInput"
-        size="500"
+        size="400"
+        radii="300"
         variant="Background"
+        aria-label={tr('explore.search', 'Search')}
         placeholder={tr('explore.search_placeholder', 'Search for keyword')}
         before={
           active && loading ? (
@@ -124,21 +124,21 @@ function Search({ active, loading, searchInputRef, onSearch, onReset }: SearchPr
         }
         after={
           active ? (
-            <Chip
+            <Button
               type="button"
               variant="Secondary"
-              size="400"
-              radii="Pill"
-              outlined
+              fill="Soft"
+              size="300"
+              radii="300"
               after={<Icon size="50" src={Icons.Cross} />}
               onClick={onReset}
             >
               <Text size="B300">{tr('explore.clear', 'Clear')}</Text>
-            </Chip>
+            </Button>
           ) : (
-            <Chip type="submit" variant="Primary" size="400" radii="Pill" outlined>
+            <Button type="submit" variant="Primary" fill="Solid" size="300" radii="300">
               <Text size="B300">{tr('explore.search', 'Search')}</Text>
-            </Chip>
+            </Button>
           )
         }
       />
@@ -502,6 +502,8 @@ export function PublicRooms() {
                             <Button
                               onClick={paginateBack}
                               size="300"
+                              radii="300"
+                              variant="Secondary"
                               fill="Soft"
                               disabled={!data.prev_batch}
                             >
@@ -513,6 +515,8 @@ export function PublicRooms() {
                             <Button
                               onClick={paginateFront}
                               size="300"
+                              radii="300"
+                              variant="Primary"
                               fill="Solid"
                               disabled={!data.next_batch}
                             >

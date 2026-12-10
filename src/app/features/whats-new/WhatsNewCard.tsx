@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Text } from 'folds';
+import { Text } from 'folds';
 import { SettingTile } from '../../components/setting-tile';
 import { CardList, ItemTitle } from '../home-overview/CardList';
 import { tr } from '../translation/tr';
+import { ListSection } from '../forge-theme/ListPanel';
 import { isDesktopApp } from '../desktop-download/desktopDownload';
 import { shownItems, WHATS_NEW } from './entries';
 import { useWhatsNewSeen } from './whatsNewSeen';
@@ -26,8 +27,7 @@ export function WhatsNewCard() {
   const shown = open ? items : items.slice(0, FOLDED_SHOWN);
 
   return (
-    <Box direction="Column" gap="100">
-      <Text size="L400">{tr('whats_new.title', "What's new")}</Text>
+    <ListSection label={tr('whats_new.title', "What's new")}>
       <CardList>
         {shown.map((item) => (
           <SettingTile
@@ -47,6 +47,6 @@ export function WhatsNewCard() {
           {open ? tr('whats_new.show_less', 'Show less') : tr('whats_new.show_all', 'See all news')}
         </Text>
       </button>
-    </Box>
+    </ListSection>
   );
 }

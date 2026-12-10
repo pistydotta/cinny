@@ -3,6 +3,7 @@ import React from 'react';
 import { Box, Icon, Icons, Text } from 'folds';
 import { getMemberDisplayName } from '../../utils/room';
 import { getMxIdLocalPart } from '../../utils/matrix';
+import { tr } from '../translation/tr';
 
 type MemberSpeakingProps = {
   room: Room;
@@ -20,7 +21,7 @@ export function MemberSpeaking({ room, speakers }: MemberSpeakingProps) {
           <>
             <b>{speakingNames[0]}</b>
             <Text as="span" size="Inherit" priority="300">
-              {' is speaking...'}
+              {` ${tr('call_status.is_speaking', 'is speaking...')}`}
             </Text>
           </>
         )}
@@ -28,11 +29,11 @@ export function MemberSpeaking({ room, speakers }: MemberSpeakingProps) {
           <>
             <b>{speakingNames[0]}</b>
             <Text as="span" size="Inherit" priority="300">
-              {' and '}
+              {` ${tr('call_status.and', 'and')} `}
             </Text>
             <b>{speakingNames[1]}</b>
             <Text as="span" size="Inherit" priority="300">
-              {' are speaking...'}
+              {` ${tr('call_status.are_speaking', 'are speaking...')}`}
             </Text>
           </>
         )}
@@ -44,11 +45,11 @@ export function MemberSpeaking({ room, speakers }: MemberSpeakingProps) {
             </Text>
             <b>{speakingNames[1]}</b>
             <Text as="span" size="Inherit" priority="300">
-              {' and '}
+              {` ${tr('call_status.and', 'and')} `}
             </Text>
             <b>{speakingNames[2]}</b>
             <Text as="span" size="Inherit" priority="300">
-              {' are speaking...'}
+              {` ${tr('call_status.are_speaking', 'are speaking...')}`}
             </Text>
           </>
         )}
@@ -64,11 +65,11 @@ export function MemberSpeaking({ room, speakers }: MemberSpeakingProps) {
             </Text>
             <b>{speakingNames[2]}</b>
             <Text as="span" size="Inherit" priority="300">
-              {' and '}
+              {` ${tr('call_status.and', 'and')} `}
             </Text>
-            <b>{speakingNames.length - 3} others</b>
+            <b>{tr('call_status.others', '{{n}} others', { n: speakingNames.length - 3 })}</b>
             <Text as="span" size="Inherit" priority="300">
-              {' are speaking...'}
+              {` ${tr('call_status.are_speaking', 'are speaking...')}`}
             </Text>
           </>
         )}

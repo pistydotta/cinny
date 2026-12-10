@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
 import { forgeColor } from '../forge-theme/forgeColor.css';
 import { forgeFont, forgeSpace, forgeType } from '../forge-theme/tokens';
@@ -50,7 +50,14 @@ export const BoxLine = style({
   color: forgeColor.Text.Secondary,
 });
 
-export const Search = style({ width: toRem(220), maxWidth: '100%' });
+// On a phone it shares the line with the tabs and takes what's left of it.
+export const Search = style({
+  width: toRem(220),
+  maxWidth: '100%',
+  '@media': {
+    'screen and (max-width: 600px)': { width: toRem(140), flexGrow: 1 },
+  },
+});
 
 export const Who = style({
   display: 'flex',
@@ -87,7 +94,10 @@ export const FriendButton = style({
   textAlign: 'left',
 });
 
-export const Offline = style({ opacity: config.opacity.P400 });
+// Offline friends read a step back: a faded picture and a grey name (0.9 opacity didn't show).
+export const Offline = style({});
+globalStyle(`${Offline} > :first-child`, { opacity: config.opacity.Placeholder });
+globalStyle(`${Offline} ${Name}`, { color: forgeColor.Text.Secondary });
 
 export const RowIcon = style({ color: forgeColor.Text.Secondary, flexShrink: 0 });
 

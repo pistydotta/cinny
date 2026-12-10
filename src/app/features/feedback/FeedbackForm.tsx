@@ -2,7 +2,6 @@ import React, { ClipboardEventHandler, FormEventHandler, useCallback, useState }
 import {
   Box,
   Button,
-  Chip,
   Icon,
   IconButton,
   Icons,
@@ -22,6 +21,7 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useObjectURL } from '../../hooks/useObjectURL';
 import { getDataTransferFiles } from '../../utils/dom';
 import { tr } from '../translation/tr';
+import { Segmented } from '../forge-theme/Segmented';
 import {
   FEEDBACK_TYPES,
   FeedbackType,
@@ -101,19 +101,16 @@ export function FeedbackForm() {
       <Box as="form" onSubmit={handleSubmit} direction="Column" gap="400">
         <Box direction="Column" gap="100">
           <Text size="L400">{tr('feedback.type', 'Type')}</Text>
-          <Box gap="200" wrap="Wrap">
-            {FEEDBACK_TYPES.map((option) => (
-              <Chip
-                key={option}
-                type="button"
-                variant={option === type ? 'Primary' : 'Secondary'}
-                radii="Pill"
-                aria-pressed={option === type}
-                onClick={() => setType(option)}
-              >
-                <Text size="T200">{feedbackTypeLabel(option)}</Text>
-              </Chip>
-            ))}
+          <Box>
+            <Segmented
+              label={tr('feedback.type', 'Type')}
+              options={FEEDBACK_TYPES.map((option) => ({
+                value: option,
+                name: feedbackTypeLabel(option),
+              }))}
+              value={type}
+              onChange={setType}
+            />
           </Box>
         </Box>
         <Box direction="Column" gap="100">

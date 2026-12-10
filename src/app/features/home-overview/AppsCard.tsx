@@ -1,12 +1,12 @@
 import React from 'react';
 import { Box, Button, Text, config, toRem } from 'folds';
-import { SequenceCard } from '../../components/sequence-card';
-import { SequenceCardStyle } from '../settings/styles.css';
 import { ANDROID_DOWNLOAD_URL } from '../android-app/androidApp';
 import { DESKTOP_DOWNLOAD_URL } from '../desktop-download/desktopDownload';
 import { tr } from '../translation/tr';
+import { ListSection } from '../forge-theme/ListPanel';
 import { AppId, AppStatus, availableApps } from './availableApps';
 import { ItemTitle } from './CardList';
+import * as css from './homeOverview.css';
 
 // folds has no brand icons.
 const LOGO_PATHS: Record<AppId, string> = {
@@ -57,24 +57,16 @@ function AppStatusLine({ id, status }: { id: AppId; status: AppStatus }) {
 // On Visão geral: which apps exist and how to get them.
 export function AppsCard() {
   return (
-    <Box direction="Column" gap="100">
-      <Text size="L400">{tr('apps.title', 'Available apps')}</Text>
+    <ListSection label={tr('apps.title', 'Available apps')}>
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: `repeat(auto-fit, minmax(${toRem(150)}, 1fr))`,
-          gap: config.space.S100,
+          gap: config.space.S200,
         }}
       >
         {availableApps(navigator.userAgent).map(({ id, status }) => (
-          <SequenceCard
-            key={id}
-            className={SequenceCardStyle}
-            variant="SurfaceVariant"
-            direction="Column"
-            alignItems="Center"
-            gap="300"
-          >
+          <div key={id} className={css.AppTile}>
             <svg
               viewBox="0 0 24 24"
               fill="currentColor"
@@ -93,9 +85,9 @@ export function AppsCard() {
             <Box alignItems="Center" style={{ minHeight: toRem(32) }}>
               <AppStatusLine id={id} status={status} />
             </Box>
-          </SequenceCard>
+          </div>
         ))}
       </div>
-    </Box>
+    </ListSection>
   );
 }

@@ -44,6 +44,11 @@ export const PillName = style({
   fontWeight: 600,
   cursor: 'pointer',
   textUnderlineOffset: toRem(3),
+  flexShrink: 0,
+  maxWidth: '100%',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
   selectors: {
     '&:hover': { textDecoration: 'underline' },
     '&:focus-visible': {
@@ -53,7 +58,16 @@ export const PillName = style({
     },
   },
 });
-export const PillSpace = style({ opacity: 0.6 });
+// The name and its space side by side: the space shrinks first and ends in "…". As one line of
+// text the name, a button, kept its width and the cut fell on the " · " ("Bate-papo.").
+export const PillLine = style({ display: 'flex', minWidth: 0 });
+export const PillSpace = style({
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'pre',
+  opacity: 0.6,
+});
 
 // The call's room as one pill beside the call buttons, neutral like the rest of the bar.
 // Folded, everything but the name opens the card.
