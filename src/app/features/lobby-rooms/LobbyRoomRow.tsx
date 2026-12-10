@@ -81,7 +81,7 @@ function RoomLine({ name, dm, roomType, joinRule, topic, memberCount, suggested,
         {name}
       </span>
       {suggested && (
-        <Badge variant="Success" fill="Soft" radii="Pill" outlined>
+        <Badge variant="Success" fill="Soft" radii="300" outlined>
           <Text size="L400">{tr('lobby.suggested', 'Suggested')}</Text>
         </Badge>
       )}
