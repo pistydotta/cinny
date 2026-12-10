@@ -4,8 +4,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// "Visto há 2 h": when an offline friend was last active (useUserPresence's lastActiveTs, from
-// the presence the server last sent). Zero or missing when the server never told us.
+// "Visto há 2 h": when an offline friend was last active (useLastSeen, asked from the server).
+// Zero or missing when the server never told us.
 export const seenLabel = (at: number | undefined, now: number): string => {
   if (!at || at <= 0) return tr('friends.offline_status', 'Offline');
   const ago = Math.max(0, now - at);

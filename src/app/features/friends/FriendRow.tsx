@@ -12,6 +12,7 @@ import { isOnline } from './presence';
 import { friendDisplayName } from './userDisplay';
 import { FriendAvatar } from './FriendAvatar';
 import { activityLabel, seenLabel } from './friendActivity';
+import { useLastSeen } from './lastSeen';
 import { tr } from '../translation/tr';
 import * as css from './friends.css';
 
@@ -30,6 +31,7 @@ export function FriendRow({ userId, call, game }: FriendRowProps) {
   const navigate = useNavigate();
   const presence = useUserPresence(userId);
   const online = isOnline(presence?.presence);
+  const lastSeen = useLastSeen(userId, !online, presence?.presence);
   const name = friendDisplayName(mx, userId);
 
   const handleMessage = () => {
@@ -39,7 +41,7 @@ export function FriendRow({ userId, call, game }: FriendRowProps) {
 
   const detail = online
     ? activityLabel(presence?.presence, call, game)
-    : seenLabel(presence?.lastActiveTs, Date.now());
+    : seenLabel(lastSeen, Date.now());
 
   return (
     <ListRow

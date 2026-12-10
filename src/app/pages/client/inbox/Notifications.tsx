@@ -109,6 +109,8 @@ const groupNotifications = (
   const groups: RoomNotificationsGroup[] = [];
   notifications.forEach((notification) => {
     if (!allowRooms.has(notification.room_id)) return;
+    // The server's list is a history: it keeps what was already read, flagged `read`.
+    if (notification.read) return;
 
     const groupIndex = groups.length - 1;
     const lastAddedGroup: RoomNotificationsGroup | undefined = groups[groupIndex];
@@ -123,6 +125,8 @@ const groupNotifications = (
   });
   return groups;
 };
+
+const MAX_EMPTY_PAGES = 5;
 
 const useNotificationTimeline = (
   paginationLimit: number,
@@ -148,29 +152,47 @@ const useNotificationTimeline = (
     [mx]
   );
 
+  // With read ones left out a page can come back empty while older unread ones remain, and
+  // an empty list never scrolls to ask for more, so keep paging a few times.
+  const fetchGroups = useCallback(
+    async (from?: string) => {
+      let token = from;
+      let groups: RoomNotificationsGroup[] = [];
+      for (let page = 0; page < MAX_EMPTY_PAGES; page += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        const data = await fetchNotifications(
+          token,
+          paginationLimit,
+          onlyHighlight ? 'highlight' : undefined
+        );
+        groups = groupNotifications(data.notifications, allJoinedRooms);
+        token = data.next_token;
+        if (groups.length > 0 || !token) break;
+      }
+      return { groups, nextToken: token };
+    },
+    [paginationLimit, onlyHighlight, fetchNotifications, allJoinedRooms]
+  );
+
   const loadTimeline: LoadTimeline = useCallback(
     async (from) => {
       if (!from) {
         setNotificationTimeline({ groups: [] });
       }
-      const data = await fetchNotifications(
-        from,
-        paginationLimit,
-        onlyHighlight ? 'highlight' : undefined
-      );
-      const groups = groupNotifications(data.notifications, allJoinedRooms);
+      const data = await fetchGroups(from);
+      const { groups } = data;
 
       setNotificationTimeline((currentTimeline) => {
         if (currentTimeline.nextToken === from) {
           return {
-            nextToken: data.next_token,
+            nextToken: data.nextToken,
             groups: from ? currentTimeline.groups.concat(groups) : groups,
           };
         }
         return currentTimeline;
       });
     },
-    [paginationLimit, onlyHighlight, fetchNotifications, allJoinedRooms]
+    [fetchGroups]
   );
 
   /**
@@ -178,17 +200,8 @@ const useNotificationTimeline = (
    * before fetching notifications from start
    */
   const silentReloadTimeline: SilentReloadTimeline = useCallback(async () => {
-    const data = await fetchNotifications(
-      undefined,
-      paginationLimit,
-      onlyHighlight ? 'highlight' : undefined
-    );
-    const groups = groupNotifications(data.notifications, allJoinedRooms);
-    setNotificationTimeline({
-      nextToken: data.next_token,
-      groups,
-    });
-  }, [paginationLimit, onlyHighlight, fetchNotifications, allJoinedRooms]);
+    setNotificationTimeline(await fetchGroups());
+  }, [fetchGroups]);
 
   return [notificationTimeline, loadTimeline, silentReloadTimeline];
 };
