@@ -60,6 +60,10 @@ import { MusicBotPlayer } from '../features/music-bot/MusicBotPlayer';
 import { useSwitchCall } from '../features/call-switch/useSwitchCall';
 import { FloatingCall, floatingCallHiddenAtom } from '../features/screen-share/FloatingCall';
 import { useBroadcastCallAudio } from '../features/call-member-card/callAudioStatus';
+import {
+  useReceiveSharePreviews,
+  useSendSharePreview,
+} from '../features/screen-share/useSharePreviews';
 
 type IncomingCallInfo = {
   room: Room;
@@ -376,6 +380,8 @@ function CallUtils({ embed }: { embed: CallEmbed }) {
 
   useCallMemberSoundSync(embed);
   useBroadcastCallAudio(embed);
+  useSendSharePreview(embed);
+  useReceiveSharePreviews(embed);
   useCallThemeSync(embed);
   useCallHangupEvent(
     embed,

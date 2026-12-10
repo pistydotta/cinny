@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useAtomValue } from 'jotai';
 import { Icon, Icons, Text } from 'folds';
 import { CallEmbed } from '../../plugins/call/CallEmbed';
 import { tr } from '../translation/tr';
 import { useShares } from './useShares';
 import { readSavedVolume } from './watchRules';
+import { previewForShare } from './sharePreview';
+import { sharePreviewsAtom } from './useSharePreviews';
 import * as css from './styles.css';
 
 type Box = { top: number; left: number; width: number; height: number };
@@ -60,6 +63,7 @@ const readBoxes = (callEmbed: CallEmbed): Boxes => {
 // that scrolls.
 export function LiveTiles({ callEmbed }: { callEmbed: CallEmbed }) {
   const { store, remotes } = useShares(callEmbed.control);
+  const previews = useAtomValue(sharePreviewsAtom);
   const waiting = remotes.filter((share) => !share.watching);
   const active = waiting.length > 0;
   const host = callEmbed.iframe.parentElement;
@@ -102,6 +106,7 @@ export function LiveTiles({ callEmbed }: { callEmbed: CallEmbed }) {
       {waiting.map((share) => {
         const box = boxes.tiles[share.id];
         if (!box) return null;
+        const preview = previewForShare(previews, share.id);
         return (
           <button
             key={share.id}
@@ -118,8 +123,8 @@ export function LiveTiles({ callEmbed }: { callEmbed: CallEmbed }) {
               name: share.name,
             })}
           >
-            {share.preview ? (
-              <img className={css.LiveTileShot} src={share.preview} alt="" />
+            {preview ? (
+              <img className={css.LiveTileShot} src={preview} alt="" />
             ) : (
               <Icon className={css.LiveTileIcon} size="600" src={Icons.ScreenShare} />
             )}

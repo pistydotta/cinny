@@ -65,8 +65,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// Previews are tested on their own; elsewhere a peek would subscribe behind the test's back.
-const newStore = () => createShareStore({ grab: null });
+const newStore = () => createShareStore();
 
 const fakePublication = () => {
   const publication = {
@@ -911,72 +910,12 @@ describe('hiding the people beside a share', () => {
   });
 });
 
-describe('previews of shares not being watched', () => {
-  it('subscribes for one picture, then lets go, and shows it', async () => {
-    let finish: (url: string) => void = () => undefined;
-    const grab = vi.fn(
-      () =>
-        new Promise<string>((resolve) => {
-          finish = resolve;
-        })
-    );
-    const store = createShareStore({ grab, peekEveryMs: 0 });
-    const share = fakeShare('a', true);
-    share.video.isDesired = false;
-    share.sound.isDesired = false;
-    store.layoutShares(asVms([share.vm]));
-    expect(grab).toHaveBeenCalledWith(share.video);
-    expect(share.video.isDesired).toBe(true);
-    expect(share.sound.isDesired).toBe(false);
-    finish('data:image/jpeg;base64,x');
-    await vi.waitFor(() => expect(share.video.isDesired).toBe(false));
-    expect(store.getSnapshot().remotes[0].preview).toBe('data:image/jpeg;base64,x');
-  });
-
-  it('takes no new picture of a share being watched, and keeps it subscribed', async () => {
-    vi.useFakeTimers();
-    try {
-      const grab = vi.fn(async () => 'data:x');
-      const store = createShareStore({ grab, peekEveryMs: 15_000 });
-      const share = fakeShare('a', true);
-      store.layoutShares(asVms([share.vm]));
-      await vi.advanceTimersByTimeAsync(0);
-      store.watch('a', 1);
-      await vi.advanceTimersByTimeAsync(30_000);
-      expect(grab).toHaveBeenCalledTimes(1);
-      expect(share.video.isDesired).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('refreshes on its interval and survives a failed picture', async () => {
-    vi.useFakeTimers();
-    try {
-      const grab = vi.fn().mockRejectedValueOnce(new Error('no frame')).mockResolvedValue('data:y');
-      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      const store = createShareStore({ grab, peekEveryMs: 15_000 });
-      const share = fakeShare('a', false);
-      store.layoutShares(asVms([share.vm]));
-      await vi.advanceTimersByTimeAsync(0);
-      expect(store.getSnapshot().remotes[0].preview).toBeUndefined();
-      expect(share.video.isDesired).toBe(false);
-      await vi.advanceTimersByTimeAsync(15_000);
-      expect(grab).toHaveBeenCalledTimes(2);
-      expect(store.getSnapshot().remotes[0].preview).toBe('data:y');
-      error.mockRestore();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-});
-
 describe('grid stand-ins', () => {
   const person = (id: string) => ({ id, type: 'user' });
   const people = [person('bob:0'), person('alice:0'), person('carol:0')];
 
   it('puts a share not watched yet right after its sharer', () => {
-    const store = createShareStore({ grab: null });
+    const store = createShareStore();
     const share = fakeVm('alice:0:screen-share');
     const grid = store.gridShares(people, asVms([share]));
     expect(grid.map((tile) => tile.id)).toEqual([
@@ -991,7 +930,7 @@ describe('grid stand-ins', () => {
   });
 
   it('leaves out watched and own shares, and puts an unknown sharer last', () => {
-    const store = createShareStore({ grab: null });
+    const store = createShareStore();
     const watched = fakeVm('alice:0:screen-share');
     store.layoutShares(asVms([watched]));
     store.watch(watched.id, 1);
