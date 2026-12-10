@@ -1,110 +1,89 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Button, Icon, Icons, Scroll, Spinner, Text, color, config } from 'folds';
+import { useAtomValue } from 'jotai';
+import { Box, Icon, Icons, Input, Scroll, Spinner, Text, color, config } from 'folds';
 import { Page, PageContent, PageContentCenter } from '../../components/page';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { getHomePath } from '../../pages/pathUtils';
+import { roomsInCallAtom } from '../call-indicator/RoomsInCallTracker';
+import { uniqueCallUserIds } from '../room-nav/callMembers';
+import { useLiveTables } from '../games/useLiveTables';
+import { liveGameName } from '../games/liveText';
+import { EmptyState } from '../forge-theme/EmptyState';
+import { ListPanel, ListSection } from '../forge-theme/ListPanel';
+import { PageHeader, PageTab, PageTabs } from '../forge-theme/PageHeader';
 import { isOnline, sortFriends } from './presence';
 import { useFriends } from './useFriends';
 import { friendDisplayName } from './userDisplay';
+import { matchesQuery } from './friendActivity';
 import { FriendRow } from './FriendRow';
 import { PendingRow } from './PendingRow';
 import { AddFriend } from './AddFriend';
-import { EmptyState } from '../forge-theme/EmptyState';
-import { PageHeader, PageTab, PageTabs } from '../forge-theme/PageHeader';
 import { FriendsPoller } from './FriendsPoller';
 import { InviteLink } from '../invites/InviteLink';
 import { tr } from '../translation/tr';
+import * as css from './friends.css';
 
-type Tab = 'online' | 'all' | 'pending' | 'add';
+type Tab = 'all' | 'online';
 
+// Who's in a call in one of our rooms, by user: the room's name.
+const useFriendsInCalls = (): Map<string, string> => {
+  const mx = useMatrixClient();
+  const inCall = useAtomValue(roomsInCallAtom);
+  const calls = new Map<string, string>();
+  inCall.forEach((roomId) => {
+    const room = mx.getRoom(roomId);
+    if (!room) return;
+    uniqueCallUserIds(mx.matrixRTC.getRoomSession(room).memberships).forEach((userId) => {
+      if (!calls.has(userId)) calls.set(userId, room.name);
+    });
+  });
+  return calls;
+};
+
+// Amigos: one page. The friends on the left, grouped as requests, online and offline; adding
+// someone and sign-up links in a column on the right that's always there
+// (docs/design-direction.md, "Friends page").
 export function FriendsPage() {
   const mx = useMatrixClient();
   const navigate = useNavigate();
   const screenSize = useScreenSizeContext();
   const { lists, error } = useFriends();
-  const [tab, setTab] = useState<Tab>();
+  const [tab, setTab] = useState<Tab>('all');
+  const [query, setQuery] = useState('');
+  const calls = useFriendsInCalls();
+  const { tables } = useLiveTables();
 
-  const incomingCount = lists?.incoming.length ?? 0;
-
-  // Pick the default tab once the first lists are available; after that the user's choice sticks.
-  useEffect(() => {
-    if (tab === undefined && lists) setTab(incomingCount > 0 ? 'pending' : 'online');
-  }, [tab, lists, incomingCount]);
-
-  const activeTab: Tab = tab ?? 'online';
-
-  const sortedFriends = lists
-    ? sortFriends(
-        lists.friends,
-        (id) => mx.getUser(id)?.presence,
-        (id) => friendDisplayName(mx, id)
-      )
-    : [];
-  const onlineFriends = sortedFriends.filter((f) => isOnline(mx.getUser(f.userId)?.presence));
-
-  const addFriendButton = (
-    <Button size="300" variant="Primary" fill="Solid" radii="300" onClick={() => setTab('add')}>
-      <Text size="B300">{tr('friends.add_friend', 'Add friend')}</Text>
-    </Button>
+  const games = new Map<string, string>();
+  tables.forEach((table) =>
+    table.players.forEach((userId) => {
+      if (!games.has(userId)) games.set(userId, liveGameName(table.game));
+    })
   );
 
-  const renderFriends = (friends: { userId: string }[], empty: ReactNode) =>
-    friends.length === 0 ? (
-      empty
-    ) : (
-      <Box direction="Column" gap="100">
-        {friends.map((f) => (
-          <FriendRow key={f.userId} userId={f.userId} />
-        ))}
-      </Box>
-    );
+  const matches = ({ userId }: { userId: string }) =>
+    matchesQuery(query, friendDisplayName(mx, userId), userId);
+  const presenceOf = (userId: string) => mx.getUser(userId)?.presence;
 
-  const renderPending = () => {
-    if (!lists) return null;
-    if (lists.incoming.length === 0 && lists.outgoing.length === 0) {
-      return (
-        <EmptyState icon={Icons.UserPlus} title={tr('friends.no_pending', 'No pending requests')}>
-          {tr('friends.no_pending_line', 'Friend requests you get or send show up here.')}
-        </EmptyState>
-      );
-    }
-    return (
-      <Box direction="Column" gap="400">
-        {lists.incoming.length > 0 && (
-          <Box direction="Column" gap="100">
-            <Text size="L400">
-              {tr('friends.incoming_n', 'Incoming ({{n}})', { n: lists.incoming.length })}
-            </Text>
-            {lists.incoming.map((r) => (
-              <PendingRow key={r.userId} userId={r.userId} direction="incoming" />
-            ))}
-          </Box>
-        )}
-        {lists.outgoing.length > 0 && (
-          <Box direction="Column" gap="100">
-            <Text size="L400">
-              {tr('friends.outgoing_n', 'Outgoing ({{n}})', { n: lists.outgoing.length })}
-            </Text>
-            {lists.outgoing.map((r) => (
-              <PendingRow key={r.userId} userId={r.userId} direction="outgoing" />
-            ))}
-          </Box>
-        )}
-      </Box>
-    );
-  };
+  const friends = lists
+    ? sortFriends(lists.friends, presenceOf, (id) => friendDisplayName(mx, id)).filter(matches)
+    : [];
+  const online = friends.filter((f) => isOnline(presenceOf(f.userId)));
+  const offline = friends.filter((f) => !isOnline(presenceOf(f.userId)));
+  const incoming = lists?.incoming.filter(matches) ?? [];
+  const outgoing = lists?.outgoing.filter(matches) ?? [];
+  const requests = incoming.length + outgoing.length;
 
-  const renderTab = (): ReactNode => {
-    if (activeTab === 'add') {
-      return (
-        <Box direction="Column" gap="700">
-          <AddFriend />
-          <InviteLink />
-        </Box>
-      );
-    }
+  const nobody = lists && lists.friends.length === 0 && requests === 0;
+  const nothingShown =
+    lists &&
+    !nobody &&
+    requests === 0 &&
+    online.length === 0 &&
+    (tab === 'online' || offline.length === 0);
+
+  const renderList = () => {
     if (!lists) {
       return error ? null : (
         <Box justifyContent="Center" style={{ padding: config.space.S700 }}>
@@ -112,25 +91,64 @@ export function FriendsPage() {
         </Box>
       );
     }
-    if (activeTab === 'online')
-      return renderFriends(
-        onlineFriends,
-        <EmptyState icon={Icons.User} title={tr('friends.none_online', 'No friends online')}>
-          {tr('friends.none_online_line', 'Friends who are online show up here.')}
-        </EmptyState>
-      );
-    if (activeTab === 'all')
-      return renderFriends(
-        sortedFriends,
-        <EmptyState
-          icon={Icons.User}
-          title={tr('friends.none_yet', 'No friends yet')}
-          action={addFriendButton}
-        >
+    if (nobody) {
+      return (
+        <EmptyState icon={Icons.User} title={tr('friends.none_yet', 'No friends yet')}>
           {tr('friends.none_yet_line', 'Add someone by their username to see them here.')}
         </EmptyState>
       );
-    return renderPending();
+    }
+    return (
+      <>
+        {requests > 0 && (
+          <ListSection label={tr('friends.requests_n', 'Requests · {{n}}', { n: requests })}>
+            <ListPanel>
+              {incoming.map((r) => (
+                <PendingRow key={r.userId} userId={r.userId} direction="incoming" />
+              ))}
+              {outgoing.map((r) => (
+                <PendingRow key={r.userId} userId={r.userId} direction="outgoing" />
+              ))}
+            </ListPanel>
+          </ListSection>
+        )}
+        {online.length > 0 && (
+          <ListSection label={tr('friends.online_n', 'Online · {{n}}', { n: online.length })}>
+            <ListPanel>
+              {online.map((f) => (
+                <FriendRow
+                  key={f.userId}
+                  userId={f.userId}
+                  call={calls.get(f.userId)}
+                  game={games.get(f.userId)}
+                />
+              ))}
+            </ListPanel>
+          </ListSection>
+        )}
+        {tab === 'all' && offline.length > 0 && (
+          <ListSection label={tr('friends.offline_n', 'Offline · {{n}}', { n: offline.length })}>
+            <ListPanel>
+              {offline.map((f) => (
+                <FriendRow key={f.userId} userId={f.userId} />
+              ))}
+            </ListPanel>
+          </ListSection>
+        )}
+        {nothingShown &&
+          (query.trim() ? (
+            <EmptyState icon={Icons.Search} title={tr('friends.no_match', 'Nobody found')}>
+              {tr('friends.no_match_line', 'No friend matches “{{query}}”.', {
+                query: query.trim(),
+              })}
+            </EmptyState>
+          ) : (
+            <EmptyState icon={Icons.User} title={tr('friends.none_online', 'No friends online')}>
+              {tr('friends.none_online_line', 'Friends who are online show up here.')}
+            </EmptyState>
+          ))}
+      </>
+    );
   };
 
   return (
@@ -147,22 +165,28 @@ export function FriendsPage() {
                   onBack={() => navigate(getHomePath())}
                   tabs={
                     <PageTabs label={tr('friends.title', 'Friends')}>
-                      <PageTab selected={activeTab === 'online'} onClick={() => setTab('online')}>
-                        {tr('friends.tab.online', 'Online')}
-                      </PageTab>
-                      <PageTab selected={activeTab === 'all'} onClick={() => setTab('all')}>
+                      <PageTab selected={tab === 'all'} onClick={() => setTab('all')}>
                         {tr('friends.tab.all', 'All')}
                       </PageTab>
-                      <PageTab
-                        selected={activeTab === 'pending'}
-                        onClick={() => setTab('pending')}
-                        count={incomingCount}
-                      >
-                        {tr('friends.tab.pending', 'Pending')}
+                      <PageTab selected={tab === 'online'} onClick={() => setTab('online')}>
+                        {tr('friends.tab.online', 'Online')}
                       </PageTab>
                     </PageTabs>
                   }
-                  action={activeTab !== 'add' && addFriendButton}
+                  action={
+                    <Input
+                      className={css.Search}
+                      type="search"
+                      size="300"
+                      radii="300"
+                      variant="SurfaceVariant"
+                      value={query}
+                      onChange={(evt) => setQuery(evt.currentTarget.value)}
+                      placeholder={tr('friends.search', 'Search friends')}
+                      aria-label={tr('friends.search', 'Search friends')}
+                      before={<Icon size="100" src={Icons.Search} />}
+                    />
+                  }
                 />
                 {error && (
                   <Box
@@ -182,7 +206,13 @@ export function FriendsPage() {
                     </Text>
                   </Box>
                 )}
-                {renderTab()}
+                <div className={css.Layout}>
+                  <div className={css.List}>{renderList()}</div>
+                  <aside className={css.Aside}>
+                    <AddFriend />
+                    <InviteLink />
+                  </aside>
+                </div>
               </Box>
             </PageContentCenter>
           </PageContent>

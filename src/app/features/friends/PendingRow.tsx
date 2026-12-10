@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Box, Button, Spinner, Text, color, config } from 'folds';
+import classNames from 'classnames';
+import { Button, Spinner, Text } from 'folds';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
+import { ListRow } from '../forge-theme/ListPanel';
 import { FriendsApiError } from './friendsApi';
 import { useFriends, useFriendsApi } from './useFriends';
 import { friendDisplayName } from './userDisplay';
 import { FriendAvatar } from './FriendAvatar';
 import { tr } from '../translation/tr';
+import * as css from './friends.css';
 
 const pendingErrorMessage = (error: unknown): string => {
   if (error instanceof FriendsApiError && error.code === 'no_request') {
@@ -20,6 +23,8 @@ type PendingRowProps = {
   userId: string;
   direction: 'incoming' | 'outgoing';
 };
+
+// A friend request, answered in the row: accept or decline one you got, cancel one you sent.
 export function PendingRow({ userId, direction }: PendingRowProps) {
   const mx = useMatrixClient();
   const api = useFriendsApi();
@@ -46,74 +51,65 @@ export function PendingRow({ userId, direction }: PendingRowProps) {
   const spinner = <Spinner size="100" variant="Secondary" />;
 
   return (
-    <Box
-      direction="Column"
-      gap="100"
-      style={{
-        padding: `${config.space.S200} ${config.space.S300}`,
-        borderRadius: config.radii.R400,
-        background: color.SurfaceVariant.Container,
-      }}
-    >
-      <Box alignItems="Center" gap="300">
-        <FriendAvatar userId={userId} />
-        <Box grow="Yes" direction="Column" style={{ minWidth: 0 }}>
-          <Text size="T400" truncate>
-            <b>{name}</b>
-          </Text>
-          <Text size="T200" priority="300" truncate>
-            {direction === 'incoming'
-              ? tr('friends.incoming_request', 'Incoming request')
-              : tr('friends.outgoing_request', 'Outgoing request')}{' '}
-            · {userId}
-          </Text>
-        </Box>
-        <Box shrink="No" gap="200">
-          {direction === 'incoming' ? (
-            <>
-              <Button
-                size="300"
-                variant="Success"
-                fill="Solid"
-                radii="300"
-                disabled={busy}
-                before={inFlight === 'accept' && spinner}
-                onClick={() => run('accept')}
-              >
-                <Text size="B300">{tr('friends.accept', 'Accept')}</Text>
-              </Button>
-              <Button
-                size="300"
-                variant="Secondary"
-                fill="Soft"
-                radii="300"
-                disabled={busy}
-                before={inFlight === 'remove' && spinner}
-                onClick={() => run('remove')}
-              >
-                <Text size="B300">{tr('friends.decline', 'Decline')}</Text>
-              </Button>
-            </>
-          ) : (
+    <ListRow className={css.Wrap}>
+      <FriendAvatar userId={userId} />
+      <span className={classNames(css.Who, css.WrapWho)}>
+        <span className={css.Name}>{name}</span>
+        <span className={css.Detail}>
+          {direction === 'incoming'
+            ? tr('friends.wants_to_be', 'Wants to be your friend')
+            : tr('friends.outgoing_request', 'Outgoing request')}
+          {' · '}
+          {userId}
+        </span>
+      </span>
+      <span className={css.Actions}>
+        {direction === 'incoming' ? (
+          <>
+            <Button
+              size="300"
+              variant="Primary"
+              fill="Solid"
+              radii="300"
+              disabled={busy}
+              before={inFlight === 'accept' && spinner}
+              onClick={() => run('accept')}
+            >
+              <Text size="B300">{tr('friends.accept', 'Accept')}</Text>
+            </Button>
             <Button
               size="300"
               variant="Secondary"
               fill="Soft"
+              outlined
               radii="300"
               disabled={busy}
               before={inFlight === 'remove' && spinner}
               onClick={() => run('remove')}
             >
-              <Text size="B300">{tr('common.cancel', 'Cancel')}</Text>
+              <Text size="B300">{tr('friends.decline', 'Decline')}</Text>
             </Button>
-          )}
-        </Box>
-      </Box>
+          </>
+        ) : (
+          <Button
+            size="300"
+            variant="Secondary"
+            fill="Soft"
+            outlined
+            radii="300"
+            disabled={busy}
+            before={inFlight === 'remove' && spinner}
+            onClick={() => run('remove')}
+          >
+            <Text size="B300">{tr('common.cancel', 'Cancel')}</Text>
+          </Button>
+        )}
+      </span>
       {errorMessage && (
-        <Text size="T200" style={{ color: color.Critical.Main }}>
+        <p className={css.RowError} role="alert">
           {errorMessage}
-        </Text>
+        </p>
       )}
-    </Box>
+    </ListRow>
   );
 }

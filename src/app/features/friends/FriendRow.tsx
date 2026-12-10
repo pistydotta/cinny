@@ -1,20 +1,31 @@
 import React from 'react';
+import classNames from 'classnames';
 import { useNavigate } from 'react-router-dom';
-import { Box, Icon, Icons, MenuItem, Text, config } from 'folds';
+import { Icon, Icons } from 'folds';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { Presence, useUserPresence } from '../../hooks/useUserPresence';
 import { AvatarPresence, PresenceBadge } from '../../components/presence';
 import { getDirectCreatePath, withSearchParam } from '../../pages/pathUtils';
 import { DirectCreateSearchParams } from '../../pages/paths';
+import { ListRow } from '../forge-theme/ListPanel';
 import { isOnline } from './presence';
 import { friendDisplayName } from './userDisplay';
 import { FriendAvatar } from './FriendAvatar';
+import { activityLabel, seenLabel } from './friendActivity';
 import { tr } from '../translation/tr';
+import * as css from './friends.css';
 
 type FriendRowProps = {
   userId: string;
+  // The call room's name, when they're in a call in one of our rooms.
+  call?: string;
+  // The game's name, when they're at a table we can see.
+  game?: string;
 };
-export function FriendRow({ userId }: FriendRowProps) {
+
+// One friend: the whole row opens the chat with them. Online rows say what they're doing,
+// offline ones are dimmer and say when they were last seen.
+export function FriendRow({ userId, call, game }: FriendRowProps) {
   const mx = useMatrixClient();
   const navigate = useNavigate();
   const presence = useUserPresence(userId);
@@ -26,37 +37,36 @@ export function FriendRow({ userId }: FriendRowProps) {
     navigate(withSearchParam(getDirectCreatePath(), directSearchParam));
   };
 
+  const detail = online
+    ? activityLabel(presence?.presence, call, game)
+    : seenLabel(presence?.lastActiveTs, Date.now());
+
   return (
-    <MenuItem
-      style={{ padding: `${config.space.S200} ${config.space.S300}`, height: 'auto' }}
-      variant="SurfaceVariant"
-      radii="400"
+    <ListRow
+      as="button"
+      type="button"
+      interactive
+      className={classNames(css.FriendButton, !online && css.Offline)}
       onClick={handleMessage}
       aria-label={tr('friends.message_name', 'Message {{name}}', { name })}
-      before={
-        <AvatarPresence
-          variant="SurfaceVariant"
-          badge={
-            <PresenceBadge
-              presence={online && presence ? presence.presence : Presence.Offline}
-              status={presence?.status}
-              size="200"
-            />
-          }
-        >
-          <FriendAvatar userId={userId} />
-        </AvatarPresence>
-      }
-      after={<Icon size="100" src={Icons.Message} />}
     >
-      <Box grow="Yes" direction="Column">
-        <Text size="T400" truncate>
-          <b>{name}</b>
-        </Text>
-        <Text size="T200" priority="300" truncate>
-          {userId}
-        </Text>
-      </Box>
-    </MenuItem>
+      <AvatarPresence
+        variant="SurfaceVariant"
+        badge={
+          <PresenceBadge
+            presence={online && presence ? presence.presence : Presence.Offline}
+            status={presence?.status}
+            size="200"
+          />
+        }
+      >
+        <FriendAvatar userId={userId} />
+      </AvatarPresence>
+      <span className={css.Who}>
+        <span className={css.Name}>{name}</span>
+        <span className={css.Detail}>{detail}</span>
+      </span>
+      <Icon className={css.RowIcon} size="100" src={Icons.Message} />
+    </ListRow>
   );
 }

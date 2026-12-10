@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Chip, Spinner, Text, color, config } from 'folds';
+import { Box, Button, Icon, Icons, Spinner, Text, color } from 'folds';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { copyToClipboard } from '../../utils/dom';
 import { useToast } from '../../components/toast';
+import { ListPanel, ListRow, ListSection } from '../forge-theme/ListPanel';
+import { Select } from '../forge-theme/Select';
+import { TipIconButton } from '../tooltips/TipIconButton';
 import {
   Invite,
   InviteChoice,
@@ -16,38 +19,7 @@ import {
   usesLabel,
 } from './invitesApi';
 import { tr } from '../translation/tr';
-
-type OptionRowProps<T> = {
-  label: string;
-  values: T[];
-  selected: T;
-  name: (value: T) => string;
-  disabled?: (value: T) => boolean;
-  onSelect: (value: T) => void;
-};
-function OptionRow<T>({ label, values, selected, name, disabled, onSelect }: OptionRowProps<T>) {
-  return (
-    <Box direction="Column" gap="100">
-      <Text size="L400">{label}</Text>
-      <Box gap="100" wrap="Wrap" role="radiogroup" aria-label={label}>
-        {values.map((value) => (
-          <Chip
-            key={String(value)}
-            role="radio"
-            aria-checked={value === selected}
-            variant={value === selected ? 'Primary' : 'Secondary'}
-            outlined={value !== selected}
-            radii="Pill"
-            disabled={disabled?.(value)}
-            onClick={() => onSelect(value)}
-          >
-            <Text size="T200">{name(value)}</Text>
-          </Chip>
-        ))}
-      </Box>
-    </Box>
-  );
-}
+import * as css from '../friends/friends.css';
 
 function InviteRow({
   invite,
@@ -61,69 +33,59 @@ function InviteRow({
   const canShare = typeof navigator.share === 'function';
 
   return (
-    <Box
-      direction="Column"
-      gap="200"
-      style={{
-        padding: config.space.S300,
-        borderRadius: config.radii.R400,
-        background: color.SurfaceVariant.Container,
-      }}
-    >
-      <Text size="T300" style={{ wordBreak: 'break-all' }}>
-        {invite.link}
-      </Text>
-      <Text size="T200" priority="300">
-        {usageLabel(invite)} · {usesLabel(invite.usesAllowed)} · {expiresInLabel(invite.expiresAt)}
-      </Text>
-      <Box gap="200" wrap="Wrap">
-        <Button
+    <ListRow>
+      <span className={css.Who}>
+        <span className={css.LinkText} title={invite.link}>
+          {invite.link.replace(/^https?:\/\//, '')}
+        </span>
+        <span className={css.Detail}>
+          {usageLabel(invite)} · {expiresInLabel(invite.expiresAt)}
+        </span>
+      </span>
+      <TipIconButton
+        label={tr('invites.copy_link', 'Copy link')}
+        size="300"
+        radii="300"
+        onClick={() => {
+          copyToClipboard(invite.link);
+          toast(tr('invites.copied', 'Invite link copied'));
+        }}
+      >
+        <Icon size="100" src={Icons.Link} />
+      </TipIconButton>
+      {canShare && (
+        <TipIconButton
+          label={tr('invites.share', 'Share…')}
           size="300"
-          variant="Secondary"
-          fill="Soft"
           radii="300"
-          onClick={() => {
-            copyToClipboard(invite.link);
-            toast(tr('invites.copied', 'Invite link copied'));
-          }}
+          onClick={() =>
+            navigator
+              .share({ title: 'blazeroom', text: inviteShareText(invite) })
+              .catch(() => undefined)
+          }
         >
-          <Text size="B300">{tr('invites.copy_link', 'Copy link')}</Text>
-        </Button>
-        {canShare && (
-          <Button
-            size="300"
-            variant="Secondary"
-            fill="Soft"
-            radii="300"
-            onClick={() =>
-              navigator
-                .share({ title: 'blazeroom', text: inviteShareText(invite) })
-                .catch(() => undefined)
-            }
-          >
-            <Text size="B300">{tr('invites.share', 'Share…')}</Text>
-          </Button>
-        )}
-        <Button
-          size="300"
-          variant="Critical"
-          fill="Soft"
-          radii="300"
-          disabled={revoking}
-          onClick={async () => {
-            setRevoking(true);
-            await onRevoke(invite);
-            setRevoking(false);
-          }}
-        >
-          <Text size="B300">{tr('invites.revoke', 'Revoke')}</Text>
-        </Button>
-      </Box>
-    </Box>
+          <Icon size="100" src={Icons.External} />
+        </TipIconButton>
+      )}
+      <TipIconButton
+        label={tr('invites.revoke', 'Revoke')}
+        size="300"
+        radii="300"
+        variant="Critical"
+        disabled={revoking}
+        onClick={async () => {
+          setRevoking(true);
+          await onRevoke(invite);
+          setRevoking(false);
+        }}
+      >
+        <Icon size="100" src={Icons.Cross} />
+      </TipIconButton>
+    </ListRow>
   );
 }
 
-// "Invite to blazeroom": sign-up links for a chosen number of people and time, made from
+// "Chamar quem não está aqui": sign-up links for a chosen number of people and time, made from
 // inside the app, plus the links you made that still work.
 export function InviteLink() {
   const mx = useMatrixClient();
@@ -179,14 +141,13 @@ export function InviteLink() {
   };
 
   return (
-    <Box direction="Column" gap="300">
-      <Box direction="Column" gap="100">
-        <Text size="L400">{tr('invites.title', 'Not on blazeroom yet?')}</Text>
-        <Text size="T300" priority="300">
-          {tr(
-            'invites.description',
-            'Create a sign-up link and send it to friends. The link opens sign-up with the code filled in.'
-          )}
+    <>
+      <ListPanel className={css.Box}>
+        <h2 className={css.BoxTitle}>
+          {tr('invites.panel_title', 'Bring someone who isn’t here')}
+        </h2>
+        <p className={css.BoxLine}>
+          {tr('invites.panel_line', 'A sign-up link with the code already filled in.')}
           {remaining !== null &&
             ` ${
               remaining === 1
@@ -195,57 +156,66 @@ export function InviteLink() {
                     n: remaining,
                   })
             }`}
-        </Text>
-      </Box>
-      {info && choice && (
-        <>
-          <OptionRow
-            label={tr('invites.who', 'Who can use it')}
-            values={info.options.uses}
-            selected={choice.uses}
-            name={usesLabel}
-            disabled={tooMany}
-            onSelect={(uses) => setChoice({ ...choice, uses })}
-          />
-          <OptionRow
-            label={tr('invites.expires_after', 'Expires after')}
-            values={info.options.minutes}
-            selected={choice.minutes}
-            name={minutesLabel}
-            onSelect={(minutes) => setChoice({ ...choice, minutes })}
-          />
-          <Box>
-            <Button
-              type="button"
-              size="400"
-              variant="Primary"
-              fill="Solid"
-              radii="300"
-              disabled={creating || tooMany(choice.uses)}
-              onClick={handleCreate}
-              before={creating ? <Spinner size="200" variant="Primary" fill="Solid" /> : undefined}
-            >
-              <Text size="B400">{tr('invites.create', 'Create invite link')}</Text>
-            </Button>
-          </Box>
-        </>
-      )}
-      {!info && !error && <Spinner variant="Secondary" />}
-      {error && (
-        <Text size="T200" style={{ color: color.Critical.Main }}>
-          {error}
-        </Text>
-      )}
+        </p>
+        {info && choice && (
+          <>
+            <Select
+              showLabel
+              label={tr('invites.who', 'Who can use it')}
+              options={info.options.uses.map((uses) => ({
+                value: uses,
+                name: usesLabel(uses),
+                disabled: tooMany(uses),
+              }))}
+              value={choice.uses}
+              onChange={(uses) => setChoice({ ...choice, uses })}
+            />
+            <Select
+              showLabel
+              label={tr('invites.expires_after', 'Expires after')}
+              options={info.options.minutes.map((minutes) => ({
+                value: minutes,
+                name: minutesLabel(minutes),
+              }))}
+              value={choice.minutes}
+              onChange={(minutes) => setChoice({ ...choice, minutes })}
+            />
+            <Box>
+              <Button
+                type="button"
+                size="300"
+                variant="Primary"
+                fill="Solid"
+                radii="300"
+                disabled={creating || tooMany(choice.uses)}
+                onClick={handleCreate}
+                before={
+                  creating ? <Spinner size="100" variant="Primary" fill="Solid" /> : undefined
+                }
+              >
+                <Text size="B300">{tr('invites.create_short', 'Create link')}</Text>
+              </Button>
+            </Box>
+          </>
+        )}
+        {!info && !error && <Spinner variant="Secondary" />}
+        {error && (
+          <p className={css.Feedback} role="alert" style={{ color: color.Critical.Main }}>
+            {error}
+          </p>
+        )}
+      </ListPanel>
       {info && info.invites.length > 0 && (
-        <Box direction="Column" gap="200">
-          <Text size="L400">
-            {tr('invites.active_links', 'Your active links ({{n}})', { n: info.invites.length })}
-          </Text>
-          {info.invites.map((invite) => (
-            <InviteRow key={invite.token} invite={invite} onRevoke={handleRevoke} />
-          ))}
-        </Box>
+        <ListSection
+          label={tr('invites.active_n', 'Active links · {{n}}', { n: info.invites.length })}
+        >
+          <ListPanel>
+            {info.invites.map((invite) => (
+              <InviteRow key={invite.token} invite={invite} onRevoke={handleRevoke} />
+            ))}
+          </ListPanel>
+        </ListSection>
       )}
-    </Box>
+    </>
   );
 }
