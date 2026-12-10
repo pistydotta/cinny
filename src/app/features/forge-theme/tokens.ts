@@ -34,11 +34,12 @@ export const forgeSpace = {
 };
 
 // Square-shouldered controls, slightly softer cards (6px, folds' R500); round only for people
-// (shapes.css.ts); pill only where a pill means something
-// (a count, a live marker, the wallet).
+// (shapes.css.ts); the rail's tabs and spaces a squircle, rounder than a control but never a
+// person's circle; pill only where a pill means something (a count, a live marker, the wallet).
 export const forgeRadius = {
   control: rem(4),
   card: rem(6),
+  rail: rem(14),
   round: '50%',
   pill: '9999px',
 };
