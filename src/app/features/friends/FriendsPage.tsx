@@ -1,7 +1,7 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Icon, IconButton, Icons, Scroll, Spinner, Text, color, config } from 'folds';
-import { Page, PageContent, PageContentCenter, PageHeader } from '../../components/page';
+import { Box, Button, Icon, Icons, Scroll, Spinner, Text, color, config } from 'folds';
+import { Page, PageContent, PageContentCenter } from '../../components/page';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { getHomePath } from '../../pages/pathUtils';
@@ -11,8 +11,8 @@ import { friendDisplayName } from './userDisplay';
 import { FriendRow } from './FriendRow';
 import { PendingRow } from './PendingRow';
 import { AddFriend } from './AddFriend';
-import { EmptyState } from './EmptyState';
-import { TabChip } from './TabChip';
+import { EmptyState } from '../forge-theme/EmptyState';
+import { PageHeader, PageTab, PageTabs } from '../forge-theme/PageHeader';
 import { FriendsPoller } from './FriendsPoller';
 import { InviteLink } from '../invites/InviteLink';
 import { tr } from '../translation/tr';
@@ -44,9 +44,15 @@ export function FriendsPage() {
     : [];
   const onlineFriends = sortedFriends.filter((f) => isOnline(mx.getUser(f.userId)?.presence));
 
-  const renderFriends = (friends: { userId: string }[], emptyText: string) =>
+  const addFriendButton = (
+    <Button size="300" variant="Primary" fill="Solid" radii="300" onClick={() => setTab('add')}>
+      <Text size="B300">{tr('friends.add_friend', 'Add friend')}</Text>
+    </Button>
+  );
+
+  const renderFriends = (friends: { userId: string }[], empty: ReactNode) =>
     friends.length === 0 ? (
-      <EmptyState>{emptyText}</EmptyState>
+      empty
     ) : (
       <Box direction="Column" gap="100">
         {friends.map((f) => (
@@ -58,7 +64,11 @@ export function FriendsPage() {
   const renderPending = () => {
     if (!lists) return null;
     if (lists.incoming.length === 0 && lists.outgoing.length === 0) {
-      return <EmptyState>{tr('friends.no_pending', 'No pending requests')}</EmptyState>;
+      return (
+        <EmptyState icon={Icons.UserPlus} title={tr('friends.no_pending', 'No pending requests')}>
+          {tr('friends.no_pending_line', 'Friend requests you get or send show up here.')}
+        </EmptyState>
+      );
     }
     return (
       <Box direction="Column" gap="400">
@@ -103,9 +113,23 @@ export function FriendsPage() {
       );
     }
     if (activeTab === 'online')
-      return renderFriends(onlineFriends, tr('friends.none_online', 'No friends online'));
+      return renderFriends(
+        onlineFriends,
+        <EmptyState icon={Icons.User} title={tr('friends.none_online', 'No friends online')}>
+          {tr('friends.none_online_line', 'Friends who are online show up here.')}
+        </EmptyState>
+      );
     if (activeTab === 'all')
-      return renderFriends(sortedFriends, tr('friends.none_yet', 'No friends yet'));
+      return renderFriends(
+        sortedFriends,
+        <EmptyState
+          icon={Icons.User}
+          title={tr('friends.none_yet', 'No friends yet')}
+          action={addFriendButton}
+        >
+          {tr('friends.none_yet_line', 'Add someone by their username to see them here.')}
+        </EmptyState>
+      );
     return renderPending();
   };
 
@@ -113,50 +137,33 @@ export function FriendsPage() {
     <Page>
       {/* On mobile the sidebar (and its FriendsTab poller) is hidden on this route. */}
       {screenSize === ScreenSize.Mobile && <FriendsPoller />}
-      <PageHeader balance>
-        <Box grow="Yes" gap="200">
-          <Box grow="Yes" basis="No">
-            {screenSize === ScreenSize.Mobile && (
-              <IconButton
-                aria-label={tr('common.back', 'Back')}
-                onClick={() => navigate(getHomePath())}
-              >
-                <Icon src={Icons.ArrowLeft} />
-              </IconButton>
-            )}
-          </Box>
-          <Box alignItems="Center" gap="200">
-            {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.User} />}
-            <Text size="H3" truncate>
-              {tr('friends.title', 'Friends')}
-            </Text>
-          </Box>
-          <Box grow="Yes" basis="No" />
-        </Box>
-      </PageHeader>
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>
             <PageContentCenter>
               <Box direction="Column" gap="500">
-                <Box gap="200" wrap="Wrap">
-                  <TabChip selected={activeTab === 'online'} onClick={() => setTab('online')}>
-                    {tr('friends.tab.online', 'Online')}
-                  </TabChip>
-                  <TabChip selected={activeTab === 'all'} onClick={() => setTab('all')}>
-                    {tr('friends.tab.all', 'All')}
-                  </TabChip>
-                  <TabChip
-                    selected={activeTab === 'pending'}
-                    onClick={() => setTab('pending')}
-                    count={incomingCount}
-                  >
-                    {tr('friends.tab.pending', 'Pending')}
-                  </TabChip>
-                  <TabChip selected={activeTab === 'add'} onClick={() => setTab('add')}>
-                    {tr('friends.tab.add', 'Add Friend')}
-                  </TabChip>
-                </Box>
+                <PageHeader
+                  title={tr('friends.title', 'Friends')}
+                  onBack={() => navigate(getHomePath())}
+                  tabs={
+                    <PageTabs label={tr('friends.title', 'Friends')}>
+                      <PageTab selected={activeTab === 'online'} onClick={() => setTab('online')}>
+                        {tr('friends.tab.online', 'Online')}
+                      </PageTab>
+                      <PageTab selected={activeTab === 'all'} onClick={() => setTab('all')}>
+                        {tr('friends.tab.all', 'All')}
+                      </PageTab>
+                      <PageTab
+                        selected={activeTab === 'pending'}
+                        onClick={() => setTab('pending')}
+                        count={incomingCount}
+                      >
+                        {tr('friends.tab.pending', 'Pending')}
+                      </PageTab>
+                    </PageTabs>
+                  }
+                  action={activeTab !== 'add' && addFriendButton}
+                />
                 {error && (
                   <Box
                     role="alert"

@@ -42,7 +42,7 @@ import { SelfChatSetting } from '../../self-chat/SelfChatHiding';
 import { LanguageSetting } from '../../translation/LanguageSetting';
 import { TipIconButton } from '../../tooltips/TipIconButton';
 import { tr } from '../../translation/tr';
-import { CallAudioSettings } from '../../call-audio-settings';
+import { VoiceSettingsRows } from '../../call-audio-settings';
 
 function PageZoomInput() {
   const [pageZoom, setPageZoom] = useSetting(settingsAtom, 'pageZoom');
@@ -522,24 +522,6 @@ export function ActivityPrivacy() {
   );
 }
 
-function Calls() {
-  return (
-    <SettingsSection
-      title={tr('settings.section.microphone', 'Microphone and sound')}
-      description={tr(
-        'settings.about_section.microphone',
-        'How you speak and hear in calls.'
-      )}
-    >
-      <SettingsRow>
-        <Box direction="Column" style={{ padding: config.space.S300 }}>
-          <CallAudioSettings />
-        </Box>
-      </SettingsRow>
-    </SettingsSection>
-  );
-}
-
 function SelectMessageLayout() {
   const [menuCords, setMenuCords] = useState<RectCords>();
   const [messageLayout, setMessageLayout] = useSetting(settingsAtom, 'messageLayout');
@@ -833,7 +815,7 @@ export function ChatSettings({ requestClose }: PageProps) {
 export function VoiceSettings({ requestClose }: PageProps) {
   return (
     <SettingsPage title={tr('settings.tab.voice', 'Voice & video')} requestClose={requestClose}>
-      <Calls />
+      <VoiceSettingsRows />
     </SettingsPage>
   );
 }

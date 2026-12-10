@@ -14,8 +14,6 @@ import {
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
 import { ImageViewer } from '../../../components/image-viewer';
-import { SequenceCard } from '../../../components/sequence-card';
-import { SequenceCardStyle } from '../styles.css';
 import { ModalWide } from '../../../styles/Modal.css';
 import { stopPropagation } from '../../../utils/keyboard';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -27,6 +25,7 @@ import { useFeedbackApi } from '../../feedback/useFeedbackApi';
 import { tr } from '../../translation/tr';
 import { SectionTitle } from '../SettingsPage';
 import { ForgeDialog } from '../../forge-theme/ForgeDialog';
+import * as css from './accounts.css';
 
 type DeleteDialogProps = {
   onConfirm: () => Promise<unknown>;
@@ -54,7 +53,7 @@ function DeleteDialog({ onConfirm, onClose }: DeleteDialogProps) {
         )}
       </Text>
       <Box gap="200" justifyContent="End">
-        <Button variant="Secondary" fill="Soft" onClick={onClose} disabled={busy}>
+        <Button variant="Secondary" fill="Soft" outlined onClick={onClose} disabled={busy}>
           <Text size="B400">{tr('common.cancel', 'Cancel')}</Text>
         </Button>
         <Button
@@ -85,18 +84,13 @@ function FeedbackRow({ item, act }: FeedbackRowProps) {
     : undefined;
 
   return (
-    <SequenceCard
-      className={SequenceCardStyle}
-      variant="SurfaceVariant"
-      direction="Column"
-      gap="200"
-    >
-      <Box direction="Column">
-        <Text size="L400">{feedbackTypeLabel(item.type)}</Text>
-        <Text size="T200" priority="300">
+    <div className={css.Item}>
+      <div className={css.RowLabel}>
+        <span className={css.Label}>{feedbackTypeLabel(item.type)}</span>
+        <span className={css.Hint}>
           {item.userId} · {new Date(item.createdAt).toLocaleString()}
-        </Text>
-      </Box>
+        </span>
+      </div>
       <Text size="T300" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
         {item.body}
       </Text>
@@ -147,6 +141,7 @@ function FeedbackRow({ item, act }: FeedbackRowProps) {
           radii="300"
           variant="Secondary"
           fill="Soft"
+          outlined
           onClick={() => act(() => api.setDone(item.id, !item.doneAt))}
         >
           <Text size="B300">
@@ -160,6 +155,7 @@ function FeedbackRow({ item, act }: FeedbackRowProps) {
           radii="300"
           variant="Critical"
           fill="Soft"
+          outlined
           onClick={() => setDeleting(true)}
         >
           <Text size="B300">{tr('feedback.delete', 'Delete')}</Text>
@@ -171,7 +167,7 @@ function FeedbackRow({ item, act }: FeedbackRowProps) {
           onClose={() => setDeleting(false)}
         />
       )}
-    </SequenceCard>
+    </div>
   );
 }
 
@@ -228,9 +224,13 @@ export function FeedbackList() {
           {tr('feedback.none_open', 'Nothing open.')}
         </Text>
       )}
-      {open.map((item) => (
-        <FeedbackRow key={item.id} item={item} act={act} />
-      ))}
+      {open.length > 0 && (
+        <div className={css.GroupRows}>
+          {open.map((item) => (
+            <FeedbackRow key={item.id} item={item} act={act} />
+          ))}
+        </div>
+      )}
       {done.length > 0 && (
         <Box>
           <Button
@@ -247,7 +247,13 @@ export function FeedbackList() {
           </Button>
         </Box>
       )}
-      {showDone && done.map((item) => <FeedbackRow key={item.id} item={item} act={act} />)}
+      {showDone && (
+        <div className={css.GroupRows}>
+          {done.map((item) => (
+            <FeedbackRow key={item.id} item={item} act={act} />
+          ))}
+        </div>
+      )}
     </Box>
   );
 }

@@ -6,7 +6,6 @@ import {
   Button,
   Chip,
   Icon,
-  IconButton,
   Icons,
   Overlay,
   OverlayBackdrop,
@@ -25,11 +24,12 @@ import {
   Page,
   PageContent,
   PageContentCenter,
-  PageHeader,
   PageHero,
-  PageHeroEmpty,
   PageHeroSection,
 } from '../../../components/page';
+import { tr } from '../../../features/translation/tr';
+import { PageHeader, PageTab, PageTabs } from '../../../features/forge-theme/PageHeader';
+import { EmptyState } from '../../../features/forge-theme/EmptyState';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -57,7 +57,6 @@ import { onEnterOrSpace, stopPropagation } from '../../../utils/keyboard';
 import { RoomTopicViewer } from '../../../components/room-topic-viewer';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
-import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { BackRouteHandler } from '../../../components/BackRouteHandler';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { StateEvent } from '../../../../types/matrix/room';
@@ -200,21 +199,21 @@ function InviteCard({
           {invite.isEncrypted && (
             <Box shrink="No" alignItems="Center" justifyContent="Center">
               <Badge variant="Success" fill="Solid" size="400" radii="300">
-                <Text size="L400">Encrypted</Text>
+                <Text size="L400">{tr('inbox.encrypted', 'Encrypted')}</Text>
               </Badge>
             </Box>
           )}
           {invite.isDirect && (
             <Box shrink="No" alignItems="Center" justifyContent="Center">
               <Badge variant="Primary" fill="Solid" size="400" radii="300">
-                <Text size="L400">Direct Message</Text>
+                <Text size="L400">{tr('inbox.direct', 'Direct Message')}</Text>
               </Badge>
             </Box>
           )}
           {invite.isSpace && (
             <Box shrink="No" alignItems="Center" justifyContent="Center">
               <Badge variant="Secondary" fill="Soft" size="400" radii="300">
-                <Text size="L400">Space</Text>
+                <Text size="L400">{tr('explore.space', 'Space')}</Text>
               </Badge>
             </Box>
           )}
@@ -290,7 +289,7 @@ function InviteCard({
               disabled={joining || leaving}
               before={leaving ? <Spinner variant="Secondary" size="100" /> : undefined}
             >
-              <Text size="B300">Decline</Text>
+              <Text size="B300">{tr('inbox.decline', 'Decline')}</Text>
             </Button>
             <Button
               onClick={join}
@@ -302,7 +301,7 @@ function InviteCard({
               disabled={joining || leaving}
               before={joining ? <Spinner variant="Success" fill="Soft" size="100" /> : undefined}
             >
-              <Text size="B300">Accept</Text>
+              <Text size="B300">{tr('inbox.accept', 'Accept')}</Text>
             </Button>
           </Box>
         </Box>
@@ -311,7 +310,7 @@ function InviteCard({
         <Box gap="200" alignItems="Baseline">
           <Box grow="Yes">
             <Text size="T200" priority="300">
-              From: <b>{invite.senderId}</b>
+              {tr('inbox.from', 'From:')} <b>{invite.senderId}</b>
             </Text>
           </Box>
           {typeof invite.inviteTs === 'number' && invite.inviteTs !== 0 && (
@@ -328,7 +327,7 @@ function InviteCard({
         </Box>
         {invite.reason && (
           <Text size="T200" priority="300">
-            Reason: {invite.reason}
+            {tr('inbox.reason', 'Reason:')} {invite.reason}
           </Text>
         )}
       </Box>
@@ -360,56 +359,29 @@ function InviteFilters({
   const isSpam = filter === InviteFilter.Spam;
 
   return (
-    <Box gap="200">
-      <Chip
-        variant={isKnown ? 'Success' : 'Surface'}
-        aria-selected={isKnown}
-        outlined={!isKnown}
+    <PageTabs label={tr('inbox.invites', 'Invites')}>
+      <PageTab
+        selected={isKnown}
         onClick={() => onFilter(InviteFilter.Known)}
-        before={isKnown && <Icon size="100" src={Icons.Check} />}
-        after={
-          knownInvites.length > 0 && (
-            <Badge variant={isKnown ? 'Success' : 'Secondary'} fill="Solid" radii="Pill">
-              <Text size="L400">{knownInvites.length}</Text>
-            </Badge>
-          )
-        }
+        count={knownInvites.length}
       >
-        <Text size="T200">Primary</Text>
-      </Chip>
-      <Chip
-        variant={isUnknown ? 'Warning' : 'Surface'}
-        aria-selected={isUnknown}
-        outlined={!isUnknown}
+        {tr('inbox.primary', 'Primary')}
+      </PageTab>
+      <PageTab
+        selected={isUnknown}
         onClick={() => onFilter(InviteFilter.Unknown)}
-        before={isUnknown && <Icon size="100" src={Icons.Check} />}
-        after={
-          unknownInvites.length > 0 && (
-            <Badge variant={isUnknown ? 'Warning' : 'Secondary'} fill="Solid" radii="Pill">
-              <Text size="L400">{unknownInvites.length}</Text>
-            </Badge>
-          )
-        }
+        count={unknownInvites.length}
       >
-        <Text size="T200">Public</Text>
-      </Chip>
-      <Chip
-        variant={isSpam ? 'Critical' : 'Surface'}
-        aria-selected={isSpam}
-        outlined={!isSpam}
+        {tr('inbox.public', 'Public')}
+      </PageTab>
+      <PageTab
+        selected={isSpam}
         onClick={() => onFilter(InviteFilter.Spam)}
-        before={isSpam && <Icon size="100" src={Icons.Check} />}
-        after={
-          spamInvites.length > 0 && (
-            <Badge variant={isSpam ? 'Critical' : 'Secondary'} fill="Solid" radii="Pill">
-              <Text size="L400">{spamInvites.length}</Text>
-            </Badge>
-          )
-        }
+        count={spamInvites.length}
       >
-        <Text size="T200">Spam</Text>
-      </Chip>
-    </Box>
+        {tr('inbox.spam', 'Spam')}
+      </PageTab>
+    </PageTabs>
   );
 }
 
@@ -429,7 +401,6 @@ function KnownInvites({
 }: KnownInvitesProps) {
   return (
     <Box direction="Column" gap="200">
-      <Text size="H4">Primary</Text>
       {invites.length > 0 ? (
         <Box direction="Column" gap="100">
           {invites.map((invite) => (
@@ -445,15 +416,12 @@ function KnownInvites({
           ))}
         </Box>
       ) : (
-        <PageHeroEmpty>
-          <PageHeroSection>
-            <PageHero
-              icon={<Icon size="600" src={Icons.Mail} />}
-              title="No Invites"
-              subTitle="When someone you share a room with sends you an invite, it’ll show up here."
-            />
-          </PageHeroSection>
-        </PageHeroEmpty>
+        <EmptyState icon={Icons.Mail} title={tr('inbox.no_invites', 'No invites')}>
+          {tr(
+            'inbox.no_invites_line',
+            'When someone you share a room with invites you, it shows up here.'
+          )}
+        </EmptyState>
       )}
     </Box>
   );
@@ -487,8 +455,7 @@ function UnknownInvites({
 
   return (
     <Box direction="Column" gap="200">
-      <Box gap="200" justifyContent="SpaceBetween" alignItems="Center">
-        <Text size="H4">Public</Text>
+      <Box gap="200" justifyContent="End" alignItems="Center">
         <Box>
           {invites.length > 0 && (
             <Chip
@@ -498,7 +465,7 @@ function UnknownInvites({
               disabled={declining}
               radii="Pill"
             >
-              <Text size="T200">Decline All</Text>
+              <Text size="T200">{tr('inbox.decline_all', 'Decline All')}</Text>
             </Chip>
           )}
         </Box>
@@ -518,15 +485,9 @@ function UnknownInvites({
           ))}
         </Box>
       ) : (
-        <PageHeroEmpty>
-          <PageHeroSection>
-            <PageHero
-              icon={<Icon size="600" src={Icons.Info} />}
-              title="No Invites"
-              subTitle="Invites from people outside your rooms will appear here."
-            />
-          </PageHeroSection>
-        </PageHeroEmpty>
+        <EmptyState icon={Icons.Mail} title={tr('inbox.no_invites', 'No invites')}>
+          {tr('inbox.no_public_line', 'Invites from people outside your rooms show up here.')}
+        </EmptyState>
       )}
     </Box>
   );
@@ -585,7 +546,6 @@ function SpamInvites({
 
   return (
     <Box direction="Column" gap="200">
-      <Text size="H4">Spam</Text>
       {invites.length > 0 ? (
         <Box direction="Column" gap="100">
           <SequenceCard
@@ -597,8 +557,11 @@ function SpamInvites({
             <PageHeroSection>
               <PageHero
                 icon={<Icon size="600" src={Icons.Warning} />}
-                title={`${invites.length} Spam Invites`}
-                subTitle="Some of the following invites may contain harmful content or have been sent by banned users."
+                title={tr('inbox.n_spam', '{{n}} spam invites', { n: invites.length })}
+                subTitle={tr(
+                  'inbox.spam_line',
+                  'Some of the following invites may contain harmful content or have been sent by banned users.'
+                )}
               >
                 <Box direction="Row" gap="200" justifyContent="Center" wrap="Wrap">
                   <Button
@@ -611,7 +574,7 @@ function SpamInvites({
                     disabled={loading}
                   >
                     <Text size="B300" truncate>
-                      Decline All
+                      {tr('inbox.decline_all', 'Decline All')}
                     </Text>
                   </Button>
                   {reportRoomSupported && reportAllStatus.status !== AsyncStatus.Success && (
@@ -625,7 +588,7 @@ function SpamInvites({
                       disabled={loading}
                     >
                       <Text size="B300" truncate>
-                        Report All
+                        {tr('inbox.report_all', 'Report All')}
                       </Text>
                     </Button>
                   )}
@@ -640,7 +603,7 @@ function SpamInvites({
                       before={blocking && <Spinner size="100" variant="Secondary" fill="Solid" />}
                     >
                       <Text size="B300" truncate>
-                        Block All
+                        {tr('inbox.block_all', 'Block All')}
                       </Text>
                     </Button>
                   )}
@@ -658,7 +621,11 @@ function SpamInvites({
                   }
                   onClick={() => setShowInvites(!showInvites)}
                 >
-                  <Text size="B300">{showInvites ? 'Hide All' : 'View All'}</Text>
+                  <Text size="B300">
+                    {showInvites
+                      ? tr('inbox.hide_all', 'Hide All')
+                      : tr('inbox.view_all', 'View All')}
+                  </Text>
                 </Button>
               </PageHero>
             </PageHeroSection>
@@ -677,15 +644,9 @@ function SpamInvites({
             ))}
         </Box>
       ) : (
-        <PageHeroEmpty>
-          <PageHeroSection>
-            <PageHero
-              icon={<Icon size="600" src={Icons.Warning} />}
-              title="No Spam Invites"
-              subTitle="Invites detected as spam appear here."
-            />
-          </PageHeroSection>
-        </PageHeroEmpty>
+        <EmptyState icon={Icons.Warning} title={tr('inbox.no_spam', 'No spam invites')}>
+          {tr('inbox.no_spam_line', 'Invites detected as spam show up here.')}
+        </EmptyState>
       )}
     </Box>
   );
@@ -732,7 +693,6 @@ export function Invites() {
     useCallback(() => containerRef.current, []),
     useCallback((width) => setCompact(width <= COMPACT_CARD_WIDTH), [])
   );
-  const screenSize = useScreenSizeContext();
 
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
@@ -747,44 +707,28 @@ export function Invites() {
 
   return (
     <Page>
-      <PageHeader balance>
-        <Box grow="Yes" gap="200">
-          <Box grow="Yes" basis="No">
-            {screenSize === ScreenSize.Mobile && (
-              <BackRouteHandler>
-                {(onBack) => (
-                  <IconButton onClick={onBack}>
-                    <Icon src={Icons.ArrowLeft} />
-                  </IconButton>
-                )}
-              </BackRouteHandler>
-            )}
-          </Box>
-          <Box alignItems="Center" gap="200">
-            {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Mail} />}
-            <Text size="H3" truncate>
-              Invites
-            </Text>
-          </Box>
-          <Box grow="Yes" basis="No" />
-        </Box>
-      </PageHeader>
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>
             <PageContentCenter>
               <Box ref={containerRef} direction="Column" gap="600">
-                <Box direction="Column" gap="100">
-                  <span data-spacing-node />
-                  <Text size="L400">Filter</Text>
-                  <InviteFilters
-                    filter={filter}
-                    onFilter={setFilter}
-                    knownInvites={knownInvites}
-                    unknownInvites={unknownInvites}
-                    spamInvites={spamInvites}
-                  />
-                </Box>
+                <BackRouteHandler>
+                  {(onBack) => (
+                    <PageHeader
+                      title={tr('inbox.invites', 'Invites')}
+                      onBack={onBack}
+                      tabs={
+                        <InviteFilters
+                          filter={filter}
+                          onFilter={setFilter}
+                          knownInvites={knownInvites}
+                          unknownInvites={unknownInvites}
+                          spamInvites={spamInvites}
+                        />
+                      }
+                    />
+                  )}
+                </BackRouteHandler>
                 {filter === InviteFilter.Known && (
                   <KnownInvites
                     invites={knownInvites}

@@ -1,11 +1,12 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { Box, Button, Input, Text } from 'folds';
+import { Box, Button, Input, Text, color } from 'folds';
 import { CoachUser, createPokerCoachApi } from '../../admin/pokerCoachApi';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { tr } from '../../translation/tr';
 import { ApiError } from '../../../utils/blazeroomApi';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
+import * as css from './accounts.css';
 
 const localpart = (userId: string) => userId.replace(/^@|:.*$/g, '');
 
@@ -104,13 +105,20 @@ export function PokerCoach() {
                 autoComplete="off"
               />
             </Box>
-            <Button type="submit" size="400" radii="300" disabled={busy || !name.trim()}>
+            <Button
+              type="submit"
+              size="400"
+              radii="300"
+              variant="Primary"
+              fill="Solid"
+              disabled={busy || !name.trim()}
+            >
               <Text size="B400">{tr('poker_coach.add', 'Release')}</Text>
             </Button>
           </Box>
         </form>
         {error && (
-          <Text size="T200" style={{ color: 'var(--mx-tc-critical, #e5484d)' }}>
+          <Text size="T200" style={{ color: color.Critical.Main }}>
             {error}
           </Text>
         )}
@@ -119,27 +127,34 @@ export function PokerCoach() {
             {tr('poker_coach.empty', 'Nobody released yet.')}
           </Text>
         )}
-        {users?.map((user) => (
-          <Box key={user.userId} alignItems="Center" gap="200">
-            <Box grow="Yes" direction="Column">
-              <Text size="T300">{user.userId}</Text>
-              <Text size="T200" priority="300">
-                {tr('poker_coach.by', 'released by {{name}}', { name: localpart(user.grantedBy) })}
-              </Text>
-            </Box>
-            <Button
-              size="300"
-              radii="300"
-              variant="Secondary"
-              fill="Soft"
-              disabled={busy}
-              onClick={() => run(() => api.revoke(user.userId))}
-            >
-              <Text size="B300">{tr('poker_coach.remove', 'Remove')}</Text>
-            </Button>
-          </Box>
-        ))}
       </SequenceCard>
+      {!!users?.length && (
+        <div className={css.GroupRows}>
+          {users.map((user) => (
+            <div key={user.userId} className={css.DetailRow}>
+              <div className={css.RowLabel}>
+                <span className={css.Label}>{user.userId}</span>
+                <span className={css.Hint}>
+                  {tr('poker_coach.by', 'released by {{name}}', {
+                    name: localpart(user.grantedBy),
+                  })}
+                </span>
+              </div>
+              <Button
+                size="300"
+                radii="300"
+                variant="Secondary"
+                fill="Soft"
+                outlined
+                disabled={busy}
+                onClick={() => run(() => api.revoke(user.userId))}
+              >
+                <Text size="B300">{tr('poker_coach.remove', 'Remove')}</Text>
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
     </Box>
   );
 }

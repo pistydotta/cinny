@@ -13,10 +13,8 @@ import {
   Button,
   Chip,
   Icon,
-  IconButton,
   Icons,
   Input,
-  Line,
   Menu,
   MenuItem,
   PopOut,
@@ -32,7 +30,7 @@ import FocusTrap from 'focus-trap-react';
 import { useAtomValue } from 'jotai';
 import { useQuery } from '@tanstack/react-query';
 import { MatrixClient, Method, RoomType } from 'matrix-js-sdk';
-import { Page, PageContent, PageContentCenter, PageHeader } from '../../../components/page';
+import { Page, PageContent, PageContentCenter } from '../../../components/page';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { RoomTopicViewer } from '../../../components/room-topic-viewer';
 import { RoomCard, RoomCardBase, RoomCardGrid } from '../../../components/room-card';
@@ -43,8 +41,11 @@ import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
 import { getMxIdServer } from '../../../utils/matrix';
 import { stopPropagation } from '../../../utils/keyboard';
-import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { BackRouteHandler } from '../../../components/BackRouteHandler';
+import { tr } from '../../../features/translation/tr';
+import { PageHeader, PageTab, PageTabs } from '../../../features/forge-theme/PageHeader';
+import { EmptyState } from '../../../features/forge-theme/EmptyState';
+import { Select } from '../../../features/forge-theme/Select';
 
 const useServerSearchParams = (searchParams: URLSearchParams): ExploreServerPathSearchParams =>
   useMemo(
@@ -66,15 +67,15 @@ const useRoomTypeFilters = (): RoomTypeFilter[] =>
   useMemo(
     () => [
       {
-        title: 'All',
+        title: tr('explore.filter.all', 'All'),
         value: undefined,
       },
       {
-        title: 'Spaces',
+        title: tr('explore.filter.spaces', 'Spaces'),
         value: RoomType.Space,
       },
       {
-        title: 'Rooms',
+        title: tr('explore.filter.rooms', 'Rooms'),
         value: 'null',
       },
     ],
@@ -106,14 +107,14 @@ function Search({ active, loading, searchInputRef, onSearch, onReset }: SearchPr
   return (
     <Box as="form" direction="Column" gap="100" onSubmit={handleSearchSubmit}>
       <span data-spacing-node />
-      <Text size="L400">Search</Text>
+      <Text size="L400">{tr('explore.search', 'Search')}</Text>
       <Input
         ref={searchInputRef}
         style={{ paddingRight: config.space.S300 }}
         name="searchInput"
         size="500"
         variant="Background"
-        placeholder="Search for keyword"
+        placeholder={tr('explore.search_placeholder', 'Search for keyword')}
         before={
           active && loading ? (
             <Spinner variant="Secondary" size="200" />
@@ -132,11 +133,11 @@ function Search({ active, loading, searchInputRef, onSearch, onReset }: SearchPr
               after={<Icon size="50" src={Icons.Cross} />}
               onClick={onReset}
             >
-              <Text size="B300">Clear</Text>
+              <Text size="B300">{tr('explore.clear', 'Clear')}</Text>
             </Chip>
           ) : (
             <Chip type="submit" variant="Primary" size="400" radii="Pill" outlined>
-              <Text size="B300">Enter</Text>
+              <Text size="B300">{tr('explore.search', 'Search')}</Text>
             </Chip>
           )
         }
@@ -196,7 +197,7 @@ function ThirdPartyProtocolsSelector({
               style={{ padding: config.space.S100, minWidth: toRem(100) }}
             >
               <Text style={{ padding: config.space.S100 }} size="L400" truncate>
-                Protocols
+                {tr('explore.protocols', 'Protocols')}
               </Text>
               <Box direction="Column">
                 <MenuItem
@@ -247,96 +248,26 @@ function ThirdPartyProtocolsSelector({
   );
 }
 
-type LimitButtonProps = {
+// Rooms per page, as a dropdown. A limit typed into the address stays one of the choices.
+const LIMITS = [24, 48, 96];
+function LimitSelect({
+  limit,
+  onLimitChange,
+}: {
   limit: number;
   onLimitChange: (limit: string) => void;
-};
-function LimitButton({ limit, onLimitChange }: LimitButtonProps) {
-  const [menuAnchor, setMenuAnchor] = useState<RectCords>();
-
-  const handleLimitSubmit: FormEventHandler<HTMLFormElement> = (evt) => {
-    evt.preventDefault();
-    const limitInput = evt.currentTarget.limitInput as HTMLInputElement;
-    if (!limitInput) return;
-    const newLimit = limitInput.value.trim();
-    if (!newLimit) return;
-    onLimitChange(newLimit);
-  };
-
-  const setLimit = (l: string) => {
-    setMenuAnchor(undefined);
-    onLimitChange(l);
-  };
-  const handleOpenMenu: MouseEventHandler<HTMLElement> = (evt) => {
-    setMenuAnchor(evt.currentTarget.getBoundingClientRect());
-  };
-
+}) {
+  const limits = LIMITS.includes(limit) ? LIMITS : [...LIMITS, limit].sort((x, y) => x - y);
   return (
-    <PopOut
-      anchor={menuAnchor}
-      align="End"
-      position="Bottom"
-      content={
-        <FocusTrap
-          focusTrapOptions={{
-            initialFocus: false,
-            onDeactivate: () => setMenuAnchor(undefined),
-            clickOutsideDeactivates: true,
-            escapeDeactivates: stopPropagation,
-          }}
-        >
-          <Menu variant="Surface">
-            <Box direction="Column" gap="400" style={{ padding: config.space.S300 }}>
-              <Box direction="Column" gap="100">
-                <Text size="L400">Presets</Text>
-                <Box gap="100" wrap="Wrap">
-                  <Chip variant="SurfaceVariant" onClick={() => setLimit('24')} radii="Pill">
-                    <Text size="T200">24</Text>
-                  </Chip>
-                  <Chip variant="SurfaceVariant" onClick={() => setLimit('48')} radii="Pill">
-                    <Text size="T200">48</Text>
-                  </Chip>
-                  <Chip variant="SurfaceVariant" onClick={() => setLimit('96')} radii="Pill">
-                    <Text size="T200">96</Text>
-                  </Chip>
-                </Box>
-              </Box>
-              <Box as="form" onSubmit={handleLimitSubmit} direction="Column" gap="300">
-                <Box direction="Column" gap="100">
-                  <Text size="L400">Custom Limit</Text>
-                  <Input
-                    name="limitInput"
-                    size="300"
-                    variant="Background"
-                    defaultValue={limit}
-                    min={1}
-                    step={1}
-                    outlined
-                    type="number"
-                    radii="400"
-                    aria-label="Per Page Item Limit"
-                  />
-                </Box>
-                <Button type="submit" size="300" variant="Primary" radii="400">
-                  <Text size="B300">Change Limit</Text>
-                </Button>
-              </Box>
-            </Box>
-          </Menu>
-        </FocusTrap>
-      }
-    >
-      <Chip
-        onClick={handleOpenMenu}
-        aria-pressed={!!menuAnchor}
-        radii="Pill"
-        size="400"
-        variant="SurfaceVariant"
-        after={<Icon size="100" src={Icons.ChevronBottom} />}
-      >
-        <Text size="T200" truncate>{`Page Limit: ${limit}`}</Text>
-      </Chip>
-    </PopOut>
+    <Select
+      label={tr('explore.per_page', 'Rooms per page')}
+      options={limits.map((value) => ({
+        value,
+        name: tr('explore.n_per_page', '{{n}} per page', { n: value }),
+      }))}
+      value={limit}
+      onChange={(value) => onLimitChange(String(value))}
+    />
   );
 }
 
@@ -347,7 +278,6 @@ export function PublicRooms() {
   const userServer = userId && getMxIdServer(userId);
   const allRooms = useAtomValue(allRoomsAtom);
   const { navigateSpace, navigateRoom } = useRoomNavigate();
-  const screenSize = useScreenSizeContext();
 
   const [searchParams] = useSearchParams();
   const serverSearchParams = useServerSearchParams(searchParams);
@@ -452,10 +382,9 @@ export function PublicRooms() {
     });
   };
 
-  const handleRoomFilterClick: MouseEventHandler<HTMLButtonElement> = (evt) => {
-    const filter = evt.currentTarget.getAttribute('data-room-filter');
+  const handleRoomFilterClick = (filter: string | undefined) => {
     explore({
-      type: filter ?? undefined,
+      type: filter,
       since: undefined,
     });
   };
@@ -470,57 +399,43 @@ export function PublicRooms() {
 
   return (
     <Page>
-      <PageHeader balance>
-        {isSearch ? (
-          <>
-            <Box grow="Yes" basis="No">
-              <Chip
-                size="500"
-                variant="Surface"
-                radii="Pill"
-                before={<Icon size="100" src={Icons.ArrowLeft} />}
-                onClick={handleSearchClear}
-              >
-                <Text size="T300">{server}</Text>
-              </Chip>
-            </Box>
-
-            <Box grow="No" justifyContent="Center" alignItems="Center" gap="200">
-              {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Search} />}
-              <Text size="H3" truncate>
-                Search
-              </Text>
-            </Box>
-            <Box grow="Yes" basis="No" />
-          </>
-        ) : (
-          <>
-            <Box grow="Yes" basis="No">
-              {screenSize === ScreenSize.Mobile && (
-                <BackRouteHandler>
-                  {(onBack) => (
-                    <IconButton onClick={onBack}>
-                      <Icon src={Icons.ArrowLeft} />
-                    </IconButton>
-                  )}
-                </BackRouteHandler>
-              )}
-            </Box>
-            <Box grow="Yes" justifyContent="Center" alignItems="Center" gap="200">
-              {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Server} />}
-              <Text size="H3" truncate>
-                {server}
-              </Text>
-            </Box>
-            <Box grow="Yes" basis="No" />
-          </>
-        )}
-      </PageHeader>
       <Box grow="Yes">
         <Scroll ref={scrollRef} hideTrack visibility="Hover">
           <PageContent>
             <PageContentCenter>
               <Box direction="Column" gap="600">
+                <BackRouteHandler>
+                  {(onBack) => (
+                    <PageHeader
+                      title={tr('explore.title', 'Explore')}
+                      onBack={onBack}
+                      tabs={
+                        <PageTabs label={tr('explore.title', 'Explore')}>
+                          {roomTypeFilters.map((filter) => (
+                            <PageTab
+                              key={filter.title}
+                              selected={filter.value === serverSearchParams.type}
+                              onClick={() => handleRoomFilterClick(filter.value)}
+                            >
+                              {filter.title}
+                            </PageTab>
+                          ))}
+                        </PageTabs>
+                      }
+                      action={
+                        <>
+                          {userServer === server && (
+                            <ThirdPartyProtocolsSelector
+                              instanceId={serverSearchParams.instance}
+                              onChange={handleInstanceIdChange}
+                            />
+                          )}
+                          <LimitSelect limit={currentLimit} onLimitChange={handleLimitChange} />
+                        </>
+                      }
+                    />
+                  )}
+                </BackRouteHandler>
                 <Search
                   key={server}
                   active={isSearch}
@@ -530,48 +445,15 @@ export function PublicRooms() {
                   onReset={handleSearchClear}
                 />
                 <Box direction="Column" gap="400">
-                  <Box direction="Column" gap="300">
-                    {isSearch ? (
-                      <Text size="H4">{`Results for "${serverSearchParams.term}"`}</Text>
-                    ) : (
-                      <Text size="H4">Popular Communities</Text>
-                    )}
-                    <Box gap="200">
-                      {roomTypeFilters.map((filter) => (
-                        <Chip
-                          key={filter.title}
-                          onClick={handleRoomFilterClick}
-                          data-room-filter={filter.value}
-                          variant={filter.value === serverSearchParams.type ? 'Success' : 'Surface'}
-                          aria-pressed={filter.value === serverSearchParams.type}
-                          before={
-                            filter.value === serverSearchParams.type && (
-                              <Icon size="100" src={Icons.Check} />
-                            )
-                          }
-                          outlined
-                        >
-                          <Text size="T200">{filter.title}</Text>
-                        </Chip>
-                      ))}
-                      {userServer === server && (
-                        <>
-                          <Line
-                            style={{ margin: `${config.space.S100} 0` }}
-                            direction="Vertical"
-                            variant="Surface"
-                            size="300"
-                          />
-                          <ThirdPartyProtocolsSelector
-                            instanceId={serverSearchParams.instance}
-                            onChange={handleInstanceIdChange}
-                          />
-                        </>
-                      )}
-                      <Box grow="Yes" data-spacing-node />
-                      <LimitButton limit={currentLimit} onLimitChange={handleLimitChange} />
-                    </Box>
-                  </Box>
+                  {isSearch ? (
+                    <Text size="H4">
+                      {tr('explore.results_for', 'Results for “{{term}}”', {
+                        term: serverSearchParams.term ?? '',
+                      })}
+                    </Text>
+                  ) : (
+                    <Text size="H4">{tr('explore.popular', 'Popular communities')}</Text>
+                  )}
                   {isLoading && (
                     <RoomCardGrid>
                       {[...Array(currentLimit).keys()].map((item) => (
@@ -624,7 +506,7 @@ export function PublicRooms() {
                               disabled={!data.prev_batch}
                             >
                               <Text size="B300" truncate>
-                                Previous Page
+                                {tr('explore.previous_page', 'Previous page')}
                               </Text>
                             </Button>
                             <Box data-spacing-node grow="Yes" />
@@ -635,25 +517,21 @@ export function PublicRooms() {
                               disabled={!data.next_batch}
                             >
                               <Text size="B300" truncate>
-                                Next Page
+                                {tr('explore.next_page', 'Next page')}
                               </Text>
                             </Button>
                           </Box>
                         )}
                       </>
                     ) : (
-                      <Box
-                        className={css.RoomsInfoCard}
-                        direction="Column"
-                        justifyContent="Center"
-                        alignItems="Center"
-                        gap="200"
+                      <EmptyState
+                        icon={Icons.Explore}
+                        title={tr('explore.none', 'No communities found')}
                       >
-                        <Icon size="400" src={Icons.Info} />
-                        <Text size="T300" align="Center">
-                          No communities found!
-                        </Text>
-                      </Box>
+                        {isSearch
+                          ? tr('explore.none_search', 'Try another word.')
+                          : tr('explore.none_line', 'Public servers and rooms show up here.')}
+                      </EmptyState>
                     ))}
                 </Box>
               </Box>

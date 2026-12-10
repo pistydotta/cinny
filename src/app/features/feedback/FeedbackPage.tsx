@@ -4,6 +4,7 @@ import { Page, PageContent } from '../../components/page';
 import { MobileBackHeader } from '../home-overview/MobileBackHeader';
 import { tr } from '../translation/tr';
 import { FeedbackForm } from './FeedbackForm';
+import { SectionTitle } from '../settings/SettingsPage';
 
 const intro = () =>
   tr('feedback.intro', 'Report a bug, suggest an improvement or tell us anything else.');
@@ -42,12 +43,7 @@ export function FeedbackPage() {
 export function FeedbackSection() {
   return (
     <Box direction="Column" gap="100">
-      <Box direction="Column" gap="100">
-        <Text size="L400">{tr('feedback.send_title', 'Send feedback')}</Text>
-        <Text size="T200" priority="300">
-          {intro()}
-        </Text>
-      </Box>
+      <SectionTitle title={tr('feedback.send_title', 'Send feedback')} description={intro()} />
       <FeedbackForm />
     </Box>
   );

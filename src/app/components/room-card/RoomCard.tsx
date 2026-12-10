@@ -28,6 +28,7 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { onEnterOrSpace, stopPropagation } from '../../utils/keyboard';
 import { RoomType, StateEvent } from '../../../types/matrix/room';
+import { tr } from '../../features/translation/tr';
 import { useJoinedRoomId } from '../../hooks/useJoinedRoomId';
 import { useElementSizeObserver } from '../../hooks/useElementSizeObserver';
 import { getRoomAvatarUrl, getStateEvent } from '../../utils/room';
@@ -120,7 +121,7 @@ function ErrorDialog({
                   </Text>
                 </Box>
                 <Button size="400" variant="Secondary" fill="Soft" onClick={closeError}>
-                  <Text size="B400">Cancel</Text>
+                  <Text size="B400">{tr('common.cancel', 'Cancel')}</Text>
                 </Button>
               </Box>
             </Dialog>
@@ -224,7 +225,7 @@ export const RoomCard = as<'div', RoomCardProps>(
           </Avatar>
           {(roomType === RoomType.Space || joinedRoom?.isSpaceRoom()) && (
             <Badge variant="Secondary" fill="Soft" outlined>
-              <Text size="L400">Space</Text>
+              <Text size="L400">{tr('explore.space', 'Space')}</Text>
             </Badge>
           )}
         </Box>
@@ -252,7 +253,9 @@ export const RoomCard = as<'div', RoomCardProps>(
         {typeof joinedMemberCount === 'number' && (
           <Box gap="100">
             <Icon size="50" src={Icons.User} />
-            <Text size="T200">{`${millify(joinedMemberCount)} Members`}</Text>
+            <Text size="T200">
+              {tr('explore.n_members', '{{n}} Members', { n: millify(joinedMemberCount) })}
+            </Text>
           </Box>
         )}
         {typeof joinedRoomId === 'string' && (
@@ -263,7 +266,7 @@ export const RoomCard = as<'div', RoomCardProps>(
             size="300"
           >
             <Text size="B300" truncate>
-              View
+              {tr('explore.view', 'View')}
             </Text>
           </Button>
         )}
@@ -276,7 +279,7 @@ export const RoomCard = as<'div', RoomCardProps>(
             before={joining && <Spinner size="50" variant="Secondary" fill="Soft" />}
           >
             <Text size="B300" truncate>
-              {joining ? 'Joining' : 'Join'}
+              {joining ? tr('explore.joining', 'Joining') : tr('explore.join', 'Join')}
             </Text>
           </Button>
         )}
@@ -290,12 +293,15 @@ export const RoomCard = as<'div', RoomCardProps>(
               size="300"
             >
               <Text size="B300" truncate>
-                Retry
+                {tr('common.try_again', 'Retry')}
               </Text>
             </Button>
             <ErrorDialog
-              title="Join Error"
-              message={joinState.error.message || 'Failed to join. Unknown Error.'}
+              title={tr('explore.join_error', 'Join Error')}
+              message={
+                joinState.error.message ||
+                tr('explore.join_failed', 'Failed to join. Unknown Error.')
+              }
             >
               {(openError) => (
                 <Button

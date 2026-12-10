@@ -45,7 +45,7 @@ type DeviceListProps = {
 };
 
 // Every device in view, one click to choose: no list to open first.
-function DeviceList({
+export function DeviceList({
   label,
   icon,
   devices,

@@ -1,18 +1,6 @@
 /* eslint-disable react/destructuring-assignment */
 import React, { MouseEventHandler, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Avatar,
-  Box,
-  Chip,
-  Header,
-  Icon,
-  IconButton,
-  Icons,
-  Scroll,
-  Text,
-  config,
-  toRem,
-} from 'folds';
+import { Avatar, Box, Button, Chip, Header, Icon, Icons, Scroll, Text, config, toRem } from 'folds';
 import { useSearchParams } from 'react-router-dom';
 import {
   INotification,
@@ -27,7 +15,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { HTMLReactParserOptions } from 'html-react-parser';
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { useAtomValue } from 'jotai';
-import { Page, PageContent, PageContentCenter, PageHeader } from '../../../components/page';
+import { Page, PageContent, PageContentCenter } from '../../../components/page';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
 import { InboxNotificationsPathSearchParams } from '../../paths';
@@ -80,7 +68,6 @@ import { UserAvatar } from '../../../components/user-avatar';
 import { EncryptedContent } from '../../../features/room/message';
 import { useMentionClickHandler } from '../../../hooks/useMentionClickHandler';
 import { useSpoilerClickHandler } from '../../../hooks/useSpoilerClickHandler';
-import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { BackRouteHandler } from '../../../components/BackRouteHandler';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
@@ -99,6 +86,10 @@ import { useRoomCreatorsTag } from '../../../hooks/useRoomCreatorsTag';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { TipIconButton } from '../../../features/tooltips/TipIconButton';
 import { tr } from '../../../features/translation/tr';
+import { PageHeader, PageTab, PageTabs } from '../../../features/forge-theme/PageHeader';
+import { EmptyState } from '../../../features/forge-theme/EmptyState';
+import { Modal500 } from '../../../components/Modal500';
+import { Settings, SettingsPages } from '../../../features/settings/Settings';
 
 type RoomNotificationsGroup = {
   roomId: string;
@@ -440,7 +431,7 @@ function RoomNotificationsGroupComp({
               onClick={handleMarkAsRead}
               before={<Icon size="100" src={Icons.CheckTwice} />}
             >
-              <Text size="T200">Mark as Read</Text>
+              <Text size="T200">{tr('menu.mark_as_read', 'Mark as Read')}</Text>
             </Chip>
           )}
         </Box>
@@ -526,7 +517,7 @@ function RoomNotificationsGroupComp({
                       variant="Secondary"
                       radii="400"
                     >
-                      <Text size="T200">Open</Text>
+                      <Text size="T200">{tr('inbox.open', 'Open')}</Text>
                     </Chip>
                   </Box>
                 </Box>
@@ -571,7 +562,7 @@ export function Notifications() {
   const [legacyUsernameColor] = useSetting(settingsAtom, 'legacyUsernameColor');
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
-  const screenSize = useScreenSizeContext();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const mDirects = useAtomValue(mDirectAtom);
 
   const { navigateRoom } = useRoomNavigate();
@@ -638,58 +629,37 @@ export function Notifications() {
 
   return (
     <Page>
-      <PageHeader balance>
-        <Box grow="Yes" gap="200">
-          <Box grow="Yes" basis="No">
-            {screenSize === ScreenSize.Mobile && (
-              <BackRouteHandler>
-                {(onBack) => (
-                  <IconButton onClick={onBack}>
-                    <Icon src={Icons.ArrowLeft} />
-                  </IconButton>
-                )}
-              </BackRouteHandler>
-            )}
-          </Box>
-          <Box alignItems="Center" gap="200">
-            {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Message} />}
-            <Text size="H3" truncate>
-              Notification Messages
-            </Text>
-          </Box>
-          <Box grow="Yes" basis="No" />
-        </Box>
-      </PageHeader>
-
       <Box style={{ position: 'relative' }} grow="Yes">
         <Scroll ref={scrollRef} hideTrack visibility="Hover">
           <PageContent>
             <PageContentCenter>
               <Box direction="Column" gap="200">
-                <Box ref={scrollTopAnchorRef} direction="Column" gap="100">
-                  <span data-spacing-node />
-                  <Text size="L400">Filter</Text>
-                  <Box gap="200">
-                    <Chip
-                      onClick={() => setOnlyHighlighted(false)}
-                      variant={!onlyHighlight ? 'Success' : 'Surface'}
-                      aria-pressed={!onlyHighlight}
-                      before={!onlyHighlight && <Icon size="100" src={Icons.Check} />}
-                      outlined
-                    >
-                      <Text size="T200">All Notifications</Text>
-                    </Chip>
-                    <Chip
-                      onClick={() => setOnlyHighlighted(true)}
-                      variant={onlyHighlight ? 'Success' : 'Surface'}
-                      aria-pressed={onlyHighlight}
-                      before={onlyHighlight && <Icon size="100" src={Icons.Check} />}
-                      outlined
-                    >
-                      <Text size="T200">Highlighted</Text>
-                    </Chip>
-                  </Box>
-                </Box>
+                <div ref={scrollTopAnchorRef}>
+                  <BackRouteHandler>
+                    {(onBack) => (
+                      <PageHeader
+                        title={tr('inbox.notifications', 'Notifications')}
+                        onBack={onBack}
+                        tabs={
+                          <PageTabs label={tr('inbox.notifications', 'Notifications')}>
+                            <PageTab
+                              selected={!onlyHighlight}
+                              onClick={() => setOnlyHighlighted(false)}
+                            >
+                              {tr('inbox.all', 'All')}
+                            </PageTab>
+                            <PageTab
+                              selected={onlyHighlight}
+                              onClick={() => setOnlyHighlighted(true)}
+                            >
+                              {tr('inbox.mentions', 'Mentions')}
+                            </PageTab>
+                          </PageTabs>
+                        }
+                      />
+                    )}
+                  </BackRouteHandler>
+                </div>
                 <ScrollTopContainer
                   scrollRef={scrollRef}
                   anchorRef={scrollTopAnchorRef}
@@ -746,20 +716,31 @@ export function Notifications() {
 
                 {timelineState.status === AsyncStatus.Success &&
                   notificationTimeline.groups.length === 0 && (
-                    <Box
-                      className={ContainerColor({ variant: 'SurfaceVariant' })}
-                      style={{
-                        padding: config.space.S300,
-                        borderRadius: config.radii.R400,
-                      }}
-                      direction="Column"
-                      gap="200"
+                    <EmptyState
+                      icon={Icons.Bell}
+                      title={tr('inbox.no_notifications', 'No notifications')}
+                      action={
+                        <Button
+                          size="300"
+                          variant="Secondary"
+                          fill="Soft"
+                          outlined
+                          radii="300"
+                          onClick={() => setSettingsOpen(true)}
+                        >
+                          <Text size="B300">
+                            {tr('inbox.notification_settings', 'Notification settings')}
+                          </Text>
+                        </Button>
+                      }
                     >
-                      <Text>No Notifications</Text>
-                      <Text size="T200">
-                        You don&apos;t have any new notifications to display yet.
-                      </Text>
-                    </Box>
+                      {onlyHighlight
+                        ? tr('inbox.no_mentions_line', 'Mentions of you and replies show up here.')
+                        : tr(
+                            'inbox.no_notifications_line',
+                            'Messages that notify you show up here, with mentions and replies.'
+                          )}
+                    </EmptyState>
                   )}
 
                 {timelineState.status === AsyncStatus.Loading && (
@@ -792,6 +773,14 @@ export function Notifications() {
           </PageContent>
         </Scroll>
       </Box>
+      {settingsOpen && (
+        <Modal500 requestClose={() => setSettingsOpen(false)}>
+          <Settings
+            initialPage={SettingsPages.NotificationPage}
+            requestClose={() => setSettingsOpen(false)}
+          />
+        </Modal500>
+      )}
     </Page>
   );
 }

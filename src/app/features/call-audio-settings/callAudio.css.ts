@@ -31,16 +31,6 @@ export const Menu = style({
   },
 });
 
-export const Panel = style({
-  display: 'grid',
-  gap: config.space.S400,
-});
-
-export const Group = style({
-  display: 'grid',
-  gap: config.space.S200,
-});
-
 // The device list, then the box of controls.
 export const Stack = style({
   display: 'grid',
@@ -314,12 +304,6 @@ export const TestButton = style({
 
 export const Hint = style({
   padding: `0 ${config.space.S300}`,
-});
-
-export const Divider = style({
-  height: 1,
-  margin: `0 ${config.space.S100}`,
-  background: line(8),
 });
 
 // The way out to the full settings: quieter than the choices above it.

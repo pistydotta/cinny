@@ -1,4 +1,5 @@
 import { ApiError, createApiRequest } from '../../utils/blazeroomApi';
+import { tr } from '../translation/tr';
 
 // Matches api/src/adminRoutes.js.
 export const MIN_PASSWORD_LENGTH = 8;
@@ -14,10 +15,13 @@ export type Role = 'user' | 'admin' | 'superadmin' | 'bot';
 export type ManagedUser = {
   userId: string;
   displayName: string | null;
+  avatarUrl?: string | null;
   role: Role;
   locked: boolean;
   deactivated: boolean;
   createdAt: string | null;
+  // Synapse fills it only once the account has been seen since it began recording.
+  lastSeenAt?: string | null;
   canEdit: boolean;
   canChangeRole: boolean;
   canDeactivate: boolean;
@@ -63,24 +67,26 @@ export const createAdminApi = (
 };
 
 export const adminErrorMessage = (error: unknown): string => {
-  if (!(error instanceof ApiError)) return 'Something went wrong.';
+  if (!(error instanceof ApiError)) return tr('admin.error.generic', 'Something went wrong.');
   switch (error.code) {
     case 'user_exists':
-      return 'That username is already taken.';
+      return tr('admin.error.user_exists', 'That username is already taken.');
     case 'invalid_username':
-      return 'Usernames can only use a–z, 0–9 and . _ = - / +';
+      return tr('admin.error.invalid_username', 'Usernames can only use a–z, 0–9 and . _ = - / +');
     case 'weak_password':
-      return `Password must have at least ${MIN_PASSWORD_LENGTH} characters.`;
+      return tr('admin.error.weak_password', 'Password must have at least {{count}} characters.', {
+        count: MIN_PASSWORD_LENGTH,
+      });
     case 'rejected':
       return error.message;
     case 'forbidden':
-      return "You don't have permission to do that.";
+      return tr('admin.error.forbidden', "You don't have permission to do that.");
     case 'no_such_user':
-      return "That account doesn't exist.";
+      return tr('admin.error.no_such_user', "That account doesn't exist.");
     case 'network':
-      return "Couldn't reach the server.";
+      return tr('admin.error.network', "Couldn't reach the server.");
     default:
-      return `Something went wrong (${error.code}).`;
+      return tr('admin.error.code', 'Something went wrong ({{code}}).', { code: error.code });
   }
 };
 
@@ -97,20 +103,26 @@ export const generatePassword = (
   ).join('');
 
 export const loginDetails = (homeserver: string, userId: string, password: string): string =>
-  [`Site: https://${homeserver}`, `Username: ${userId}`, `Password: ${password}`].join('\n');
+  [
+    `${tr('admin.login.site', 'Site')}: https://${homeserver}`,
+    `${tr('admin.login.username', 'Username')}: ${userId}`,
+    `${tr('admin.login.password', 'Password')}: ${password}`,
+  ].join('\n');
 
-export const ROLE_LABELS: Record<Role, string> = {
-  user: 'User',
-  admin: 'Admin',
-  superadmin: 'Superadmin',
-  bot: 'Bot',
-};
+// A function, not a table: the language is only known once i18n has started.
+export const roleLabel = (role: Role): string =>
+  ({
+    user: tr('admin.role.user', 'User'),
+    admin: tr('admin.role.admin', 'Admin'),
+    superadmin: tr('admin.role.superadmin', 'Superadmin'),
+    bot: tr('admin.role.bot', 'Bot'),
+  }[role]);
 
 // Matches the user ID, display name or role label, ignoring case.
 export const matchesUserFilter = (user: ManagedUser, filter: string): boolean => {
   const term = filter.trim().toLowerCase();
   if (!term) return true;
-  return [user.userId, user.displayName ?? '', ROLE_LABELS[user.role]].some((text) =>
+  return [user.userId, user.displayName ?? '', roleLabel(user.role)].some((text) =>
     text.toLowerCase().includes(term)
   );
 };

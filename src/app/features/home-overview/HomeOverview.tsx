@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Box, Scroll, Text, config, toRem } from 'folds';
 import { Page, PageContent } from '../../components/page';
 import { WhatsNewCard } from '../whats-new/WhatsNewCard';
@@ -8,16 +8,17 @@ import { WelcomeCard } from './WelcomeCard';
 import { sourceUrl } from '../source/sourceUrl';
 import { AppsCard } from './AppsCard';
 import { JokeLine } from './JokeLine';
-import { MobileBackHeader } from './MobileBackHeader';
+import { PageHeader } from '../forge-theme/PageHeader';
 import { HappeningNow } from './HappeningNow';
-import { getHomeCoffeePath } from '../../pages/pathUtils';
+import { getHomeCoffeePath, getHomePath } from '../../pages/pathUtils';
 
 // Visão geral: the greeting with what's left to set up, who's in a call now, then the latest
 // news. Nothing here opens by itself.
 export function HomeOverview() {
+  const navigate = useNavigate();
+
   return (
     <Page>
-      <MobileBackHeader title={tr('home.overview', 'Overview')} />
       <Scroll hideTrack visibility="Hover">
         <PageContent>
           <Box
@@ -26,10 +27,13 @@ export function HomeOverview() {
             style={{
               maxWidth: toRem(640),
               margin: '0 auto',
-              paddingTop: config.space.S700,
               paddingBottom: config.space.S700,
             }}
           >
+            <PageHeader
+              title={tr('home.overview', 'Overview')}
+              onBack={() => navigate(getHomePath())}
+            />
             <WelcomeCard />
             <HappeningNow />
             <AppsCard />

@@ -85,12 +85,15 @@ const speakers =
   'speaking$:e.behavior(o.pipe(ZJ(e=>e?m1(e,Y.IsSpeakingChanged).pipe(W(e=>e.isSpeaking)):PJ(!1))))';
 const six = `${original}${voice}${expand}${devices}${flat}${narrow}`;
 const nine = `${six}${grid}${tile}${oneOnOne}`;
-const all = `${nine}${speakers}`;
+const joinSound = 're=ne.pipe(qJ(),UJ(([e,t])=>t.length<=8&&t.length>e.length)';
+const leaveSound = 'W(([,e])=>e),qJ(),UJ(([e,t])=>t.length<=8&&t.length<e.length)';
+const sounds = `${joinSound}${leaveSound}`;
+const all = `${nine}${speakers}${sounds}`;
 
 describe('patchElementCall', () => {
   it("patches the layout's share list and each person's volume", () => {
     const patched = patchElementCall(
-      `before;${original}mid;${voice}mid;${expand}mid;${devices}mid;${flat}mid;${narrow}mid;${grid}mid;${tile}mid;${oneOnOne}mid;${speakers}after`
+      `before;${original}mid;${voice}mid;${expand}mid;${devices}mid;${flat}mid;${narrow}mid;${grid}mid;${tile}mid;${oneOnOne}mid;${speakers}mid;${sounds}after`
     );
     expect(patched).toContain('blazeroomShares');
     expect(patched).toContain('blazeroomShares?.pipHidden?.()?void 0:t');
@@ -128,6 +131,8 @@ describe('patchElementCall', () => {
     expect(() => patchElementCall(`${six}${grid}`)).toThrow(/share tile/);
     expect(() => patchElementCall(`${six}${grid}${tile}`)).toThrow(/one-on-one/);
     expect(() => patchElementCall(nine)).toThrow(/speakers/);
+    expect(() => patchElementCall(`${nine}${speakers}`)).toThrow(/join sound/);
+    expect(() => patchElementCall(`${nine}${speakers}${joinSound}`)).toThrow(/leave sound/);
   });
 
   it('throws when the text appears twice', () => {
@@ -141,6 +146,8 @@ describe('patchElementCall', () => {
     expect(() => patchElementCall(`${all}${tile}`)).toThrow(/share tile/);
     expect(() => patchElementCall(`${all}${oneOnOne}`)).toThrow(/one-on-one/);
     expect(() => patchElementCall(`${all}${speakers}`)).toThrow(/speakers/);
+    expect(() => patchElementCall(`${all}${joinSound}`)).toThrow(/join sound/);
+    expect(() => patchElementCall(`${all}${leaveSound}`)).toThrow(/leave sound/);
   });
 
   it('applies to the pinned Element Call bundle', () => {
@@ -155,7 +162,7 @@ describe('patchElementCall', () => {
 
   // Runs the patched tile code with RxJS for the bundle's minified operators.
   it("hands each tile's participant to observeSpeaker, and null when it goes", () => {
-    const patched = patchElementCall(`${nine}{${speakers}}`);
+    const patched = patchElementCall(`${sounds}${nine}{${speakers}}`);
     const code = patched.slice(patched.lastIndexOf('{speaking$'));
     const observeSpeaker = vi.fn();
     const ends: (() => void)[] = [];
@@ -205,5 +212,45 @@ describe('patchElementCall', () => {
     participant$.next(p);
     ends.forEach((run) => run());
     expect(observeSpeaker).toHaveBeenLastCalledWith('@a:x', options, null);
+  });
+
+  // Runs the patched filters on the tile lists before and after a change (pairwise gives both).
+  it('plays the join and leave sounds for people, not for their sessions', () => {
+    const patched = patchElementCall(
+      `${nine}${speakers}sounds:[${joinSound}),ne.pipe(${leaveSound})]`
+    );
+    const code = patched.slice(patched.indexOf('sounds:') + 'sounds:'.length);
+    // eslint-disable-next-line no-new-func
+    const [join, leave] = new Function(
+      'ne',
+      'W',
+      'qJ',
+      'UJ',
+      `let re;return ${code}.map((ops) => ops[ops.length - 1])`
+    )(
+      { pipe: (...ops: unknown[]) => ops },
+      (f: unknown) => f,
+      () => undefined,
+      (f: unknown) => f
+    ) as ((lists: [{ userId: string }[], { userId: string }[]]) => boolean)[];
+    const a = { userId: '@a:x' };
+    const b = { userId: '@b:x' };
+    const bAgain = { userId: '@b:x' };
+
+    expect(join([[a], [a, b]])).toBe(true);
+    // b reloads: the new session joins while the old one is still there, then the old one goes.
+    expect(
+      join([
+        [a, b],
+        [a, b, bAgain],
+      ])
+    ).toBe(false);
+    expect(
+      leave([
+        [a, b, bAgain],
+        [a, bAgain],
+      ])
+    ).toBe(false);
+    expect(leave([[a, b], [a]])).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import React, { ReactNode, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import FocusTrap from 'focus-trap-react';
 import { Icon, Icons } from 'folds';
 import { tr } from '../translation/tr';
 import * as css from './forgeDialog.css';
@@ -11,7 +12,8 @@ export type ForgeDialogClassNames = { overlay?: string; panel?: string; close?: 
 
 // The app's dialog, over the whole window (a bottom sheet on phones). Escape or a click outside
 // closes it, Tab stays inside, and focus goes back where it was. Games pass their own classes
-// (games/ui/GameDialog.tsx).
+// (games/ui/GameDialog.tsx). Its FocusTrap pauses the trap of a folds modal it opens from
+// (Settings), which would otherwise close that modal on a click inside the dialog.
 export function ForgeDialog({
   title,
   onClose,
@@ -44,48 +46,58 @@ export function ForgeDialog({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div
-        ref={panel}
-        className={classNames?.panel ?? css.panel({ size })}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onKeyDownCapture={(event) => {
-          if (event.key === 'Escape') {
-            event.stopPropagation();
-            onClose();
-          }
-          if (event.key !== 'Tab') return;
-          const focusable = panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
-          if (!focusable?.length) return;
-          const first = focusable[0];
-          const last = focusable[focusable.length - 1];
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-          }
-          if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-          }
+      <FocusTrap
+        focusTrapOptions={{
+          initialFocus: false,
+          fallbackFocus: () => panel.current ?? document.body,
+          escapeDeactivates: false,
+          allowOutsideClick: true,
+          returnFocusOnDeactivate: false,
         }}
       >
-        <div className={css.Header}>
-          <h2 id={titleId} className={css.Title}>
-            {title}
-          </h2>
-          <button
-            ref={close}
-            type="button"
-            className={classNames?.close ?? css.Close}
-            onClick={onClose}
-            aria-label={tr('common.close', 'Close')}
-          >
-            <Icon size="100" src={Icons.Cross} />
-          </button>
+        <div
+          ref={panel}
+          className={classNames?.panel ?? css.panel({ size })}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          onKeyDownCapture={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              onClose();
+            }
+            if (event.key !== 'Tab') return;
+            const focusable = panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
+            if (!focusable?.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+              event.preventDefault();
+              last.focus();
+            }
+            if (!event.shiftKey && document.activeElement === last) {
+              event.preventDefault();
+              first.focus();
+            }
+          }}
+        >
+          <div className={css.Header}>
+            <h2 id={titleId} className={css.Title}>
+              {title}
+            </h2>
+            <button
+              ref={close}
+              type="button"
+              className={classNames?.close ?? css.Close}
+              onClick={onClose}
+              aria-label={tr('common.close', 'Close')}
+            >
+              <Icon size="100" src={Icons.Cross} />
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
+      </FocusTrap>
     </div>,
     document.body
   );

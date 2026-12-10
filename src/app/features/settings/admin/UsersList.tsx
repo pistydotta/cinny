@@ -1,257 +1,64 @@
-import React, { FormEventHandler, useCallback, useEffect, useState } from 'react';
-import { Badge, Box, Button, Chip, Input, Spinner, Text, color, config } from 'folds';
-import { SettingTile } from '../../../components/setting-tile';
-import { PasswordInput } from '../../../components/password-input';
-import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { copyToClipboard } from '../../../utils/dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Box, Button, Icon, Icons, Input, Spinner, Text, color, config } from 'folds';
 import { useToast } from '../../../components/toast';
 import { useAdminApi } from '../../admin/useAdminApi';
 import {
-  MIN_PASSWORD_LENGTH,
+  AdminRole,
   ManagedUser,
-  ROLE_LABELS,
-  Role,
   adminErrorMessage,
-  generatePassword,
-  loginDetails,
   matchesUserFilter,
+  roleLabel,
 } from '../../admin/adminApi';
 import { tr } from '../../translation/tr';
-import { DeactivateDialog } from './DeactivateDialog';
+import { SectionTitle } from '../SettingsPage';
+import { AccountAvatar, AccountDetails, Action } from './AccountDetails';
+import { sortAccounts } from './accountRules';
+import { CreateAccountDialog } from './CreateAccountDialog';
+import * as css from './accounts.css';
 
-const ROLE_BADGE: Record<Role, 'Secondary' | 'Primary' | 'Critical' | 'Warning'> = {
-  user: 'Secondary',
-  admin: 'Primary',
-  superadmin: 'Critical',
-  bot: 'Warning',
-};
-
-type Action = (label: string, run: () => Promise<void>) => Promise<boolean>;
-
-function ResetPassword({ user, act }: { user: ManagedUser; act: Action }) {
-  const mx = useMatrixClient();
-  const toast = useToast();
-  const [password, setPassword] = useState('');
-  const [done, setDone] = useState<string>();
-  const api = useAdminApi();
-
-  const handleSubmit: FormEventHandler<HTMLFormElement> = async (evt) => {
-    evt.preventDefault();
-    if (password.length < MIN_PASSWORD_LENGTH) return;
-    const ok = await act(`Password reset for ${user.userId}`, () =>
-      api.resetPassword(user.userId, password)
-    );
-    if (ok) {
-      setDone(password);
-      setPassword('');
-    }
-  };
-
-  if (done) {
-    const details = loginDetails(mx.getDomain() ?? '', user.userId, done);
-    return (
-      <Box direction="Column" gap="200">
-        <Text size="T200" priority="300">
-          New password set; they were signed out everywhere. Send them:
-        </Text>
-        <Text
-          as="pre"
-          size="T300"
-          style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
-        >
-          {details}
-        </Text>
-        <Box>
-          <Chip
-            variant="Secondary"
-            radii="Pill"
-            onClick={() => {
-              copyToClipboard(details);
-              toast('Login details copied');
-            }}
-          >
-            <Text size="T200">Copy login details</Text>
-          </Chip>
-        </Box>
-      </Box>
-    );
-  }
+function AccountRow({
+  user,
+  selected,
+  onSelect,
+}: {
+  user: ManagedUser;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const state = [
+    roleLabel(user.role),
+    user.locked && tr('admin.state.locked', 'Locked'),
+    user.deactivated && tr('admin.state.deactivated', 'Deactivated'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <Box as="form" onSubmit={handleSubmit} gap="200" alignItems="Center" wrap="Wrap">
-      <Box grow="Yes" direction="Column" style={{ minWidth: 180 }}>
-        <PasswordInput
-          name="newPasswordInput"
-          aria-label="New password"
-          placeholder="New password"
-          autoComplete="new-password"
-          size="400"
-          variant="Background"
-          radii="300"
-          required
-          minLength={MIN_PASSWORD_LENGTH}
-          value={password}
-          onChange={(evt) => setPassword(evt.currentTarget.value)}
-        />
-      </Box>
-      <Button
-        type="button"
-        size="300"
-        variant="Secondary"
-        fill="Soft"
-        radii="300"
-        onClick={() => setPassword(generatePassword())}
-      >
-        <Text size="B300">Generate</Text>
-      </Button>
-      <Button type="submit" size="300" variant="Primary" fill="Solid" radii="300">
-        <Text size="B300">Set password</Text>
-      </Button>
-    </Box>
-  );
-}
-
-function UserActions({ user, act }: { user: ManagedUser; act: Action }) {
-  const api = useAdminApi();
-  const [resetting, setResetting] = useState(false);
-  const [deactivating, setDeactivating] = useState(false);
-
-  return (
-    <Box
-      direction="Column"
-      gap="200"
-      style={{
-        paddingTop: config.space.S200,
-        borderTop: `1px solid ${color.SurfaceVariant.ContainerLine}`,
-      }}
+    <button
+      type="button"
+      className={css.Row}
+      aria-current={selected}
+      data-gone={user.deactivated}
+      onClick={onSelect}
     >
-      <Box gap="200" wrap="Wrap">
-        <Chip variant="Secondary" radii="Pill" onClick={() => setResetting((r) => !r)}>
-          <Text size="T200">Reset password</Text>
-        </Chip>
-        <Chip
-          variant={user.locked ? 'Success' : 'Critical'}
-          radii="Pill"
-          onClick={() =>
-            act(`${user.locked ? 'Unlocked' : 'Locked'} ${user.userId}`, () =>
-              api.setLocked(user.userId, !user.locked)
-            )
-          }
-        >
-          <Text size="T200">{user.locked ? 'Unlock' : 'Lock'}</Text>
-        </Chip>
-        {user.canChangeRole && (
-          <Chip
-            variant="Warning"
-            radii="Pill"
-            onClick={() =>
-              act(
-                user.role === 'admin'
-                  ? `${user.userId} is now a regular user`
-                  : `${user.userId} is now an admin`,
-                () => api.setAdmin(user.userId, user.role !== 'admin')
-              )
-            }
-          >
-            <Text size="T200">{user.role === 'admin' ? 'Remove admin' : 'Make admin'}</Text>
-          </Chip>
-        )}
-        {user.canDeactivate && (
-          <Chip variant="Critical" radii="Pill" onClick={() => setDeactivating(true)}>
-            <Text size="T200">{tr('admin.deactivate.action', 'Deactivate account')}</Text>
-          </Chip>
-        )}
-      </Box>
-      {resetting && <ResetPassword user={user} act={act} />}
-      {deactivating && (
-        <DeactivateDialog
-          user={user}
-          onConfirm={() =>
-            act(
-              tr('admin.deactivate.done', 'Deactivated {{userId}}', { userId: user.userId }),
-              () => api.deactivate(user.userId)
-            )
-          }
-          onClose={() => setDeactivating(false)}
-        />
-      )}
-    </Box>
+      <AccountAvatar user={user} size="300" />
+      <span className={css.Who}>
+        <span className={css.Name}>{user.displayName || user.userId}</span>
+        <span className={css.Meta}>{state}</span>
+      </span>
+    </button>
   );
 }
 
-function UserRow({ user, act }: { user: ManagedUser; act: Action }) {
-  const [open, setOpen] = useState(false);
-  const name = user.displayName || user.userId;
-
-  return (
-    <Box
-      direction="Column"
-      gap="200"
-      style={{
-        padding: config.space.S300,
-        borderRadius: config.radii.R400,
-        // The list sits in a SurfaceVariant card; a different shade keeps each user separate.
-        background: color.Background.Container,
-        opacity: user.deactivated ? 0.6 : undefined,
-      }}
-    >
-      <Box alignItems="Center" gap="200">
-        <Box grow="Yes" direction="Column" style={{ minWidth: 0 }}>
-          <Text size="T300" truncate>
-            <b>{name}</b>
-          </Text>
-          <Text size="T200" priority="300" truncate>
-            {user.userId}
-          </Text>
-        </Box>
-        <Box shrink="No" gap="100" alignItems="Center" wrap="Wrap" justifyContent="End">
-          {user.deactivated && (
-            <Badge variant="Secondary" fill="Soft" radii="Pill">
-              <Text size="L400">Deactivated</Text>
-            </Badge>
-          )}
-          {user.locked && (
-            <Badge variant="Critical" fill="Soft" radii="Pill">
-              <Text size="L400">Locked</Text>
-            </Badge>
-          )}
-          <Badge variant={ROLE_BADGE[user.role]} fill="Soft" radii="Pill">
-            <Text size="L400">{ROLE_LABELS[user.role]}</Text>
-          </Badge>
-          {user.canEdit ? (
-            <Button
-              type="button"
-              size="300"
-              variant="Secondary"
-              fill="Soft"
-              radii="300"
-              onClick={() => setOpen((o) => !o)}
-              aria-expanded={open}
-            >
-              <Text size="B300">{open ? 'Close' : 'Edit'}</Text>
-            </Button>
-          ) : (
-            <Text size="T200" priority="300" style={{ minWidth: 62, textAlign: 'center' }}>
-              View only
-            </Text>
-          )}
-        </Box>
-      </Box>
-      {open && user.canEdit && <UserActions user={user} act={act} />}
-    </Box>
-  );
-}
-
-type UsersListProps = {
-  // Bumped after an account is created, so the list reloads.
-  reloadKey: number;
-};
-export function UsersList({ reloadKey }: UsersListProps) {
+// Admin > Contas: the accounts on the left, the chosen one's details and actions on the right.
+export function UsersList({ role }: { role: AdminRole }) {
   const api = useAdminApi();
   const toast = useToast();
   const [users, setUsers] = useState<ManagedUser[]>();
   const [loadError, setLoadError] = useState<string>();
   const [filter, setFilter] = useState('');
+  const [selectedId, setSelectedId] = useState<string>();
+  const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -264,7 +71,7 @@ export function UsersList({ reloadKey }: UsersListProps) {
 
   useEffect(() => {
     load();
-  }, [load, reloadKey]);
+  }, [load]);
 
   // Runs one change, reports it in a toast and reloads the list so roles and flags are current.
   const act: Action = useCallback(
@@ -283,46 +90,109 @@ export function UsersList({ reloadKey }: UsersListProps) {
     [toast, load]
   );
 
-  const shown = users?.filter((user) => matchesUserFilter(user, filter)) ?? [];
+  const shown = sortAccounts(users?.filter((user) => matchesUserFilter(user, filter)) ?? []);
+  const selected = users?.find((user) => user.userId === selectedId);
 
   return (
-    <SettingTile
-      title={
-        <Text as="span" size="L400">
-          Users{users ? ` (${users.length})` : ''}
-        </Text>
-      }
-      description="Admins can edit regular users. Only superadmins can edit admins; superadmins are managed on the server (superadmin.sh)."
-    >
-      <Box direction="Column" gap="200">
-        <Input
-          size="400"
-          variant="Background"
-          radii="300"
-          placeholder="Search by name, ID or role"
-          aria-label="Search users"
-          value={filter}
-          onChange={(evt) => setFilter(evt.currentTarget.value)}
+    <Box direction="Column" gap="300">
+      <div className={css.SectionHead}>
+        <SectionTitle
+          title={
+            users
+              ? tr('admin.accounts.title_count', 'Accounts ({{count}})', { count: users.length })
+              : tr('settings.section.accounts', 'Accounts')
+          }
+          description={tr(
+            'admin.accounts.description',
+            'Admins edit regular users; only superadmins edit admins.'
+          )}
         />
-        {loadError && (
-          <Text size="T200" style={{ color: color.Critical.Main }}>
-            {loadError}
-          </Text>
-        )}
-        {!users && !loadError && (
-          <Box justifyContent="Center" style={{ padding: config.space.S400 }}>
-            <Spinner variant="Secondary" />
-          </Box>
-        )}
-        {users && shown.length === 0 && (
-          <Text size="T300" priority="300">
-            No users match.
-          </Text>
-        )}
-        {shown.map((user) => (
-          <UserRow key={user.userId} user={user} act={act} />
-        ))}
-      </Box>
-    </SettingTile>
+        <Button
+          size="300"
+          variant="Primary"
+          fill="Solid"
+          radii="300"
+          before={<Icon size="100" src={Icons.Plus} />}
+          onClick={() => setCreating(true)}
+        >
+          <Text size="B300">{tr('admin.create.title', 'Create account')}</Text>
+        </Button>
+      </div>
+
+      <div className={css.Frame}>
+        <div className={css.Panel} data-open={!!selected}>
+          <div className={css.ListColumn}>
+            <div className={css.Search}>
+              <Input
+                size="300"
+                variant="Background"
+                radii="300"
+                before={<Icon size="50" src={Icons.Search} />}
+                placeholder={tr('admin.accounts.search', 'Search by name, ID or role')}
+                aria-label={tr('admin.accounts.search_label', 'Search accounts')}
+                value={filter}
+                onChange={(evt) => setFilter(evt.currentTarget.value)}
+              />
+            </div>
+            {loadError && (
+              <Text size="T200" style={{ color: color.Critical.Main, padding: config.space.S300 }}>
+                {loadError}
+              </Text>
+            )}
+            {!users && !loadError && (
+              <Box justifyContent="Center" style={{ padding: config.space.S400 }}>
+                <Spinner variant="Secondary" />
+              </Box>
+            )}
+            {users && shown.length === 0 && (
+              <p className={css.Note}>{tr('admin.accounts.none', 'No accounts match.')}</p>
+            )}
+            <div className={css.Rows}>
+              {shown.map((user) => (
+                <AccountRow
+                  key={user.userId}
+                  user={user}
+                  selected={user.userId === selectedId}
+                  onSelect={() => setSelectedId(user.userId)}
+                />
+              ))}
+            </div>
+          </div>
+
+          {selected ? (
+            <AccountDetails
+              key={selected.userId}
+              user={selected}
+              act={act}
+              onBack={() => setSelectedId(undefined)}
+            />
+          ) : (
+            <div className={`${css.Details} ${css.Empty}`}>
+              <Icon size="600" src={Icons.User} />
+              <span className={css.EmptyTitle}>
+                {tr('admin.accounts.empty_title', 'Pick an account')}
+              </span>
+              <span>
+                {tr(
+                  'admin.accounts.empty_body',
+                  'Its role, password and access show here, ready to change.'
+                )}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {creating && (
+        <CreateAccountDialog
+          role={role}
+          onCreated={(userId) => {
+            setSelectedId(userId);
+            load();
+          }}
+          onClose={() => setCreating(false)}
+        />
+      )}
+    </Box>
   );
 }

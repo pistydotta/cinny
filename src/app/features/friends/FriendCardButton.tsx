@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Icon, Icons, Spinner, Text } from 'folds';
+import { Icon, Icons, MenuItem, Spinner, Text } from 'folds';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { getMxIdServer } from '../../utils/matrix';
 import { useFriends, useFriendsApi } from './useFriends';
@@ -7,7 +7,7 @@ import { getFriendStatus } from './friendStatus';
 import { sendErrorMessage } from './addFriendMessages';
 import { tr } from '../translation/tr';
 
-// The add / accept friend button on a user's profile card. Hidden for friends, yourself and
+// The add / accept friend row on a person's card (features/person-card). Hidden for friends, yourself and
 // users of other servers, who can't be added.
 export function FriendCardButton({ userId }: { userId: string }) {
   const mx = useMatrixClient();
@@ -43,23 +43,23 @@ export function FriendCardButton({ userId }: { userId: string }) {
 
   const requested = status === 'outgoing';
   return (
-    <Button
+    <MenuItem
       size="300"
-      variant="Primary"
-      fill="Solid"
       radii="300"
+      variant="Surface"
+      fill="None"
       disabled={busy || requested}
       title={error}
       before={
         busy ? (
-          <Spinner size="50" variant="Primary" fill="Solid" />
+          <Spinner size="100" />
         ) : (
-          <Icon size="50" src={requested ? Icons.Check : Icons.UserPlus} />
+          <Icon size="100" src={requested ? Icons.Check : Icons.UserPlus} />
         )
       }
       onClick={handleClick}
     >
-      <Text size="B300">
+      <Text size="T300">
         {error
           ? tr('common.try_again', 'Try again')
           : {
@@ -68,6 +68,6 @@ export function FriendCardButton({ userId }: { userId: string }) {
               none: tr('friends.add_friend', 'Add friend'),
             }[status]}
       </Text>
-    </Button>
+    </MenuItem>
   );
 }

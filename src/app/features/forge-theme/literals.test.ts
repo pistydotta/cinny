@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 // own palette (see docs/ui-review-2026-11.md).
 const CEILING = {
   hex: 44,
-  fontSize: 56,
+  fontSize: 49,
   boxShadow: 23,
   zIndex: 3,
   pill: 0,

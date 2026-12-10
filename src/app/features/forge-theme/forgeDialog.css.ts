@@ -13,7 +13,9 @@ const rise = keyframes({
 export const Overlay = style({
   position: 'fixed',
   inset: 0,
-  zIndex: forgeZ.overlay,
+  // folds' Overlay (Settings and the other upstream modals) sits at 9999: a dialog opened from
+  // one has to cover it, and comes later in the page at the same layer.
+  zIndex: forgeZ.effect,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',

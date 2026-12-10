@@ -1,14 +1,14 @@
 import React from 'react';
-import { Menu, PopOut, toRem } from 'folds';
+import { Menu, PopOut } from 'folds';
 import FocusTrap from 'focus-trap-react';
 import { useCloseUserRoomProfile, useUserRoomProfileState } from '../state/hooks/userRoomProfile';
-import { UserRoomProfile } from './user-profile';
 import { UserRoomProfileState } from '../state/userRoomProfile';
 import { useAllJoinedRoomsSet, useGetRoom } from '../hooks/useGetRoom';
 import { stopPropagation } from '../utils/keyboard';
 import { SpaceProvider } from '../hooks/useSpace';
 import { VoiceMemberPopover } from '../features/call/VoiceMemberPopover';
-import { VoiceMemberMenu } from '../features/call/VoiceMemberMenu';
+import { PersonCard } from '../features/person-card/PersonCard';
+import { PERSON_CARD_WIDTH } from '../features/person-card/personCard.css';
 import { RoomProvider } from '../hooks/useRoom';
 
 function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) {
@@ -25,7 +25,7 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
     return (
       <VoiceMemberPopover anchor={cords} position={position ?? 'Right'} onClose={close}>
         <RoomProvider value={room}>
-          <VoiceMemberMenu userId={userId} onClose={close} />
+          <PersonCard userId={userId} mode="call" onClose={close} />
         </RoomProvider>
       </VoiceMemberPopover>
     );
@@ -44,10 +44,10 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Menu style={{ width: toRem(340) }}>
+          <Menu style={{ width: PERSON_CARD_WIDTH, maxWidth: 'calc(100vw - 16px)' }}>
             <SpaceProvider value={space ?? null}>
               <RoomProvider value={room}>
-                <UserRoomProfile userId={userId} />
+                <PersonCard userId={userId} mode="profile" onClose={close} />
               </RoomProvider>
             </SpaceProvider>
           </Menu>

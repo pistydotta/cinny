@@ -4,7 +4,6 @@ import { isKeyHotkey } from 'is-hotkey';
 import { MatrixClient } from 'matrix-js-sdk';
 import {
   Box,
-  Button,
   config,
   Icon,
   Icons,
@@ -137,7 +136,7 @@ const ServerMenu = forwardRef<HTMLDivElement, ServerMenuProps>(
   }
 );
 
-// On a user's profile card: invite them to one of your servers. Hidden when there's no
+// On a person's card (features/person-card): invite them to one of your servers. Hidden when there's no
 // server you may invite them to.
 export function InviteToServerButton({ userId }: { userId: string }) {
   const mx = useMatrixClient();
@@ -207,17 +206,17 @@ export function InviteToServerButton({ userId }: { userId: string }) {
         </FocusTrap>
       }
     >
-      <Button
+      <MenuItem
         size="300"
-        variant="Secondary"
-        fill="Soft"
         radii="300"
-        before={<Icon size="50" src={Icons.Space} />}
+        variant="Surface"
+        fill="None"
+        before={<Icon size="100" src={Icons.Space} />}
         onClick={open}
         aria-pressed={!!cords}
       >
-        <Text size="B300">{tr('invite_server.button', 'Invite to server')}</Text>
-      </Button>
+        <Text size="T300">{tr('invite_server.button', 'Invite to server')}</Text>
+      </MenuItem>
     </PopOut>
   );
 }

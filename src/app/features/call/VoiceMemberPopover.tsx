@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Menu, PopOut, Position, RectCords, toRem } from 'folds';
-import { Card } from './voiceMember.css';
+import { Menu, PopOut, Position, RectCords } from 'folds';
+import { PERSON_CARD_WIDTH } from '../person-card/personCard.css';
 
 export function VoiceMemberPopover({
   anchor,
@@ -43,10 +43,9 @@ export function VoiceMemberPopover({
       style={{ pointerEvents: 'none' }}
       content={
         <Menu
-          className={Card}
           ref={menuRef}
           style={{
-            width: toRem(264),
+            width: PERSON_CARD_WIDTH,
             maxWidth: 'calc(100vw - 16px)',
             maxHeight: '70vh',
             overflowY: 'auto',

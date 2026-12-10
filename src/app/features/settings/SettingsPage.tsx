@@ -44,7 +44,7 @@ type SectionTitleProps = {
   title: string;
   description?: string;
 };
-// The left column of a section; the shell numbers it and marks the one in view.
+// A group's heading, over its panel of rows (see settingsShell.css.ts).
 export function SectionTitle({ title, description }: SectionTitleProps) {
   return (
     <div className={SectionHeading}>
@@ -60,7 +60,7 @@ export function SectionTitle({ title, description }: SectionTitleProps) {
   );
 }
 
-// A section: its title on the left, its rows on the right (see settingsShell.css.ts).
+// A group: its heading, then its rows in one bordered panel (see settingsShell.css.ts).
 export function SettingsSection({
   title,
   description,

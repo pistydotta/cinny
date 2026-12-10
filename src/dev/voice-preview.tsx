@@ -9,6 +9,7 @@ import type { MusicView, NowPlaying } from '../app/features/music-bot/musicApi';
 import { MusicAudience } from '../app/features/music-bot/MusicAudience';
 import { VoiceMemberPopover } from '../app/features/call/VoiceMemberPopover';
 import * as voiceCss from '../app/features/call/voiceMember.css';
+import * as personCss from '../app/features/person-card/personCard.css';
 import './voice-preview.css';
 
 // Standalone local fixtures: no Matrix login, API, providers or real user data.
@@ -304,7 +305,7 @@ function Preview() {
               </div>
             ) : (
               <>
-                <label className={voiceCss.Volume}>
+                <label className={personCss.Volume}>
                   User volume
                   <input
                     className={voiceCss.Slider}
@@ -318,7 +319,6 @@ function Preview() {
                   <span>{Math.round(memberVolume * 100)}%</span>
                 </label>
                 <button
-                  className={voiceCss.Kick}
                   onClick={() => {
                     setMessages((all) => [...all, `${member} kicked (preview only).`]);
                     setMember(undefined);

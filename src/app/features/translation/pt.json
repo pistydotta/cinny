@@ -58,9 +58,6 @@
   "call_status.deafened": "Áudio da chamada desligado",
   "call_status.someone_talking": "Alguém está falando",
   "call_status.call_on": "Chamada em andamento",
-  "voice_member.volume_for_you": "Volume para você",
-  "voice_member.call_controls": "Controles da chamada",
-  "voice_member.message": "Enviar mensagem direta",
   "call_audio.system_default": "Padrão do sistema",
   "call_audio.show_all": "Mostrar todos ({{count}})",
   "call_audio.permission": "Permita o microfone para ver os nomes.",
@@ -81,6 +78,11 @@
   "call_audio.mic_test_failed": "Não foi possível abrir este microfone.",
   "call_audio.sound_test": "Testar som",
   "call_audio.saved_here": "Fica salvo neste dispositivo e vale para todas as chamadas. As mudanças também valem para a chamada em andamento.",
+  "call_audio.input_volume_title": "Volume do microfone",
+  "call_audio.output_volume_title": "Volume do som",
+  "call_audio.sound_test_hint": "Toca um som curto no dispositivo acima.",
+  "call_audio.sound_play": "Tocar",
+  "call_audio.sound_playing": "Tocando…",
   "whats_new.call_deafen_title": "Chamadas: ensurdecer que ensurdece de verdade",
   "whats_new.call_deafen_body": "Com o áudio desligado, dava para ouvir quem entrava ou reconectava depois, ou todo mundo se você já entrava com ele desligado. Agora o áudio desligado corta todo o som da chamada, e ligar de novo também devolve o microfone que ele tinha mutado. O círculo verde de quem está falando acende mais rápido, inclusive com voz baixa, e não pisca entre as palavras nem some com duas pessoas ou com uma tela em destaque.",
   "whats_new.chess_title": "Xadrez novo: relógio, computador e análise",
@@ -407,6 +409,9 @@
     "outgoing_n": "Enviados ({{n}})",
     "none_online": "Nenhum amigo online",
     "none_yet": "Você ainda não tem amigos",
+    "none_online_line": "Os amigos que estiverem online aparecem aqui.",
+    "none_yet_line": "Adicione alguém pelo nome de usuário para ver a pessoa aqui.",
+    "no_pending_line": "Pedidos de amizade que você recebe ou envia aparecem aqui.",
     "title": "Amigos",
     "tab": {
       "online": "Online",
@@ -591,6 +596,71 @@
     "no_rooms": "Nenhuma sala",
     "no_rooms_desc": "Este servidor ainda não tem salas."
   },
+  "explore": {
+    "title": "Explorar",
+    "add_server": "Explorar outro servidor",
+    "add_server_line": "Digite o nome de um servidor Matrix para ver as comunidades públicas dele.",
+    "server_name": "Nome do servidor",
+    "load_failed": "Não foi possível carregar as salas públicas. Tente de novo.",
+    "view": "Ver",
+    "servers": "Servidores",
+    "filter": {
+      "all": "Todas",
+      "spaces": "Servidores",
+      "rooms": "Salas"
+    },
+    "search": "Buscar",
+    "search_placeholder": "Buscar por palavra-chave",
+    "clear": "Limpar",
+    "protocols": "Protocolos",
+    "per_page": "Salas por página",
+    "n_per_page": "{{n}} por página",
+    "results_for": "Resultados para “{{term}}”",
+    "popular": "Comunidades populares",
+    "previous_page": "Página anterior",
+    "next_page": "Próxima página",
+    "none": "Nenhuma comunidade encontrada",
+    "none_search": "Tente outra palavra.",
+    "none_line": "Os servidores e salas públicos aparecem aqui.",
+    "space": "Servidor",
+    "n_members": "{{n}} membros",
+    "join": "Entrar",
+    "joining": "Entrando",
+    "join_error": "Erro ao entrar",
+    "join_failed": "Não foi possível entrar. Erro desconhecido."
+  },
+  "inbox": {
+    "notifications": "Notificações",
+    "invites": "Convites",
+    "all": "Todas",
+    "mentions": "Menções",
+    "open": "Abrir",
+    "no_notifications": "Nenhuma notificação",
+    "no_notifications_line": "Mensagens que te notificam aparecem aqui, com menções e respostas.",
+    "no_mentions_line": "Menções a você e respostas aparecem aqui.",
+    "notification_settings": "Ajustar notificações",
+    "primary": "Principais",
+    "public": "Públicos",
+    "spam": "Spam",
+    "encrypted": "Criptografada",
+    "direct": "Conversa direta",
+    "decline": "Recusar",
+    "accept": "Aceitar",
+    "from": "De:",
+    "reason": "Motivo:",
+    "no_invites": "Nenhum convite",
+    "no_invites_line": "Quando alguém de uma sala sua te convidar, o convite aparece aqui.",
+    "no_public_line": "Convites de pessoas de fora das suas salas aparecem aqui.",
+    "decline_all": "Recusar todos",
+    "report_all": "Denunciar todos",
+    "block_all": "Bloquear todos",
+    "n_spam": "{{n}} convites de spam",
+    "spam_line": "Alguns destes convites podem ter conteúdo nocivo ou ter sido enviados por usuários banidos.",
+    "hide_all": "Esconder todos",
+    "view_all": "Ver todos",
+    "no_spam": "Nenhum convite de spam",
+    "no_spam_line": "Convites marcados como spam aparecem aqui."
+  },
   "members": {
     "n_members": "{{n}} membros",
     "search": "Digite um nome...",
@@ -694,6 +764,28 @@
     "n_mutual_rooms": "{{n}} salas em comum",
     "mutual_rooms": "Salas em comum"
   },
+  "person_card": {
+    "blocked": "Bloqueado",
+    "more": "Mais",
+    "copy_id": "Copiar ID",
+    "copy_link": "Copiar link do perfil",
+    "copied": "Copiado",
+    "explore": "Explorar {{server}}",
+    "open_server": "Abrir {{server}} no navegador",
+    "block": "Bloquear",
+    "unblock": "Desbloquear",
+    "invite_back": "Convidar de volta",
+    "kick": "Expulsar…",
+    "ban": "Banir…",
+    "kick_confirm": "Expulsar {{name}} de {{room}}?",
+    "ban_confirm": "Banir {{name}} de {{room}}? Só volta se alguém desfizer o banimento.",
+    "reason": "Motivo (opcional)",
+    "banned_by": "Banido por {{by}} em {{date}}",
+    "kicked_by": "Expulso por {{by}} em {{date}}",
+    "invited_by": "Convidado por {{by}} em {{date}}",
+    "unban": "Desfazer banimento",
+    "cancel_invite": "Cancelar convite"
+  },
   "sync": {
     "connecting": "Conectando...",
     "reconnecting": "Conexão perdida! Reconectando...",
@@ -765,6 +857,13 @@
     "logout": "Sair",
     "close": "Fechar",
     "no_results": "Nada nesta aba bate com a busca.",
+    "save_bar": {
+      "label": "Alterações não salvas",
+      "changed": "Você tem alterações não salvas",
+      "failed": "Não foi possível salvar. Tente de novo.",
+      "undo": "Desfazer",
+      "save": "Salvar alterações"
+    },
     "tab": {
       "account": "Conta",
       "appearance": "Aparência",
@@ -973,7 +1072,95 @@
       "body": "Isso não pode ser desfeito. A conta sai de todos os dispositivos e não consegue mais entrar, e as amizades e os links de convite dela são apagados.",
       "username_taken": "O nome {{userId}} continua reservado: não dá para usar em outra conta.",
       "confirm": "Desativar",
-      "done": "Conta {{userId}} desativada"
+      "done": "Conta {{userId}} desativada",
+      "hint": "Não pode ser desfeito. O nome de usuário continua reservado."
+    },
+    "accounts": {
+      "title_count": "Contas ({{count}})",
+      "description": "Admins editam usuários comuns; só superadmins editam admins.",
+      "search": "Buscar por nome, ID ou papel",
+      "search_label": "Buscar contas",
+      "none": "Nenhuma conta encontrada.",
+      "empty_title": "Escolha uma conta",
+      "empty_body": "O papel, a senha e o acesso dela aparecem aqui, prontos para mudar.",
+      "back": "Contas"
+    },
+    "role": {
+      "user": "Usuário",
+      "admin": "Admin",
+      "superadmin": "Superadmin",
+      "bot": "Bot",
+      "made_admin": "{{userId}} agora é admin",
+      "made_user": "{{userId}} agora é usuário comum"
+    },
+    "state": {
+      "locked": "Bloqueada",
+      "deactivated": "Desativada"
+    },
+    "details": {
+      "account": "Conta",
+      "access": "Acesso",
+      "role": "Papel",
+      "role_hint": "Admins criam contas e gerenciam usuários comuns.",
+      "created": "Criada em",
+      "last_seen": "Último acesso"
+    },
+    "readonly": {
+      "deactivated": "Esta conta está desativada: nada mais pode mudar.",
+      "self": "Esta é a sua própria conta: mude-a em Configurações → Conta.",
+      "admin": "Só superadmins podem editar admins.",
+      "superadmin": "Superadmins são gerenciados no servidor (superadmin.sh).",
+      "bot": "O bot de convites é gerenciado no servidor (setup.sh).",
+      "other": "Você não pode editar esta conta."
+    },
+    "password": {
+      "label": "Senha",
+      "hint": "Define uma nova e desconecta a pessoa de todos os dispositivos.",
+      "new": "Nova senha",
+      "generate": "Gerar",
+      "set": "Definir senha",
+      "send": "Senha nova definida. Envie para a pessoa:",
+      "done": "Senha nova definida para {{userId}}"
+    },
+    "lock": {
+      "label": "Bloquear conta",
+      "locked_label": "Bloqueada",
+      "hint": "A pessoa não consegue entrar nem usar as sessões abertas. Desbloquear devolve a conta como estava.",
+      "lock": "Bloquear",
+      "unlock": "Desbloquear",
+      "locked": "{{userId}} bloqueada",
+      "unlocked": "{{userId}} desbloqueada"
+    },
+    "create": {
+      "title": "Criar conta",
+      "submit": "Criar conta",
+      "username": "Nome de usuário",
+      "username_placeholder": "usuario",
+      "password": "Senha",
+      "password_hint": "Pelo menos {{count}} caracteres. A pessoa pode trocar depois em Configurações → Conta.",
+      "make_admin": "Admin do servidor",
+      "make_admin_hint": "Pode criar contas e gerenciar usuários comuns. Só para quem você confia totalmente.",
+      "toast": "Conta {{userId}} criada",
+      "created": "Conta {{userId}} criada",
+      "created_hint": "Envie estes dados para a pessoa. A senha não aparece de novo.",
+      "done": "Concluir"
+    },
+    "login": {
+      "site": "Site",
+      "username": "Usuário",
+      "password": "Senha",
+      "copy": "Copiar dados de acesso",
+      "copied": "Dados de acesso copiados"
+    },
+    "error": {
+      "generic": "Algo deu errado.",
+      "user_exists": "Esse nome de usuário já existe.",
+      "invalid_username": "Nomes de usuário só podem usar a–z, 0–9 e . _ = - / +",
+      "weak_password": "A senha precisa ter pelo menos {{count}} caracteres.",
+      "forbidden": "Você não tem permissão para isso.",
+      "no_such_user": "Essa conta não existe.",
+      "network": "Não foi possível falar com o servidor.",
+      "code": "Algo deu errado ({{code}})."
     }
   },
   "feedback": {
@@ -2845,9 +3032,6 @@
     }
   },
   "call_member": {
-    "kick": "Expulsar da sala",
-    "kick_confirm": "Expulsar {{name}} desta sala?",
-    "kick_yes": "Expulsar",
     "cancel": "Cancelar",
     "mute": "Silenciar para mim",
     "unmute": "Reativar som para mim",
@@ -2863,14 +3047,6 @@
     "deafen": "Desligar o áudio da chamada",
     "undeafen": "Ligar o áudio da chamada",
     "audio_settings": "Configurações de áudio"
-  },
-  "voice_member": {
-    "microphone": "Ativar/desativar microfone",
-    "sound": "Ativar/desativar som da chamada",
-    "volume": "Volume do usuário",
-    "close": "Fechar controles",
-    "kick": "Expulsar da sala",
-    "kick_error": "Não foi possível expulsar este usuário. Tente de novo."
   },
   "webhooks": {
     "title": "Webhooks",

@@ -61,89 +61,6 @@ function useRowFilter(body: HTMLElement | null, query: string): boolean {
   return anyMatch;
 }
 
-const scrollParent = (el: HTMLElement, stop: HTMLElement): HTMLElement => {
-  let node = el.parentElement;
-  while (node && node !== stop) {
-    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
-    node = node.parentElement;
-  }
-  return stop;
-};
-
-// Marks the section being read: the last one scrolled up to near where the first section
-// starts. The sections near the end never get there, so the last stretch of scrolling is split
-// evenly between them and each gets a turn.
-function useActiveSection(body: HTMLElement | null, page: unknown) {
-  useEffect(() => {
-    if (!body) return undefined;
-    let frame = 0;
-    let hovered: HTMLElement | null = null;
-
-    const mark = () => {
-      frame = 0;
-      const sections = Array.from(body.querySelectorAll<HTMLElement>(css.sectionSelector)).filter(
-        (el) => el.offsetParent !== null
-      );
-      if (sections.length === 0) return;
-      const scroller = scrollParent(sections[0], body);
-      const view = scroller.getBoundingClientRect();
-      const { scrollTop } = scroller;
-      const maxScroll = Math.max(scroller.scrollHeight - scroller.clientHeight, 0);
-      // The scroll position at which each section's top reaches where the first one starts, less
-      // a little lead so a section takes over just before it reaches the top.
-      const firstTop = sections[0].getBoundingClientRect().top;
-      const lead = view.height * 0.15;
-      const anchors = sections.map((el, i) =>
-        i === 0 ? 0 : Math.max(el.getBoundingClientRect().top - firstTop - lead, 1)
-      );
-      const lastAt = (pos: number) =>
-        anchors.reduce((found, anchor, i) => (anchor <= pos ? i : found), 0);
-
-      const tailStart = Math.max(0, maxScroll - view.height * 0.65);
-      let index: number;
-      if (scrollTop < tailStart || maxScroll === 0) index = lastAt(scrollTop);
-      else {
-        const first = lastAt(tailStart);
-        const count = sections.length - first;
-        const slice = (maxScroll - tailStart) / count;
-        index = first + Math.min(Math.floor((scrollTop - tailStart) / slice), count - 1);
-      }
-      // A tab that doesn't scroll has nothing to follow, so the mark follows the pointer there.
-      const active =
-        maxScroll === 0 && hovered && sections.includes(hovered) ? hovered : sections[index];
-      sections.forEach((el) => {
-        if (el === active) el.setAttribute('data-active', '');
-        else el.removeAttribute('data-active');
-      });
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(mark);
-    };
-
-    const onPointer = (evt: PointerEvent) => {
-      const target = evt.target instanceof Element ? evt.target : null;
-      const section = target?.closest<HTMLElement>(css.sectionSelector) ?? null;
-      // The gaps between sections keep the last one, so the mark doesn't flicker back to 01.
-      if (section && section !== hovered) {
-        hovered = section;
-        schedule();
-      }
-    };
-
-    schedule();
-    body.addEventListener('scroll', schedule, true);
-    body.addEventListener('pointerover', onPointer);
-    const observer = new MutationObserver(schedule);
-    observer.observe(body, { childList: true, subtree: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      body.removeEventListener('scroll', schedule, true);
-      body.removeEventListener('pointerover', onPointer);
-      observer.disconnect();
-    };
-  }, [body, page]);
-}
-
 type SettingsShellProps<T> = {
   tabs: SettingsTabItem<T>[];
   activePage: T;
@@ -164,7 +81,6 @@ export function SettingsShell<T>({
   const [query, setQuery] = useState('');
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const anyMatch = useRowFilter(body, query);
-  useActiveSection(body, activePage);
   const titleId = useId();
 
   // Settings opens over the app, so it says it's a dialog and names itself by its title.

@@ -9,11 +9,13 @@ import { ApiError } from '../../../utils/blazeroomApi';
 import { copyToClipboard } from '../../../utils/dom';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
+import { forgeRadius } from '../../forge-theme/tokens';
+import * as css from './accounts.css';
 
 const selectStyle = {
   width: '100%',
   padding: 10,
-  borderRadius: 8,
+  borderRadius: forgeRadius.control,
   color: color.Surface.OnContainer,
   background: color.Surface.Container,
   border: `1px solid ${color.Surface.ContainerLine}`,
@@ -188,6 +190,8 @@ export function Webhooks() {
             <Button
               type="submit"
               size="400"
+              variant="Primary"
+              fill="Solid"
               disabled={busy || !data?.configured || !name.trim() || !roomId}
             >
               <Text size="B400">{tr('webhooks.create', 'Create webhook')}</Text>
@@ -211,6 +215,9 @@ export function Webhooks() {
             <Box gap="200">
               <Button
                 size="300"
+                variant="Secondary"
+                fill="Soft"
+                outlined
                 onClick={() => {
                   copyToClipboard(url);
                   setStatus(tr('webhooks.copied', 'URL copied'));
@@ -218,7 +225,13 @@ export function Webhooks() {
               >
                 <Text size="B400">{tr('webhooks.copy', 'Copy URL')}</Text>
               </Button>
-              <Button size="300" onClick={() => setUrl('')}>
+              <Button
+                size="300"
+                variant="Secondary"
+                fill="Soft"
+                outlined
+                onClick={() => setUrl('')}
+              >
                 <Text size="B400">{tr('webhooks.hide', 'Hide URL')}</Text>
               </Button>
             </Box>
@@ -234,105 +247,123 @@ export function Webhooks() {
             {status}
           </Text>
         )}
-        {data?.webhooks.map((hook) => (
-          <Box
-            key={hook.id}
-            direction="Column"
-            gap="200"
-            style={{
-              padding: 12,
-              border: `1px solid ${color.Surface.ContainerLine}`,
-              borderRadius: 8,
-            }}
-          >
-            <Text size="T300">
-              {hook.name} ·{' '}
-              {hook.enabled
-                ? tr('webhooks.enabled', 'Enabled')
-                : tr('webhooks.disabled', 'Disabled')}
-            </Text>
-            <Text size="T200">
-              {mx.getRoom(hook.space_id)?.name ?? hook.space_id} /{' '}
-              {mx.getRoom(hook.room_id)?.name ?? hook.room_id}
-            </Text>
-            <Text size="T200">
-              {tr('webhooks.last_used', 'Last successful delivery')}:{' '}
-              {hook.last_used_at
-                ? new Date(hook.last_used_at).toLocaleString()
-                : tr('webhooks.never', 'Never')}
-            </Text>
-            <Box gap="200" wrap="Wrap">
-              <Button
-                size="300"
-                disabled={busy || !hook.enabled || !data.configured}
-                onClick={() =>
-                  run(async () => {
-                    await api.test(hook.id);
-                    setStatus(tr('webhooks.test_sent', 'Test message sent'));
-                  })
-                }
-              >
-                <Text size="B400">{tr('webhooks.test', 'Send test')}</Text>
-              </Button>
-              <Button
-                size="300"
-                disabled={busy}
-                onClick={() => run(() => api.enabled(hook.id, !hook.enabled))}
-              >
-                <Text size="B400">
-                  {hook.enabled
-                    ? tr('webhooks.disable', 'Disable')
-                    : tr('webhooks.enable', 'Enable')}
-                </Text>
-              </Button>
-              <Button
-                size="300"
-                disabled={busy}
-                onClick={() => run(async () => reveal((await api.rotate(hook.id)).path))}
-              >
-                <Text size="B400">{tr('webhooks.rotate', 'Rotate URL')}</Text>
-              </Button>
-              <Button
-                size="300"
-                variant="Critical"
-                disabled={busy}
-                onClick={() => setDeleteId(hook.id)}
-              >
-                <Text size="B400">{tr('webhooks.delete', 'Delete')}</Text>
-              </Button>
-            </Box>
-            {deleteId === hook.id && (
-              <Box direction="Column" gap="200">
-                <Text size="T200">
-                  {tr(
-                    'webhooks.delete_notice',
-                    'Delete this webhook permanently? Its URL will stop working. Posted messages stay in chat.'
-                  )}
-                </Text>
-                <Box gap="200">
+      </SequenceCard>
+      {!!data?.webhooks.length && (
+        <div className={css.GroupRows}>
+          {data.webhooks.map((hook) => (
+            <div key={hook.id} className={css.DetailRow}>
+              <div className={css.RowLabel}>
+                <span className={css.Label}>
+                  {hook.name}{' '}
+                  <span className={css.Tag} data-tone={hook.enabled ? undefined : 'danger'}>
+                    {hook.enabled
+                      ? tr('webhooks.enabled', 'Enabled')
+                      : tr('webhooks.disabled', 'Disabled')}
+                  </span>
+                </span>
+                <span className={css.Hint}>
+                  {mx.getRoom(hook.space_id)?.name ?? hook.space_id} /{' '}
+                  {mx.getRoom(hook.room_id)?.name ?? hook.room_id}
+                </span>
+                <span className={css.Hint}>
+                  {tr('webhooks.last_used', 'Last successful delivery')}:{' '}
+                  {hook.last_used_at
+                    ? new Date(hook.last_used_at).toLocaleString()
+                    : tr('webhooks.never', 'Never')}
+                </span>
+              </div>
+              {deleteId === hook.id ? (
+                <Box direction="Column" gap="200" style={{ flexBasis: '100%' }}>
+                  <Text size="T200">
+                    {tr(
+                      'webhooks.delete_notice',
+                      'Delete this webhook permanently? Its URL will stop working. Posted messages stay in chat.'
+                    )}
+                  </Text>
+                  <Box gap="200">
+                    <Button
+                      size="300"
+                      variant="Critical"
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          await api.remove(hook.id);
+                          setUrl('');
+                          setDeleteId(undefined);
+                        })
+                      }
+                    >
+                      <Text size="B300">{tr('webhooks.confirm_delete', 'Confirm deletion')}</Text>
+                    </Button>
+                    <Button
+                      size="300"
+                      variant="Secondary"
+                      fill="Soft"
+                      outlined
+                      disabled={busy}
+                      onClick={() => setDeleteId(undefined)}
+                    >
+                      <Text size="B300">{tr('webhooks.cancel', 'Cancel')}</Text>
+                    </Button>
+                  </Box>
+                </Box>
+              ) : (
+                <Box gap="200" wrap="Wrap">
                   <Button
                     size="300"
-                    variant="Critical"
-                    disabled={busy}
+                    variant="Secondary"
+                    fill="Soft"
+                    outlined
+                    disabled={busy || !hook.enabled || !data.configured}
                     onClick={() =>
                       run(async () => {
-                        await api.remove(hook.id);
-                        setUrl('');
-                        setDeleteId(undefined);
+                        await api.test(hook.id);
+                        setStatus(tr('webhooks.test_sent', 'Test message sent'));
                       })
                     }
                   >
-                    <Text size="B400">{tr('webhooks.confirm_delete', 'Confirm deletion')}</Text>
+                    <Text size="B300">{tr('webhooks.test', 'Send test')}</Text>
                   </Button>
-                  <Button size="300" disabled={busy} onClick={() => setDeleteId(undefined)}>
-                    <Text size="B400">{tr('webhooks.cancel', 'Cancel')}</Text>
+                  <Button
+                    size="300"
+                    variant="Secondary"
+                    fill="Soft"
+                    outlined
+                    disabled={busy}
+                    onClick={() => run(() => api.enabled(hook.id, !hook.enabled))}
+                  >
+                    <Text size="B300">
+                      {hook.enabled
+                        ? tr('webhooks.disable', 'Disable')
+                        : tr('webhooks.enable', 'Enable')}
+                    </Text>
+                  </Button>
+                  <Button
+                    size="300"
+                    variant="Secondary"
+                    fill="Soft"
+                    outlined
+                    disabled={busy}
+                    onClick={() => run(async () => reveal((await api.rotate(hook.id)).path))}
+                  >
+                    <Text size="B300">{tr('webhooks.rotate', 'Rotate URL')}</Text>
+                  </Button>
+                  <Button
+                    size="300"
+                    variant="Critical"
+                    fill="Soft"
+                    outlined
+                    disabled={busy}
+                    onClick={() => setDeleteId(hook.id)}
+                  >
+                    <Text size="B300">{tr('webhooks.delete', 'Delete')}</Text>
                   </Button>
                 </Box>
-              </Box>
-            )}
-          </Box>
-        ))}
-      </SequenceCard>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </Box>
   );
 }

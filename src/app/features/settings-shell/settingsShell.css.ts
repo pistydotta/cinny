@@ -3,10 +3,15 @@ import { color, config, toRem } from 'folds';
 import { PageContent, PageContentCenter, PageHeader } from '../../components/page/style.css';
 import { SequenceCard } from '../../components/sequence-card/style.css';
 import { forgeColor } from '../forge-theme/forgeColor.css';
-import { forgeFont } from '../forge-theme/tokens';
+import { SectionHeading } from '../settings/styles.css';
+import { forgeRadius, forgeType } from '../forge-theme/tokens';
 
-const line = (strength: number) =>
-  `color-mix(in srgb, ${color.Surface.OnContainer} ${strength}%, transparent)`;
+// The settings dialog (docs/design-direction.md, "Settings"): tabs across the top, and each tab
+// made of titled groups of rows in a bordered panel, hairlines between rows. The tabs are
+// upstream pages, so the groups are drawn from their markup here instead of in each page.
+
+const ember = forgeColor.Ember.Main;
+const hairline = `1px solid ${color.Surface.ContainerLine}`;
 
 export const Shell = style({
   display: 'flex',
@@ -19,7 +24,7 @@ export const Shell = style({
 
 export const Bar = style({
   flexShrink: 0,
-  borderBottom: `1px solid ${line(12)}`,
+  borderBottom: hairline,
   padding: `0 ${config.space.S500}`,
 });
 
@@ -34,17 +39,18 @@ export const BarTop = style({
 export const Search = style({
   display: 'flex',
   alignItems: 'center',
-  gap: toRem(6),
+  gap: config.space.S200,
   marginLeft: 'auto',
   width: toRem(220),
   maxWidth: '45%',
-  height: toRem(30),
-  padding: `0 ${toRem(12)}`,
-  borderRadius: toRem(15),
-  border: `1px solid ${line(18)}`,
-  color: line(60),
+  height: toRem(32),
+  padding: `0 ${config.space.S300}`,
+  borderRadius: forgeRadius.control,
+  border: hairline,
+  backgroundColor: color.SurfaceVariant.Container,
+  color: forgeColor.Text.Faint,
   selectors: {
-    '&:focus-within': { borderColor: color.Primary.Main, color: color.Surface.OnContainer },
+    '&:focus-within': { borderColor: ember, color: color.Surface.OnContainer },
   },
   '@media': {
     '(max-width: 760px)': { width: 'auto', maxWidth: 'none', flex: '1 1 0', minWidth: 0 },
@@ -53,6 +59,7 @@ export const Search = style({
 
 export const Title = style({ flexShrink: 0 });
 
+// The box around it shows focus instead (Search's ember border).
 export const SearchInput = style({
   flexGrow: 1,
   minWidth: 0,
@@ -61,9 +68,10 @@ export const SearchInput = style({
   background: 'transparent',
   color: color.Surface.OnContainer,
   font: 'inherit',
-  fontSize: toRem(13),
+  ...forgeType.bodySm,
   selectors: {
-    '&::placeholder': { color: line(50) },
+    '&::placeholder': { color: forgeColor.Text.Faint },
+    '&:focus-visible': { outline: 'none' },
   },
 });
 
@@ -76,27 +84,24 @@ export const Tabs = style({
 
 export const Tab = style({
   flexShrink: 0,
-  padding: `${config.space.S200} 0 ${toRem(10)}`,
+  padding: `${config.space.S200} 0`,
   border: 'none',
   borderBottom: '2px solid transparent',
   background: 'transparent',
-  color: line(60),
+  color: forgeColor.Text.Secondary,
   font: 'inherit',
-  fontSize: toRem(13),
+  ...forgeType.bodySm,
+  fontWeight: config.fontWeight.W600,
   cursor: 'pointer',
-  transition: 'padding 120ms ease, color 120ms ease',
+  transition: 'color 120ms ease',
   selectors: {
     '&:hover': { color: color.Surface.OnContainer },
-    // The open tab sits a little higher than the rest, on a thicker underline.
     '&[aria-selected=true]': {
-      paddingTop: `calc(${config.space.S200} - ${toRem(4)})`,
-      paddingBottom: toRem(13),
       color: color.Surface.OnContainer,
-      fontWeight: config.fontWeight.W600,
-      borderBottom: `3px solid ${color.Primary.Main}`,
+      borderBottomColor: ember,
     },
-    '&:focus-visible': { outline: `2px solid ${color.Primary.Main}`, outlineOffset: 2 },
   },
+  '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 
 export const Body = style({
@@ -108,7 +113,42 @@ export const Body = style({
 export const Empty = style({
   padding: config.space.S700,
   textAlign: 'center',
-  color: line(55),
+  color: forgeColor.Text.Secondary,
+});
+
+// The bar a tab with typed fields shows at its foot while something isn't saved yet.
+export const SaveBar = style({
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: config.space.S200,
+  flexShrink: 0,
+  padding: `${config.space.S300} ${config.space.S700}`,
+  borderTop: hairline,
+  backgroundColor: color.Background.Container,
+  '@media': {
+    '(max-width: 760px)': { padding: `${config.space.S300} ${config.space.S400}` },
+  },
+});
+
+export const SaveBarText = style({
+  flexGrow: 1,
+  color: forgeColor.Text.Secondary,
+});
+
+export const SaveBarActions = style({
+  display: 'flex',
+  gap: config.space.S200,
+  marginLeft: 'auto',
+});
+
+// A text field as a row's control: on the right beside its label, the whole row on a phone.
+export const Field = style({
+  width: toRem(280),
+  maxWidth: '100%',
+  '@media': {
+    '(max-width: 760px)': { width: '100%' },
+  },
 });
 
 // The pages bring their own header (title and close), which the bar above already shows. An
@@ -127,106 +167,62 @@ globalStyle(`${Body} .${PageContent}`, {
 // Pages centre their content in a 964px column; the modal is the column here, so fill it.
 globalStyle(`${Body} .${PageContentCenter}`, { maxWidth: 'none' });
 
-// Rows: no gray boxes, a hairline between neighbours.
 // The recipe's first class is its base, shared by every row whatever its variants.
 export const rowSelector = `.${SequenceCard().split(' ')[0]}`;
 const seq = rowSelector;
-globalStyle(`${Body} ${seq}`, {
-  backgroundColor: 'transparent',
-  borderRadius: 0,
-  paddingLeft: 0,
-  paddingRight: 0,
-});
-globalStyle(`${Body} ${seq}:has(+ ${seq})`, {
-  borderBottom: `1px solid ${line(10)}`,
-});
 
-// A section (its title, then its rows) puts the title on the left and the rows on the right.
-// PageContent is a composed class ("own reset"); the stylesheet resolves that, the DOM query
-// in the shell needs the page's own class alone.
+// A group: its title (and a line on what it's for), then its rows. PageContent is a composed
+// class ("own reset"); the stylesheet resolves that, the DOM query in the shell needs the
+// page's own class alone.
 export const sectionSelector = `.${PageContent.split(' ')[0]} > div > div:has(> ${seq})`;
 const section = `${Body} ${sectionSelector}`;
-globalStyle(section, {
-  display: 'grid',
-  gridTemplateColumns: `${toRem(180)} minmax(0, 1fr)`,
-  columnGap: config.space.S700,
-  rowGap: 0,
-  alignItems: 'start',
-});
-globalStyle(`${section} > :first-child:not(${seq})`, {
-  gridColumn: 1,
-  gridRow: '1 / span 40',
-  paddingTop: config.space.S300,
-  fontSize: toRem(14),
-  fontWeight: config.fontWeight.W500,
-  color: color.Surface.OnContainer,
-});
-globalStyle(`${section} > *:not(:first-child)`, { gridColumn: 2 });
-// Some titles come in a box with a note or a badge beside them; stack those under the title.
-globalStyle(`${section} > div:first-child:not(${seq})`, {
-  flexDirection: 'column',
-  alignItems: 'flex-start',
-  justifyContent: 'flex-start',
-  gap: toRem(4),
-});
-globalStyle(`${section} > div:first-child:not(${seq}) > p:first-child`, {
-  fontSize: toRem(14),
-  fontWeight: config.fontWeight.W500,
-});
+const title = `${section} > :first-child:not(${seq})`;
 
-// Each section's title column carries its number and, for the section in view (marked by the
-// shell as you scroll), an ember thread down its length; the others step back a little.
-const { mono } = forgeFont;
-const ember = forgeColor.Ember.Main;
+globalStyle(section, { gap: 0 });
 
-globalStyle(`${Body} .${PageContent} > div`, { counterReset: 'settings-section' });
-globalStyle(section, { counterIncrement: 'settings-section' });
-const titleColumn = `${section} > :first-child:not(${seq})`;
-globalStyle(titleColumn, {
-  alignSelf: 'stretch',
-  paddingLeft: config.space.S300,
-  borderLeft: `2px solid ${line(8)}`,
-  opacity: 0.72,
-  transition: 'opacity 200ms ease, border-color 200ms ease',
+globalStyle(title, {
+  marginBottom: config.space.S200,
+  color: forgeColor.Text.Faint,
 });
-globalStyle(`${titleColumn}::before`, {
-  content: 'counter(settings-section, decimal-leading-zero)',
-  display: 'block',
-  marginBottom: toRem(2),
-  fontFamily: mono,
-  fontSize: toRem(11),
-  fontWeight: config.fontWeight.W400,
-  letterSpacing: '0.08em',
-  color: line(55),
-  transition: 'color 200ms ease',
-});
-globalStyle(`${section}[data-active] > :first-child:not(${seq})`, {
-  opacity: 1,
-  borderLeftColor: ember,
-});
-globalStyle(`${section}[data-active] > :first-child:not(${seq})::before`, { color: ember });
-globalStyle(titleColumn, {
-  '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
-});
+// Some titles come in a box with a badge beside them, which stays on the right.
+globalStyle(`${section} > div:first-child:has(> .${SectionHeading})`, { alignItems: 'flex-end' });
 
-// Divider between sections.
-globalStyle(`${section} + ${section}`, {
-  borderTop: `1px solid ${line(10)}`,
-  paddingTop: config.space.S500,
+// The rows: one bordered panel, a hairline between neighbours.
+const row = `${section} > ${seq}`;
+globalStyle(row, {
+  backgroundColor: color.SurfaceVariant.Container,
+  border: hairline,
+  borderTopWidth: 0,
+  borderRadius: 0,
+  padding: `${config.space.S300} ${config.space.S400}`,
+});
+globalStyle(`${section} > :not(${seq}) + ${seq}, ${section} > ${seq}:first-child`, {
+  borderTopWidth: 1,
+  borderTopLeftRadius: forgeRadius.card,
+  borderTopRightRadius: forgeRadius.card,
+});
+globalStyle(`${row}:not(:has(+ ${seq}))`, {
+  borderBottomLeftRadius: forgeRadius.card,
+  borderBottomRightRadius: forgeRadius.card,
+});
+// Rows inside rows (a device's details, a pack's emojis) are part of their row.
+globalStyle(`${Body} ${seq} ${seq}`, {
+  backgroundColor: 'transparent',
+  border: 'none',
+  borderRadius: 0,
+  padding: 0,
 });
 
 globalStyle(`${Body} [data-search-hidden]`, { display: 'none !important' });
 
+// On a phone a row's control goes under its label when they don't fit side by side.
 export const narrow = '(max-width: 760px)';
-globalStyle(section, {
-  '@media': {
-    [narrow]: { gridTemplateColumns: 'minmax(0, 1fr)' },
-  },
+globalStyle(`${row} > div:has(> div + div)`, {
+  '@media': { [narrow]: { flexWrap: 'wrap' } },
 });
-globalStyle(`${section} > *`, {
-  '@media': {
-    [narrow]: { gridColumn: '1 !important', gridRow: 'auto !important' },
-  },
+// A field (or slider) under its label takes the row's whole width.
+globalStyle(`${row} > div > div:last-child:has(.${Field})`, {
+  '@media': { [narrow]: { flexBasis: '100%' } },
 });
 globalStyle(`${Body} .${PageContent}`, {
   '@media': {
@@ -234,9 +230,9 @@ globalStyle(`${Body} .${PageContent}`, {
   },
 });
 
-// Settings opens in the shared 500 modal; give it more room so the two columns breathe.
+// Settings opens in the shared 500 modal; give it room for a label and a control side by side.
 globalStyle(`*:has(> ${Shell})`, {
-  width: `min(${toRem(1080)}, 94vw)`,
+  width: `min(${toRem(920)}, 94vw)`,
   maxWidth: 'none',
   height: `min(${toRem(820)}, 90vh)`,
   maxHeight: 'none',

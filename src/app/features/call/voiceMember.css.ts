@@ -6,29 +6,6 @@ import { forgeRadius } from '../forge-theme/tokens';
 // Slider fill, thumb and focus ring: ember reads on the dark panel, the wine doesn't.
 const ember = forgeColor.Ember.Main;
 
-export const Volume = style({
-  display: 'grid',
-  gap: 6,
-  fontSize: 12,
-  padding: '10px 0',
-});
-export const Kick = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  background: 'transparent',
-  color: color.Critical.Main,
-  border: `1px solid ${color.Surface.ContainerLine}`,
-  borderRadius: 8,
-  padding: '8px 10px',
-  font: 'inherit',
-  fontSize: 12,
-  cursor: 'pointer',
-  ':hover': { background: color.Critical.Container },
-  ':focus-visible': { outline: `2px solid ${color.Critical.Main}`, outlineOffset: 2 },
-  ':disabled': { opacity: 0.5, cursor: 'wait' },
-});
-
 export const Slider = style({
   appearance: 'none',
   WebkitAppearance: 'none',
@@ -76,18 +53,4 @@ export const Slider = style({
       border: `2px solid ${color.Surface.Container}`,
     },
   },
-});
-
-export const Card = style({
-  borderRadius: 12,
-  border: `1px solid ${color.Surface.ContainerLine}`,
-  boxShadow: '0 12px 36px rgb(0 0 0 / 35%)',
-});
-
-export const VolumeValue = style({
-  minWidth: 38,
-  fontSize: 11,
-  fontVariantNumeric: 'tabular-nums',
-  textAlign: 'right',
-  color: color.Surface.OnContainer,
 });

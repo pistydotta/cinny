@@ -34,6 +34,7 @@ import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
 import { PageNav, PageNavContent, PageNavHeader } from '../../../components/page';
 import { stopPropagation } from '../../../utils/keyboard';
+import { tr } from '../../../features/translation/tr';
 
 export function AddServer() {
   const mx = useMatrixClient();
@@ -91,7 +92,7 @@ export function AddServer() {
                 size="500"
               >
                 <Box grow="Yes">
-                  <Text size="H4">Add Server</Text>
+                  <Text size="H4">{tr('explore.add_server', 'Explore another server')}</Text>
                 </Box>
                 <IconButton size="300" onClick={() => setDialog(false)} radii="300">
                   <Icon src={Icons.Cross} />
@@ -104,13 +105,18 @@ export function AddServer() {
                 direction="Column"
                 gap="400"
               >
-                <Text priority="400">Add server name to explore public communities.</Text>
+                <Text priority="400">
+                  {tr(
+                    'explore.add_server_line',
+                    'Type a Matrix server name to see its public communities.'
+                  )}
+                </Text>
                 <Box direction="Column" gap="100">
-                  <Text size="L400">Server Name</Text>
+                  <Text size="L400">{tr('explore.server_name', 'Server name')}</Text>
                   <Input ref={serverInputRef} name="serverInput" variant="Background" required />
                   {exploreState.status === AsyncStatus.Error && (
                     <Text style={{ color: color.Critical.Main }} size="T300">
-                      Failed to load public rooms. Please try again.
+                      {tr('explore.load_failed', 'Failed to load public rooms. Please try again.')}
                     </Text>
                   )}
                 </Box>
@@ -129,7 +135,7 @@ export function AddServer() {
                   </Button> */}
 
                   <Button type="submit" onClick={handleView} variant="Secondary" fill="Soft">
-                    <Text size="B400">View</Text>
+                    <Text size="B400">{tr('explore.view', 'View')}</Text>
                   </Button>
                 </Box>
               </Box>
@@ -145,7 +151,7 @@ export function AddServer() {
         onClick={() => setDialog(true)}
       >
         <Text size="B300" truncate>
-          Add Server
+          {tr('explore.add_server', 'Explore another server')}
         </Text>
       </Button>
     </>
@@ -169,7 +175,7 @@ export function Explore() {
         <Box grow="Yes" gap="300">
           <Box grow="Yes">
             <Text size="H4" truncate>
-              Explore Community
+              {tr('nav.explore', 'Explore Community')}
             </Text>
           </Box>
         </Box>
@@ -210,7 +216,7 @@ export function Explore() {
             <NavCategory>
               <NavCategoryHeader>
                 <Text size="O400" style={{ paddingLeft: config.space.S200 }}>
-                  Servers
+                  {tr('explore.servers', 'Servers')}
                 </Text>
               </NavCategoryHeader>
               {servers.map((server) => (

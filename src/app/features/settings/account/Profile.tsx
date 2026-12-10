@@ -1,11 +1,4 @@
-import React, {
-  ChangeEventHandler,
-  FormEventHandler,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Box,
   Text,
@@ -22,11 +15,8 @@ import {
   Dialog,
   Header,
   config,
-  Spinner,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
-import { SequenceCard } from '../../../components/sequence-card';
-import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { UserProfile, useUserProfile } from '../../../hooks/useUserProfile';
@@ -34,7 +24,6 @@ import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
 import { UserAvatar } from '../../../components/user-avatar';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { nameInitials } from '../../../utils/common';
-import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useFilePicker } from '../../../hooks/useFilePicker';
 import { useObjectURL } from '../../../hooks/useObjectURL';
 import { stopPropagation } from '../../../utils/keyboard';
@@ -44,7 +33,9 @@ import { createUploadAtom, UploadSuccess } from '../../../state/upload';
 import { CompactUploadCardRenderer } from '../../../components/upload-card';
 import { useCapabilities } from '../../../hooks/useCapabilities';
 import { DescriptionField } from '../../profile-description/DescriptionField';
-import { SectionTitle } from '../SettingsPage';
+import { ProfileDraft } from '../../profile-description/useProfileDraft';
+import { Field as FieldStyle } from '../../settings-shell/settingsShell.css';
+import { SectionTitle, SettingsRow } from '../SettingsPage';
 import { tr } from '../../translation/tr';
 
 type ProfileProps = {
@@ -108,49 +99,54 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
           {tr('account_settings.avatar', 'Avatar')}
         </Text>
       }
-      after={
-        <Avatar size="500" radii="300">
+      description={tr('settings.about_section.profile', 'How others see you.')}
+      before={
+        <Avatar size="400" radii="300">
           <UserAvatar
             userId={userId}
             src={avatarUrl}
-            renderFallback={() => <Text size="H4">{nameInitials(defaultDisplayName)}</Text>}
+            renderFallback={() => <Text size="H5">{nameInitials(defaultDisplayName)}</Text>}
           />
         </Avatar>
       }
+      after={
+        !uploadAtom && (
+          <Box gap="200">
+            {avatarUrl && (
+              <Button
+                size="300"
+                variant="Critical"
+                fill="None"
+                outlined
+                radii="300"
+                disabled={disableSetAvatar}
+                onClick={() => setAlertRemove(true)}
+              >
+                <Text size="B300">{tr('account_settings.remove', 'Remove')}</Text>
+              </Button>
+            )}
+            <Button
+              onClick={() => pickFile('image/*')}
+              size="300"
+              variant="Secondary"
+              fill="Soft"
+              outlined
+              radii="300"
+              disabled={disableSetAvatar}
+            >
+              <Text size="B300">{tr('account_settings.upload', 'Upload')}</Text>
+            </Button>
+          </Box>
+        )
+      }
     >
-      {uploadAtom ? (
+      {uploadAtom && (
         <Box gap="200" direction="Column">
           <CompactUploadCardRenderer
             uploadAtom={uploadAtom}
             onRemove={handleRemoveUpload}
             onComplete={handleUploaded}
           />
-        </Box>
-      ) : (
-        <Box gap="200">
-          <Button
-            onClick={() => pickFile('image/*')}
-            size="300"
-            variant="Secondary"
-            fill="Soft"
-            outlined
-            radii="300"
-            disabled={disableSetAvatar}
-          >
-            <Text size="B300">{tr('account_settings.upload', 'Upload')}</Text>
-          </Button>
-          {avatarUrl && (
-            <Button
-              size="300"
-              variant="Critical"
-              fill="None"
-              radii="300"
-              disabled={disableSetAvatar}
-              onClick={() => setAlertRemove(true)}
-            >
-              <Text size="B300">{tr('account_settings.remove', 'Remove')}</Text>
-            </Button>
-          )}
         </Box>
       )}
 
@@ -225,125 +221,55 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
   );
 }
 
-function ProfileDisplayName({ profile, userId }: ProfileProps) {
-  const mx = useMatrixClient();
+type DraftProps = { draft: ProfileDraft };
+
+function ProfileDisplayName({ draft }: DraftProps) {
   const capabilities = useCapabilities();
   const disableSetDisplayname = capabilities['m.set_displayname']?.enabled === false;
+  const label = tr('account_settings.display_name', 'Display Name');
 
-  const defaultDisplayName = profile.displayName ?? getMxIdLocalPart(userId) ?? userId;
-  const [displayName, setDisplayName] = useState<string>(defaultDisplayName);
-
-  const [changeState, changeDisplayName] = useAsyncCallback(
-    useCallback((name: string) => mx.setDisplayName(name), [mx])
-  );
-  const changingDisplayName = changeState.status === AsyncStatus.Loading;
-
-  useEffect(() => {
-    setDisplayName(defaultDisplayName);
-  }, [defaultDisplayName]);
-
-  const handleChange: ChangeEventHandler<HTMLInputElement> = (evt) => {
-    const name = evt.currentTarget.value;
-    setDisplayName(name);
-  };
-
-  const handleReset = () => {
-    setDisplayName(defaultDisplayName);
-  };
-
-  const handleSubmit: FormEventHandler<HTMLFormElement> = (evt) => {
-    evt.preventDefault();
-    if (changingDisplayName) return;
-
-    const target = evt.target as HTMLFormElement | undefined;
-    const displayNameInput = target?.displayNameInput as HTMLInputElement | undefined;
-    const name = displayNameInput?.value;
-    if (!name) return;
-
-    changeDisplayName(name);
-  };
-
-  const hasChanges = displayName !== defaultDisplayName;
   return (
     <SettingTile
       title={
         <Text as="span" size="L400">
-          {tr('account_settings.display_name', 'Display Name')}
+          {label}
         </Text>
       }
-    >
-      <Box direction="Column" grow="Yes" gap="100">
-        <Box
-          as="form"
-          onSubmit={handleSubmit}
-          gap="200"
-          aria-disabled={changingDisplayName || disableSetDisplayname}
-        >
-          <Box grow="Yes" direction="Column">
-            <Input
-              required
-              name="displayNameInput"
-              value={displayName}
-              onChange={handleChange}
-              variant="Secondary"
-              radii="300"
-              style={{ paddingRight: config.space.S200 }}
-              readOnly={changingDisplayName || disableSetDisplayname}
-              after={
-                hasChanges &&
-                !changingDisplayName && (
-                  <IconButton
-                    type="reset"
-                    onClick={handleReset}
-                    size="300"
-                    radii="300"
-                    variant="Secondary"
-                  >
-                    <Icon src={Icons.Cross} size="100" />
-                  </IconButton>
-                )
-              }
-            />
-          </Box>
-          <Button
-            size="400"
-            variant="Primary"
-            fill="Solid"
-            outlined
-            radii="300"
-            disabled={!hasChanges || changingDisplayName}
-            type="submit"
-          >
-            {changingDisplayName && <Spinner variant="Primary" fill="Solid" size="300" />}
-            <Text size="B400">{tr('account_settings.save', 'Save')}</Text>
-          </Button>
-        </Box>
-      </Box>
-    </SettingTile>
+      after={
+        <Input
+          className={FieldStyle}
+          aria-label={label}
+          value={draft.name}
+          onChange={(evt) => draft.setName(evt.currentTarget.value)}
+          onKeyDown={(evt) => {
+            if (evt.key === 'Enter' && draft.changed && draft.canSave) draft.save();
+          }}
+          variant="Secondary"
+          radii="300"
+          readOnly={draft.saving || disableSetDisplayname}
+        />
+      }
+    />
   );
 }
 
-export function Profile() {
+export function Profile({ draft }: DraftProps) {
   const mx = useMatrixClient();
   const userId = mx.getUserId()!;
   const profile = useUserProfile(userId);
 
   return (
     <Box direction="Column" gap="100">
-      <SectionTitle
-        title={tr('settings.section.profile', 'Profile')}
-        description={tr('settings.about_section.profile', 'How others see you.')}
-      />
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
-      >
+      <SectionTitle title={tr('settings.section.profile', 'Profile')} />
+      <SettingsRow>
         <ProfileAvatar userId={userId} profile={profile} />
-        <ProfileDisplayName userId={userId} profile={profile} />
-        <DescriptionField userId={userId} />
-      </SequenceCard>
+      </SettingsRow>
+      <SettingsRow>
+        <ProfileDisplayName draft={draft} />
+      </SettingsRow>
+      <SettingsRow>
+        <DescriptionField draft={draft} />
+      </SettingsRow>
     </Box>
   );
 }

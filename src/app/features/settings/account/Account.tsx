@@ -6,11 +6,16 @@ import { Password } from './Password';
 import { Profile } from './Profile';
 import { ContactInformation } from './ContactInfo';
 import { tr } from '../../translation/tr';
+import { useMatrixClient } from '../../../hooks/useMatrixClient';
+import { useProfileDraft } from '../../profile-description/useProfileDraft';
+import { SaveBar } from '../../settings-shell';
 
 type AccountProps = {
   requestClose: () => void;
 };
 export function Account({ requestClose }: AccountProps) {
+  const mx = useMatrixClient();
+  const draft = useProfileDraft(mx.getUserId()!);
   return (
     <Page>
       <PageHeader outlined={false}>
@@ -31,7 +36,7 @@ export function Account({ requestClose }: AccountProps) {
         <Scroll hideTrack visibility="Hover">
           <PageContent>
             <Box direction="Column" gap="700">
-              <Profile />
+              <Profile draft={draft} />
               <MatrixId />
               <Password />
               <ContactInformation />
@@ -39,6 +44,15 @@ export function Account({ requestClose }: AccountProps) {
           </PageContent>
         </Scroll>
       </Box>
+      {draft.changed && (
+        <SaveBar
+          saving={draft.saving}
+          failed={draft.failed}
+          canSave={draft.canSave}
+          onSave={draft.save}
+          onUndo={draft.undo}
+        />
+      )}
     </Page>
   );
 }

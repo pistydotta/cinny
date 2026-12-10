@@ -76,6 +76,19 @@ const ONE_ON_ONE_ORIGINAL = 'return PJ(null)})),De=Ee.pipe(';
 const ONE_ON_ONE_PATCHED =
   'return PJ(null)}),ZJ(e=>e===null||!e.remote.videoEnabled$?PJ(e):IJ([e.local.videoEnabled$,e.remote.videoEnabled$]).pipe(W(([t,n])=>t||n?e:null),KJ()))),De=Ee.pipe(';
 
+// Element Call plays its join and leave sounds when the number of tiles (ne) goes up or down.
+// Someone who reloads the page joins again at once, but their old session stays in the call
+// until LiveKit gives up on it, about 20 seconds later, and that tile leaving played the leave
+// sound with the person still there. The sounds follow people instead: join when someone who
+// wasn't in the call appears, leave when someone is gone from it altogether. qJ is pairwise,
+// UJ filter.
+const JOIN_SOUND_ORIGINAL = 're=ne.pipe(qJ(),UJ(([e,t])=>t.length<=8&&t.length>e.length)';
+const JOIN_SOUND_PATCHED =
+  're=ne.pipe(qJ(),UJ(([e,t])=>t.length<=8&&t.some(n=>!e.some(r=>r.userId===n.userId)))';
+const LEAVE_SOUND_ORIGINAL = 'W(([,e])=>e),qJ(),UJ(([e,t])=>t.length<=8&&t.length<e.length)';
+const LEAVE_SOUND_PATCHED =
+  'W(([,e])=>e),qJ(),UJ(([e,t])=>t.length<=8&&e.some(n=>!t.some(r=>r.userId===n.userId)))';
+
 const replaceOnce = (source, [original, patched, what]) => {
   const at = source.indexOf(original);
   if (at === -1) throw new Error(`Element Call bundle: ${what} text not found`);
@@ -96,6 +109,8 @@ const PATCHES = [
   [TILE_ORIGINAL, TILE_PATCHED, 'share tile'],
   [ONE_ON_ONE_ORIGINAL, ONE_ON_ONE_PATCHED, 'one-on-one'],
   [SPEAKER_ORIGINAL, SPEAKER_PATCHED, 'speakers'],
+  [JOIN_SOUND_ORIGINAL, JOIN_SOUND_PATCHED, 'join sound'],
+  [LEAVE_SOUND_ORIGINAL, LEAVE_SOUND_PATCHED, 'leave sound'],
 ];
 
 // Throws so that upgrading Element Call fails the build instead of silently bringing the old

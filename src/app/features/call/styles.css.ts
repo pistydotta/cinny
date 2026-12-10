@@ -21,10 +21,6 @@ export const ControlDivider = style({
   height: toRem(24),
 });
 
-export const CallMemberCard = style({
-  padding: config.space.S300,
-});
-
 export const CallControlContainer = style({
   padding: config.space.S300,
   flexShrink: 0,
