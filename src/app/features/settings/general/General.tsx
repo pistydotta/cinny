@@ -334,8 +334,8 @@ function CustomDateFormat({ value, onChange }: CustomDateFormatProps) {
         </Box>
         <Button
           size="400"
-          variant={hasChanges ? 'Success' : 'Secondary'}
-          fill={hasChanges ? 'Solid' : 'Soft'}
+          variant="Primary"
+          fill="Solid"
           outlined
           radii="300"
           disabled={!hasChanges}

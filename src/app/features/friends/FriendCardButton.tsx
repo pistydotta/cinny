@@ -45,14 +45,14 @@ export function FriendCardButton({ userId }: { userId: string }) {
   return (
     <Button
       size="300"
-      variant={requested ? 'Secondary' : 'Success'}
-      fill="Soft"
+      variant="Primary"
+      fill="Solid"
       radii="300"
       disabled={busy || requested}
       title={error}
       before={
         busy ? (
-          <Spinner size="50" variant="Success" fill="Soft" />
+          <Spinner size="50" variant="Primary" fill="Solid" />
         ) : (
           <Icon size="50" src={requested ? Icons.Check : Icons.UserPlus} />
         )

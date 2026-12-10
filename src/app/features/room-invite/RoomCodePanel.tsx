@@ -79,31 +79,37 @@ function CodeCard({ code, onRevoke }: { code: RoomCode; onRevoke: () => Promise<
         </Text>
       </Box>
       <Box gap="200" wrap="Wrap">
-        <Chip
-          variant="Primary"
-          radii="Pill"
+        <Button
+          size="300"
+          variant="Secondary"
+          fill="Soft"
+          radii="300"
           before={<Icon size="50" src={Icons.Hash} />}
           onClick={() => {
             copyToClipboard(code.code);
             toast(tr('room_codes.code_copied', 'Code copied'));
           }}
         >
-          <Text size="T200">{tr('room_codes.copy_code', 'Copy code')}</Text>
-        </Chip>
-        <Chip
-          variant="Primary"
-          radii="Pill"
+          <Text size="B300">{tr('room_codes.copy_code', 'Copy code')}</Text>
+        </Button>
+        <Button
+          size="300"
+          variant="Secondary"
+          fill="Soft"
+          radii="300"
           before={<Icon size="50" src={Icons.Link} />}
           onClick={() => {
             copyToClipboard(code.link);
             toast(tr('room_codes.link_copied', 'Invite link copied'));
           }}
         >
-          <Text size="T200">{tr('room_codes.copy_link', 'Copy link')}</Text>
-        </Chip>
-        <Chip
+          <Text size="B300">{tr('room_codes.copy_link', 'Copy link')}</Text>
+        </Button>
+        <Button
+          size="300"
           variant="Critical"
-          radii="Pill"
+          fill="Soft"
+          radii="300"
           disabled={revoking}
           onClick={async () => {
             setRevoking(true);
@@ -111,8 +117,8 @@ function CodeCard({ code, onRevoke }: { code: RoomCode; onRevoke: () => Promise<
             setRevoking(false);
           }}
         >
-          <Text size="T200">{tr('room_codes.revoke', 'Revoke')}</Text>
-        </Chip>
+          <Text size="B300">{tr('room_codes.revoke', 'Revoke')}</Text>
+        </Button>
       </Box>
     </Box>
   );

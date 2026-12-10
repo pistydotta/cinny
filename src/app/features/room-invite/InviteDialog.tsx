@@ -137,10 +137,10 @@ function PersonRow({ row, busy, onInvite }: PersonRowProps) {
           type="button"
           size="300"
           variant="Primary"
-          fill="Soft"
+          fill="Solid"
           radii="300"
           disabled={busy}
-          before={busy ? <Spinner size="100" variant="Primary" fill="Soft" /> : undefined}
+          before={busy ? <Spinner size="100" variant="Primary" fill="Solid" /> : undefined}
           onClick={() => onInvite(row.userId)}
         >
           <Text size="B300">{tr('invite_dialog.invite', 'Invite')}</Text>

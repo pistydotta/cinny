@@ -231,6 +231,9 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   Filled buttons are the wine Primary, never green: the shell repaints folds' Success Button and
   IconButton as Primary through their class names (`foldsClasses.ts`, checked by a test against
   folds 2.7.2), so use `variant="Primary"` in new code and leave Success to badges and status.
+  It also draws a Soft wine Button solid, Secondary Soft/Solid as the bordered grey secondary
+  and Critical Soft/Solid as red text in a red border. Write a main action as
+  `variant="Primary" fill="Solid"`, and never switch variant or fill on `disabled`: folds fades it.
   folds Input and TextArea in a neutral variant are one field (raised surface, hairline, ember
   ring); pick one of a few options with `forge-theme/Segmented`, and fill sliders with ember. The logged-out pages have no wallpaper: the theme background only.
   Games build on the kit in `games/ui`: `game` colour variables, set by `StageScope` where the

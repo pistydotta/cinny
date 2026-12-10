@@ -77,32 +77,38 @@ function InviteRow({
         {usageLabel(invite)} · {usesLabel(invite.usesAllowed)} · {expiresInLabel(invite.expiresAt)}
       </Text>
       <Box gap="200" wrap="Wrap">
-        <Chip
-          variant="Primary"
-          radii="Pill"
+        <Button
+          size="300"
+          variant="Secondary"
+          fill="Soft"
+          radii="300"
           onClick={() => {
             copyToClipboard(invite.link);
             toast(tr('invites.copied', 'Invite link copied'));
           }}
         >
-          <Text size="T200">{tr('invites.copy_link', 'Copy link')}</Text>
-        </Chip>
+          <Text size="B300">{tr('invites.copy_link', 'Copy link')}</Text>
+        </Button>
         {canShare && (
-          <Chip
+          <Button
+            size="300"
             variant="Secondary"
-            radii="Pill"
+            fill="Soft"
+            radii="300"
             onClick={() =>
               navigator
                 .share({ title: 'blazeroom', text: inviteShareText(invite) })
                 .catch(() => undefined)
             }
           >
-            <Text size="T200">{tr('invites.share', 'Share…')}</Text>
-          </Chip>
+            <Text size="B300">{tr('invites.share', 'Share…')}</Text>
+          </Button>
         )}
-        <Chip
+        <Button
+          size="300"
           variant="Critical"
-          radii="Pill"
+          fill="Soft"
+          radii="300"
           disabled={revoking}
           onClick={async () => {
             setRevoking(true);
@@ -110,8 +116,8 @@ function InviteRow({
             setRevoking(false);
           }}
         >
-          <Text size="T200">{tr('invites.revoke', 'Revoke')}</Text>
-        </Chip>
+          <Text size="B300">{tr('invites.revoke', 'Revoke')}</Text>
+        </Button>
       </Box>
     </Box>
   );
@@ -213,12 +219,11 @@ export function InviteLink() {
               type="button"
               size="400"
               variant="Primary"
-              fill="Soft"
-              outlined
+              fill="Solid"
               radii="300"
               disabled={creating || tooMany(choice.uses)}
               onClick={handleCreate}
-              before={creating ? <Spinner size="200" variant="Primary" fill="Soft" /> : undefined}
+              before={creating ? <Spinner size="200" variant="Primary" fill="Solid" /> : undefined}
             >
               <Text size="B400">{tr('invites.create', 'Create invite link')}</Text>
             </Button>

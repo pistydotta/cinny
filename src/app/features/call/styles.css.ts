@@ -1,4 +1,4 @@
-import { assignVars, style } from '@vanilla-extract/css';
+import { style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
 import { forgeColor } from '../forge-theme/forgeColor.css';
 import { forgeRadius, forgeType } from '../forge-theme/tokens';
@@ -83,7 +83,7 @@ export const PrejoinLiveDot = style({
 
 export const PrejoinIdleDot = style([PrejoinLiveDot, { backgroundColor: forgeColor.Text.Faint }]);
 
-// The room's mark: two rings around its icon, green like the join button, its people on the
+// The room's mark: two rings around its icon, green like a live call, its people on the
 // outer one. The top person's face and the lower ones' names reach past the ring, hence the
 // margins.
 const ring = (share: number) =>
@@ -312,22 +312,5 @@ export const PrejoinChat = style({
   selectors: {
     '&:hover, &[aria-pressed="true"]': { color: forgeColor.Text.Secondary },
     '&:focus-visible': { outline: `2px solid ${color.Primary.MainActive}` },
-  },
-});
-
-// Joining is green, like a call that's on. Forge paints folds' green buttons oxblood
-// (forge-theme/shell.css.ts), so this is a Primary button whose Primary is the theme's green,
-// deeper in dark mode.
-export const JoinButton = style({
-  vars: assignVars(color.Primary, color.Success),
-  selectors: {
-    [DARK]: {
-      vars: {
-        [color.Primary.Main]: deepGreen(58),
-        [color.Primary.MainHover]: deepGreen(64),
-        [color.Primary.MainActive]: deepGreen(70),
-        [color.Primary.OnMain]: 'white',
-      },
-    },
   },
 });

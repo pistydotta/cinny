@@ -134,11 +134,10 @@ export function PrescreenControls({ canJoin, empty }: PrescreenControlsProps) {
         />
       </div>
       <Button
-        className={css.JoinButton}
         size="500"
         radii="400"
-        variant={disabled ? 'Secondary' : 'Primary'}
-        fill={disabled ? 'Soft' : 'Solid'}
+        variant="Primary"
+        fill="Solid"
         onClick={() => startCall(room, { microphone, video, sound })}
         disabled={disabled || joining}
         before={

@@ -60,14 +60,14 @@ export function DescriptionField({ userId }: { userId: string }) {
           </Box>
           <Button
             size="400"
-            variant={hasChanges ? 'Success' : 'Secondary'}
-            fill={hasChanges ? 'Solid' : 'Soft'}
+            variant="Primary"
+            fill="Solid"
             outlined
             radii="300"
             disabled={!hasChanges || saving}
             type="submit"
           >
-            {saving && <Spinner variant="Success" fill="Solid" size="300" />}
+            {saving && <Spinner variant="Primary" fill="Solid" size="300" />}
             <Text size="B400">{tr('profile_description.save', 'Save')}</Text>
           </Button>
         </Box>

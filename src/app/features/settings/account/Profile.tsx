@@ -307,14 +307,14 @@ function ProfileDisplayName({ profile, userId }: ProfileProps) {
           </Box>
           <Button
             size="400"
-            variant={hasChanges ? 'Success' : 'Secondary'}
-            fill={hasChanges ? 'Solid' : 'Soft'}
+            variant="Primary"
+            fill="Solid"
             outlined
             radii="300"
             disabled={!hasChanges || changingDisplayName}
             type="submit"
           >
-            {changingDisplayName && <Spinner variant="Success" fill="Solid" size="300" />}
+            {changingDisplayName && <Spinner variant="Primary" fill="Solid" size="300" />}
             <Text size="B400">{tr('account_settings.save', 'Save')}</Text>
           </Button>
         </Box>

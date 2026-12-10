@@ -2,6 +2,7 @@ import React, { MouseEventHandler, ReactNode, useCallback, useRef, useState } fr
 import {
   Box,
   Avatar,
+  Button,
   Text,
   Chip,
   Icon,
@@ -304,15 +305,17 @@ function AddRoomButton({ item }: { item: HierarchyItem }) {
         </FocusTrap>
       }
     >
-      <Chip
+      <Button
+        size="300"
         variant="Primary"
-        radii="Pill"
+        fill="Solid"
+        radii="300"
         before={<Icon src={Icons.Plus} size="50" />}
         onClick={handleAddRoom}
         aria-pressed={!!cords}
       >
         <Text size="B300">{tr('lobby.add_room', 'Add Room')}</Text>
-      </Chip>
+      </Button>
       {addExisting && (
         <AddExistingModal parentId={item.roomId} requestClose={() => setAddExisting(false)} />
       )}

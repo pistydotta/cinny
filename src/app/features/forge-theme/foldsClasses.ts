@@ -2,7 +2,16 @@
 // so these are read off its prebuilt bundle; foldsClasses.test.ts fails if a folds upgrade
 // renames them.
 export const foldsClasses = {
-  Button: { base: 'epr39zd', Success: 'epr39zj', None: 'epr39zo' },
+  Button: {
+    base: 'epr39zd',
+    Primary: 'epr39zh',
+    Secondary: 'epr39zi',
+    Success: 'epr39zj',
+    Critical: 'epr39zl',
+    Solid: 'epr39zm',
+    Soft: 'epr39zn',
+    None: 'epr39zo',
+  },
   IconButton: { base: 'brs7ce5', Success: 'brs7cef', None: 'brs7cej' },
   Input: {
     base: '_1rrvnjm8',

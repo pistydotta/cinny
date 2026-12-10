@@ -201,7 +201,7 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
                   </Button>
                   <Button
                     style={{ flexGrow: 1 }}
-                    variant="Success"
+                    variant="Secondary"
                     fill="Soft"
                     size="400"
                     radii="400"

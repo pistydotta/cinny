@@ -47,6 +47,72 @@ globalStyle(
   { vars: { [color.Success.Main]: forgeColor.Ember.Main } }
 );
 
+// Three buttons (docs/design-direction.md, Buttons). The main action is solid wine: folds' Soft
+// wine read as switched off on dark, so a Soft Primary (or Success, repainted above) button is
+// drawn Solid. A secondary action is the bordered grey: Secondary in Soft or Solid fill, whose
+// Solid was white on dark and black on light. A dangerous one is red text in a red border.
+// Disabled stays folds' fade of the same button. A Spinner inside reads the same variables.
+const button = foldsClasses.Button;
+const wine = color.Primary;
+globalStyle(`.${button.base}:is(.${button.Primary}, .${button.Success}).${button.Soft}`, {
+  vars: {
+    [wine.Container]: wine.Main,
+    [wine.ContainerHover]: wine.MainHover,
+    [wine.ContainerActive]: wine.MainActive,
+    [wine.ContainerLine]: wine.MainLine,
+    [wine.OnContainer]: wine.OnMain,
+  },
+});
+
+const grey = color.SurfaceVariant;
+const secondary = color.Secondary;
+globalStyle(`.${button.base}.${button.Secondary}.${button.Soft}`, {
+  vars: {
+    [secondary.Container]: grey.Container,
+    [secondary.ContainerHover]: grey.ContainerHover,
+    [secondary.ContainerActive]: grey.ContainerActive,
+    [secondary.ContainerLine]: grey.ContainerLine,
+    [secondary.OnContainer]: grey.OnContainer,
+  },
+});
+globalStyle(`.${button.base}.${button.Secondary}.${button.Solid}`, {
+  vars: {
+    [secondary.Main]: grey.Container,
+    [secondary.MainHover]: grey.ContainerHover,
+    [secondary.MainActive]: grey.ContainerActive,
+    [secondary.MainLine]: grey.ContainerLine,
+    [secondary.OnMain]: grey.OnContainer,
+  },
+});
+
+// Solid paints its background from Critical.Main, which the text needs too, so the danger
+// button sets its background itself rather than through the variables.
+const danger = color.Critical;
+const dangerButton = `.${button.base}.${button.Critical}:is(.${button.Solid}, .${button.Soft})`;
+globalStyle(dangerButton, {
+  vars: {
+    [danger.OnMain]: danger.Main,
+    [danger.OnContainer]: danger.Main,
+    [danger.MainLine]: forgeTint(danger.Main, 45),
+    [danger.ContainerLine]: forgeTint(danger.Main, 45),
+  },
+  backgroundColor: 'transparent',
+});
+globalStyle(`${dangerButton}:hover, ${dangerButton}:focus-visible`, {
+  backgroundColor: forgeTint(danger.Main, 12),
+});
+globalStyle(`${dangerButton}:active, ${dangerButton}[aria-pressed=true]`, {
+  backgroundColor: forgeTint(danger.Main, 20),
+});
+
+// Both bordered buttons get the 1px hairline the main action doesn't need.
+globalStyle(
+  [`.${button.base}.${button.Secondary}:is(.${button.Solid}, .${button.Soft})`, dangerButton].join(
+    ', '
+  ),
+  { borderWidth: config.borderWidth.B300 }
+);
+
 // One text field. Cinny's inputs and text areas came in four neutral variants; light mode's
 // Secondary was a heavy grey slab that read as disabled. Now each is the raised surface with a
 // hairline, and an ember ring while typing. Critical and Warning fields keep their colours.
