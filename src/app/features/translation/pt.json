@@ -3117,7 +3117,7 @@
   },
   "app_update": {
     "available": "Saiu uma versão nova do blazeroom.",
-    "available_in_call": "Saiu uma versão nova do blazeroom. Atualize depois da chamada.",
+    "after_call": "Atualize depois da chamada.",
     "reload": "Atualizar"
   },
   "login": {

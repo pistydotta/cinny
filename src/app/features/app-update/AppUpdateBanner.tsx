@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { Button, Text } from 'folds';
-import { ToastCard } from '../../components/toast';
+import { Box, Button, Icon, IconButton, Icons, Text } from 'folds';
 import { callEmbedAtom } from '../../state/callEmbed';
 import { tr } from '../translation/tr';
 import { publishedEntry, runningEntry } from './appVersion';
+import * as css from './appUpdate.css';
 
 const CHECK_EVERY_MS = 5 * 60 * 1000;
 
@@ -44,50 +44,48 @@ function useNewVersion(): boolean {
 }
 
 /**
- * A card in the toast stack when blazeroom was updated since this tab loaded. Reloading would
- * drop a call (and any screen share), so during one it only says so; the Update button comes
- * back once the call is over. "Later" hides it until the tab is loaded again.
+ * A strip across the top of the app when blazeroom was updated since this tab loaded. Reloading
+ * would drop a call (and any screen share), so during one it only says so; the Update button
+ * comes back once the call is over. Closing it hides it until the tab is loaded again.
  */
 export function AppUpdateBanner() {
   const available = useNewVersion();
   const inCall = !!useAtomValue(callEmbedAtom);
-  const [later, setLater] = useState(false);
-  if (!available || later) return null;
+  const [closed, setClosed] = useState(false);
+  if (!available || closed) return null;
 
   return (
-    <ToastCard
-      text={
-        inCall
-          ? tr(
-              'app_update.available_in_call',
-              'A new version of blazeroom is out. Update after the call.'
-            )
-          : tr('app_update.available', 'A new version of blazeroom is out.')
-      }
-      actions={
-        <>
-          <Button
-            onClick={() => setLater(true)}
-            size="300"
-            radii="300"
-            variant="Secondary"
-            fill="None"
-          >
-            <Text size="B300">{tr('common.later', 'Later')}</Text>
-          </Button>
-          {!inCall && (
-            <Button
-              onClick={() => window.location.reload()}
-              size="300"
-              radii="300"
-              variant="Primary"
-              fill="Solid"
-            >
-              <Text size="B300">{tr('app_update.reload', 'Update')}</Text>
-            </Button>
-          )}
-        </>
-      }
-    />
+    <Box className={css.Strip} shrink="No" alignItems="Center" role="status">
+      <Icon className={css.Icon} size="100" src={Icons.Reload} />
+      <Text className={css.Text} size="T300">
+        {tr('app_update.available', 'A new version of blazeroom is out.')}
+        {inCall && (
+          <span className={css.Hint}> {tr('app_update.after_call', 'Update after the call.')}</span>
+        )}
+      </Text>
+      {!inCall && (
+        <Button
+          className={css.Update}
+          onClick={() => window.location.reload()}
+          size="300"
+          radii="300"
+          variant="Primary"
+          fill="Solid"
+        >
+          <Text size="B300">{tr('app_update.reload', 'Update')}</Text>
+        </Button>
+      )}
+      <IconButton
+        className={css.Close}
+        onClick={() => setClosed(true)}
+        size="300"
+        radii="300"
+        variant="Surface"
+        fill="None"
+        aria-label={tr('common.close', 'Close')}
+      >
+        <Icon size="100" src={Icons.Cross} />
+      </IconButton>
+    </Box>
   );
 }
