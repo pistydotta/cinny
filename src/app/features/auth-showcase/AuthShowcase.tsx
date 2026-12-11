@@ -18,7 +18,6 @@ type Slide = {
   src: string;
   alt: string;
   caption: string;
-  phone?: boolean;
 };
 
 const slides = (): Slide[] => [
@@ -36,24 +35,33 @@ const slides = (): Slide[] => [
     ),
   },
   {
-    id: 'phone',
-    label: tr('auth_showcase.tab_phone', 'On your phone'),
-    src: new URL('./shot-phone.webp', import.meta.url).href,
-    alt: tr('auth_showcase.alt_phone', 'The same conversation in the app on a phone'),
-    caption: tr(
-      'auth_showcase.caption_phone',
-      'In the browser, or in the Android and Windows apps, with notifications.'
-    ),
-    phone: true,
-  },
-  {
     id: 'truco',
     label: tr('auth_showcase.tab_truco', 'Truco'),
     src: new URL('./shot-truco.webp', import.meta.url).href,
     alt: tr('auth_showcase.alt_truco', 'A game of Truco between four friends'),
     caption: tr(
       'auth_showcase.caption_truco',
-      'Truco, Fodinha, poker and chess with friends, or against bots when someone is missing. Card game credits are play money: nothing is bought or cashed out.'
+      'Truco and Fodinha with friends, or against bots when someone is missing.'
+    ),
+  },
+  {
+    id: 'poker',
+    label: tr('auth_showcase.tab_poker', 'Poker'),
+    src: new URL('./shot-poker.webp', import.meta.url).href,
+    alt: tr('auth_showcase.alt_poker', 'A poker table with five friends, after the flop'),
+    caption: tr(
+      'auth_showcase.caption_poker',
+      'Poker with friends. Chips are play money: nothing is bought or cashed out.'
+    ),
+  },
+  {
+    id: 'chess',
+    label: tr('auth_showcase.tab_chess', 'Chess'),
+    src: new URL('./shot-chess.webp', import.meta.url).href,
+    alt: tr('auth_showcase.alt_chess', 'A timed game of chess between two friends'),
+    caption: tr(
+      'auth_showcase.caption_chess',
+      'Timed chess against a friend, or against the computer.'
     ),
   },
   {
@@ -89,7 +97,44 @@ function Feature({ icon, children }: { icon: IconSrc; children: React.ReactNode 
   );
 }
 
-export function AuthShowcase() {
+// At the foot of the card, next to where the password is typed: one quiet line that opens.
+// It starts open where the password is made. On wide screens the sign-up page shows it under
+// the showcase instead, so the long sign-up card fits without scrolling.
+export function AuthSafety({ open, place }: { open: boolean; place?: 'card' | 'showcase' }) {
+  return (
+    <details className={css.Safety} data-place={place} open={open}>
+      <summary className={css.SafetySummary}>
+        <Icon size="100" src={Icons.ShieldLock} />
+        <span className={css.SafetyTitle}>
+          {tr('auth_showcase.never_title', 'What we never ask for')}
+        </span>
+        <Icon className={css.SafetyChevron} size="100" src={Icons.ChevronBottom} />
+      </summary>
+      <ul className={css.SafetyList}>
+        <li>
+          {tr(
+            'auth_showcase.never_discord',
+            'This is not Discord. Make a password just for here: not the one you use for Discord, email or your bank.'
+          )}
+        </li>
+        <li>
+          {tr(
+            'auth_showcase.never_data',
+            'No phone number, ID, card or Pix. Signing up and using it is free.'
+          )}
+        </li>
+        <li>
+          {tr(
+            'auth_showcase.never_code',
+            'Nobody here will ever message you asking for your password or a code.'
+          )}
+        </li>
+      </ul>
+    </details>
+  );
+}
+
+export function AuthShowcase({ safety }: { safety?: boolean }) {
   const list = slides();
   const [index, setIndex] = useState(0);
   // Turns itself until the person picks a picture; then it's theirs to move.
@@ -148,7 +193,7 @@ export function AuthShowcase() {
           {list.map((item, i) => (
             <img
               key={item.id}
-              className={classNames(css.Picture, item.phone && css.PhonePicture)}
+              className={css.Picture}
               data-active={i === index}
               src={item.src}
               alt={i === index ? item.alt : ''}
@@ -213,6 +258,7 @@ export function AuthShowcase() {
           </Feature>
         )}
       </ul>
+      {safety && <AuthSafety open place="showcase" />}
     </section>
   );
 }
@@ -277,41 +323,5 @@ export function AuthBack({ onBack }: { onBack: () => void }) {
       <Icon size="100" src={Icons.ArrowLeft} />
       {tr('auth_showcase.back', 'Back')}
     </button>
-  );
-}
-
-// At the foot of the card, next to where the password is typed: one quiet line that opens.
-// It starts open where the password is made.
-export function AuthSafety({ open }: { open: boolean }) {
-  return (
-    <details className={css.Safety} open={open}>
-      <summary className={css.SafetySummary}>
-        <Icon size="100" src={Icons.ShieldLock} />
-        <span className={css.SafetyTitle}>
-          {tr('auth_showcase.never_title', 'What we never ask for')}
-        </span>
-        <Icon className={css.SafetyChevron} size="100" src={Icons.ChevronBottom} />
-      </summary>
-      <ul className={css.SafetyList}>
-        <li>
-          {tr(
-            'auth_showcase.never_discord',
-            'This is not Discord. Make a password just for here: not the one you use for Discord, email or your bank.'
-          )}
-        </li>
-        <li>
-          {tr(
-            'auth_showcase.never_data',
-            'No phone number, ID, card or Pix. Signing up and using it is free.'
-          )}
-        </li>
-        <li>
-          {tr(
-            'auth_showcase.never_code',
-            'Nobody here will ever message you asking for your password or a code.'
-          )}
-        </li>
-      </ul>
-    </details>
   );
 }

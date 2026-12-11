@@ -25,6 +25,7 @@ import { AuthBrand, AuthCardSkin, ServerChip } from '../../features/auth-card';
 import {
   AuthAside,
   AuthBack,
+  AuthPage,
   AuthSafety,
   AuthShowcase,
   AuthStage,
@@ -152,7 +153,7 @@ export function AuthLayout() {
   return (
     <Scroll variant="Background" visibility="Hover" size="300" hideTrack>
       <Box
-        className={classNames(css.AuthLayout, PatternsCss.BackgroundDotPattern)}
+        className={classNames(css.AuthLayout, PatternsCss.BackgroundDotPattern, AuthPage)}
         direction="Column"
         alignItems="Center"
         justifyContent="SpaceBetween"
@@ -244,11 +245,14 @@ export function AuthLayout() {
                     </AutoDiscoveryInfoProvider>
                   </AuthServerProvider>
                 )}
-                <AuthSafety open={authPath === REGISTER_PATH} />
+                <AuthSafety
+                  open={authPath === REGISTER_PATH}
+                  place={authPath === REGISTER_PATH ? 'card' : undefined}
+                />
               </Box>
             </Box>
           </div>
-          <AuthShowcase />
+          <AuthShowcase safety={authPath === REGISTER_PATH} />
           <AuthWelcome
             register={authPath === REGISTER_PATH}
             onLogin={() => openForm(pathFor(LOGIN_PATH))}

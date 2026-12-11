@@ -286,7 +286,8 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   three times per user and browser, and never again after a download.
 - The logged-out pages show `features/auth-showcase` to the right of the card: what blazeroom
   is and a carousel of pictures of it working. At the foot of the card a line opens to what it
-  never asks for (open on sign-up, where the password is made). A friend's link to a bare login
+  never asks for (open on sign-up, where the password is made); on wide sign-up screens it sits
+  under the showcase instead, so the page fits a laptop screen without scrolling. A friend's link to a bare login
   form looks like phishing; that's what these are for. On phones it opens like an app: the
   showcase alone with Entrar and Criar conta at the bottom, which lead to the card (`useAuthStep`;
   back returns to the showcase). The owners didn't want the showcase stacked above or below the

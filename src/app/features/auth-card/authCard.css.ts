@@ -24,6 +24,17 @@ export const Card = style({
   },
 });
 
+// Less air above and below the form beside the showcase, so the sign-up card fits a laptop
+// screen without scrolling.
+globalStyle(`${Card}${Card} > *`, {
+  '@media': {
+    [`screen and (min-width: ${toRem(1000)})`]: {
+      paddingTop: config.space.S500,
+      paddingBottom: config.space.S500,
+    },
+  },
+});
+
 export const Brand = style({
   display: 'grid',
   justifyItems: 'center',

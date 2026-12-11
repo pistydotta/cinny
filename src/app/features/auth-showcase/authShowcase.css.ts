@@ -1,4 +1,4 @@
-import { keyframes, style } from '@vanilla-extract/css';
+import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
 import { forgeColor } from '../forge-theme/forgeColor.css';
 import { forgeMotion, forgeRadius, forgeSpace, forgeType } from '../forge-theme/tokens';
@@ -31,11 +31,13 @@ export const Stage = style({
   '@media': {
     [narrow]: {
       selectors: {
-        // The showcase fills the screen above its buttons.
+        // The showcase fills the screen above its buttons, kept tight so that on a laptop
+        // the footer's links fit without scrolling.
         '&[data-step="welcome"]': {
           flexGrow: 1,
           marginTop: 0,
           marginBottom: 0,
+          paddingTop: 0,
           gridTemplateRows: '1fr auto',
           gap: 0,
         },
@@ -50,6 +52,24 @@ export const Stage = style({
       paddingTop: 0,
     },
   },
+});
+
+// The whole page on wide screens: the stage centered on the screen's height, with the footer
+// in the space left under it. An empty space on top grows as much as the footer's, and gives
+// way first when the screen is short.
+export const Page = style({
+  '@media': {
+    [wide]: {
+      selectors: {
+        '&&': { gap: 0 },
+        '&::before': { content: '""', flex: '1 1 0' },
+      },
+    },
+  },
+});
+
+globalStyle(`${Page} > :last-child`, {
+  '@media': { [wide]: { flex: '1 1 0', alignItems: 'flex-end', alignContent: 'flex-end' } },
 });
 
 // The card and the safety note under it.
@@ -72,7 +92,10 @@ export const Showcase = style({
   minWidth: 0,
   color: color.Background.OnContainer,
   '@media': {
-    [narrow]: { selectors: { [`${Stage}[data-step="form"] &`]: { display: 'none' } } },
+    [narrow]: {
+      gap: forgeSpace.S400,
+      selectors: { [`${Stage}[data-step="form"] &`]: { display: 'none' } },
+    },
   },
 });
 
@@ -82,7 +105,7 @@ export const Brand = style({
   display: 'flex',
   alignItems: 'center',
   gap: forgeSpace.S300,
-  marginBottom: forgeSpace.S300,
+  marginBottom: forgeSpace.S100,
   fontWeight: 700,
   '@media': { [wide]: { display: 'none' } },
 });
@@ -93,9 +116,9 @@ export const Welcome = style({
   display: 'grid',
   gap: forgeSpace.S300,
   width: '100%',
-  paddingTop: forgeSpace.S600,
-  paddingBottom: `max(${forgeSpace.S500}, env(safe-area-inset-bottom))`,
-  background: `linear-gradient(to bottom, transparent, ${color.Background.Container} ${forgeSpace.S600})`,
+  paddingTop: forgeSpace.S500,
+  paddingBottom: `max(${forgeSpace.S400}, env(safe-area-inset-bottom))`,
+  background: `linear-gradient(to bottom, transparent, ${color.Background.Container} ${forgeSpace.S500})`,
   selectors: { [`${Stage}[data-step="form"] &`]: { display: 'none' } },
   '@media': { [wide]: { display: 'none' } },
 });
@@ -146,7 +169,7 @@ export const Carousel = style({
   position: 'relative',
 });
 
-// The pictures sit on a soft ember light, which is all the phone picture has behind it.
+// The pictures sit on a soft ember light.
 export const Frame = style({
   position: 'relative',
   aspectRatio: '16 / 10',
@@ -176,25 +199,11 @@ export const Picture = style({
   '@media': { [still]: { transition: 'none' } },
 });
 
-// A phone rising from the bottom edge of the frame.
-export const PhonePicture = style({
-  inset: 'auto',
-  top: '9%',
-  left: '50%',
-  width: '50%',
-  height: 'auto',
-  transform: 'translateX(-50%)',
-  borderRadius: `${toRem(18)} ${toRem(18)} 0 0`,
-  border: `1px solid ${line(22)}`,
-  borderBottom: 'none',
-  boxShadow: config.shadow.E400,
-  '@media': { [wide]: { width: '38%' } },
-});
-
 export const Tabs = style({
   display: 'grid',
   gridAutoFlow: 'column',
-  gridAutoColumns: 'minmax(0, 1fr)',
+  // Five tabs on a phone: a long label takes the room it needs from the short ones.
+  gridAutoColumns: 'minmax(min-content, 1fr)',
   gap: forgeSpace.S300,
 });
 
@@ -285,6 +294,14 @@ export const Safety = style({
   paddingTop: forgeSpace.S300,
   borderTop: `1px solid ${cardLine(12)}`,
   color: color.Surface.OnContainer,
+  selectors: {
+    // On the page's background, under the showcase, instead of in the card.
+    '&[data-place="showcase"]': { borderTopColor: line(12), color: color.Background.OnContainer },
+  },
+  '@media': {
+    [wide]: { selectors: { '&[data-place="card"]': { display: 'none' } } },
+    [narrow]: { selectors: { '&[data-place="showcase"]': { display: 'none' } } },
+  },
 });
 
 export const SafetySummary = style({
