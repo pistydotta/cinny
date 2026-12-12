@@ -3,11 +3,15 @@ import { createPortal } from 'react-dom';
 import { useAtomValue } from 'jotai';
 import { Icon, Icons, Text } from 'folds';
 import { CallEmbed } from '../../plugins/call/CallEmbed';
+import { useCallControlState } from '../../plugins/call';
+import { LOCAL_SHARE_ID } from '../../../element-call/shareState';
 import { tr } from '../translation/tr';
 import { useShares } from './useShares';
 import { readSavedVolume } from './watchRules';
 import { previewForShare } from './sharePreview';
 import { sharePreviewsAtom } from './useSharePreviews';
+import { OwnShareStrip, OwnShareTile } from './OwnShareTile';
+import { WatchedShareTile } from './WatchedShareTile';
 import * as css from './styles.css';
 
 type Box = { top: number; left: number; width: number; height: number };
@@ -58,14 +62,18 @@ const readBoxes = (callEmbed: CallEmbed): Boxes => {
 };
 
 // A share someone is live with that this person isn't watching yet: its tile in the call's grid,
-// with the share's last picture and a play button. The tile itself is Element Call's, so it is
-// sized and placed like a person's; this draws over it, clipped to the call frame for a grid
-// that scrolls.
+// with the share's last picture and a play button. The person's own share gets a tile too, with
+// its controls (OwnShareTile). The tile itself is Element Call's, so it is sized and placed like
+// a person's; this draws over it, clipped to the call frame for a grid that scrolls.
 export function LiveTiles({ callEmbed }: { callEmbed: CallEmbed }) {
-  const { store, remotes } = useShares(callEmbed.control);
+  const { store, local, remotes } = useShares(callEmbed.control);
+  // The store can still hold the share for a moment after it ends, so ask the call too.
+  const { screenshare } = useCallControlState(callEmbed.control);
   const previews = useAtomValue(sharePreviewsAtom);
   const waiting = remotes.filter((share) => !share.watching);
-  const active = waiting.length > 0;
+  const minimized = remotes.filter((share) => share.watching && share.minimized);
+  const own = screenshare ? local : null;
+  const active = waiting.length > 0 || minimized.length > 0 || !!own;
   const host = callEmbed.iframe.parentElement;
   const [boxes, setBoxes] = useState<Boxes | null>(null);
 
@@ -92,6 +100,8 @@ export function LiveTiles({ callEmbed }: { callEmbed: CallEmbed }) {
   }, [active, callEmbed]);
 
   if (!store || !active || !boxes || !host) return null;
+  const ownBox = boxes.tiles[LOCAL_SHARE_ID];
+  const watchingAny = remotes.some((share) => share.watching && !share.minimized);
 
   return createPortal(
     <div
@@ -103,6 +113,29 @@ export function LiveTiles({ callEmbed }: { callEmbed: CallEmbed }) {
         height: boxes.frame.height,
       }}
     >
+      {own && ownBox && (
+        <OwnShareTile
+          box={ownBox}
+          local={own}
+          store={store}
+          onStop={() => callEmbed.control.toggleScreenshare()}
+        />
+      )}
+      {/* While a share is watched its player bar has the call's buttons, Stop sharing among them,
+          and the top edge stays clear for the game being watched. */}
+      {own && !ownBox && !watchingAny && (
+        <OwnShareStrip
+          local={own}
+          store={store}
+          onStop={() => callEmbed.control.toggleScreenshare()}
+        />
+      )}
+      {minimized.map((share) => {
+        const box = boxes.tiles[share.id];
+        return box ? (
+          <WatchedShareTile key={share.id} box={box} share={share} store={store} />
+        ) : null;
+      })}
       {waiting.map((share) => {
         const box = boxes.tiles[share.id];
         if (!box) return null;

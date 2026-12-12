@@ -17,11 +17,8 @@ import { useLivekitSupport } from '../../hooks/useLivekitSupport';
 import { webRTCSupported } from '../../utils/rtc';
 import { LiveTiles } from '../screen-share/LiveTiles';
 import { LiveOverlay } from '../screen-share/LiveOverlay';
-import { ShareBar } from '../screen-share/ShareBar';
 import { LiveCallBar } from '../screen-share/LiveCallBar';
 import * as shareCss from '../screen-share/styles.css';
-import { useShares } from '../screen-share/useShares';
-import { CallEmbed } from '../../plugins/call';
 import { tr } from '../translation/tr';
 
 function LivekitServerMissingMessage() {
@@ -116,13 +113,6 @@ function CallPrescreen() {
   );
 }
 
-// While a share is watched its overlay carries the call's buttons, so the bar under it goes.
-function BarUnlessWatching({ callEmbed }: { callEmbed: CallEmbed }) {
-  const { remotes } = useShares(callEmbed.control);
-  if (remotes.some((share) => share.watching)) return null;
-  return <LiveCallBar callEmbed={callEmbed} />;
-}
-
 type CallJoinedProps = {
   containerRef: RefObject<HTMLDivElement>;
   joined: boolean;
@@ -137,8 +127,7 @@ function CallJoined({ joined, containerRef }: CallJoinedProps) {
         {callEmbed && joined && <LiveTiles callEmbed={callEmbed} />}
         {callEmbed && joined && <LiveOverlay callEmbed={callEmbed} />}
       </Box>
-      {callEmbed && joined && <ShareBar callEmbed={callEmbed} />}
-      {callEmbed && joined && <BarUnlessWatching callEmbed={callEmbed} />}
+      {callEmbed && joined && <LiveCallBar callEmbed={callEmbed} />}
     </Box>
   );
 }

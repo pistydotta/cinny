@@ -7,7 +7,7 @@ import { useShares } from './useShares';
 // Shown in the call status bar for as long as this person is sharing, even from another room.
 export function LiveBadge({ callEmbed }: { callEmbed: CallEmbed }) {
   const { local } = useShares(callEmbed.control);
-  // The store can still hold the share for a moment after it ends, so ask the call too, like ShareBar.
+  // The store can still hold the share for a moment after it ends, so ask the call too, like LiveTiles.
   const { screenshare } = useCallControlState(callEmbed.control);
   if (!local || !screenshare) return null;
 

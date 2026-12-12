@@ -1,4 +1,4 @@
-import React, { ReactNode, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { Button, Icon, Icons, Spinner, Text } from 'folds';
 import { useAtom } from 'jotai';
 import classNames from 'classnames';
@@ -23,16 +23,11 @@ type LiveCallButtonsProps = {
   docked?: boolean;
   // Faded out while the pointer rests over the picture it covers.
   asleep?: boolean;
-  // The watched share's own controls, as a video player's: who is live and its sound at the
-  // left end of the row, the view (people, fullscreen, stop watching) at the right end. While
-  // they're there leaving the call shrinks to the bare hang-up icon: a red "Leave" in a player's
-  // bar read as closing the share.
-  left?: ReactNode;
-  right?: ReactNode;
 };
 
-// The call's own buttons while a share is watched: bare icons centred on the share's bottom edge,
-// in place of the call bar under it. Leaving is the one solid shape.
+// The call's own buttons, in the bar under the call (LiveCallBar), also while a share is
+// watched: the share's bar over it carries only the share's controls. Leaving is the one solid
+// shape.
 export function LiveCallButtons({
   callEmbed,
   width,
@@ -40,8 +35,6 @@ export function LiveCallButtons({
   below,
   docked,
   asleep,
-  left,
-  right,
 }: LiveCallButtonsProps) {
   const { microphone, video, sound, screenshare } = useCallControlState(callEmbed.control);
   const [chat, setChat] = useAtom(callChatAtom);
@@ -59,7 +52,6 @@ export function LiveCallButtons({
 
   const menus = !fullscreen && width >= 520;
   const leaveText = tr('screen_share.leave_call', 'Leave call');
-  const watching = !!right;
 
   return (
     <div
@@ -74,7 +66,6 @@ export function LiveCallButtons({
         !docked && below !== null ? { top: `calc(100% + ${Math.max(8, below - 56)}px)` } : undefined
       }
     >
-      {left && <div className={css.LiveCallLeft}>{left}</div>}
       <div className={css.LiveCallCenter}>
         <div className={css.LiveCallGroup}>
           <TipIconButton
@@ -159,46 +150,26 @@ export function LiveCallButtons({
             </TipIconButton>
           )}
         </div>
-        {watching ? (
-          <TipIconButton
-            label={leaveText}
-            className={classNames(css.LiveLeave, css.LiveLeaveIcon)}
-            variant="Critical"
-            fill="Solid"
-            size="400"
-            radii="300"
-            onClick={hangup}
-            disabled={exiting}
-          >
-            {exiting ? (
+        <Button
+          className={css.LiveLeave}
+          variant="Critical"
+          fill="Solid"
+          size="400"
+          radii="300"
+          onClick={hangup}
+          disabled={exiting}
+          aria-label={leaveText}
+          before={
+            exiting ? (
               <Spinner variant="Critical" fill="Solid" size="200" />
             ) : (
               <Icon src={Icons.PhoneDown} size="200" filled />
-            )}
-          </TipIconButton>
-        ) : (
-          <Button
-            className={css.LiveLeave}
-            variant="Critical"
-            fill="Solid"
-            size="400"
-            radii="300"
-            onClick={hangup}
-            disabled={exiting}
-            aria-label={leaveText}
-            before={
-              exiting ? (
-                <Spinner variant="Critical" fill="Solid" size="200" />
-              ) : (
-                <Icon src={Icons.PhoneDown} size="200" filled />
-              )
-            }
-          >
-            {width >= 400 && <Text size="B400">{leaveText}</Text>}
-          </Button>
-        )}
+            )
+          }
+        >
+          {width >= 560 && <Text size="B400">{leaveText}</Text>}
+        </Button>
       </div>
-      {right && <div className={css.LiveCallRight}>{right}</div>}
     </div>
   );
 }

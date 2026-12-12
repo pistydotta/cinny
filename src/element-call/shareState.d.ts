@@ -7,6 +7,8 @@ export type RemoteShare = {
   name: string;
   hasSound: boolean;
   watching: boolean;
+  /** Watched, but back in the grid as a card instead of on the stage. */
+  minimized: boolean;
   volume: number;
   muted: boolean;
   decided: boolean;
@@ -67,7 +69,8 @@ export type ShareVm = {
   commitPlaybackVolume: () => void;
 };
 
-// The grid tile a share not watched yet takes; the patched bundle draws it as an empty box.
+// The grid tile a share not watched yet, or the person's own share, takes; the patched bundle
+// draws it as an empty box.
 export type ShareStandIn = {
   id: string;
   type: 'blazeroom share';
@@ -102,6 +105,8 @@ export type ShareStore = {
   setPeopleHidden: (hidden: boolean) => void;
   watch: (id: string, volume: number) => void;
   unwatch: (id: string) => void;
+  setMinimized: (id: string, minimized: boolean) => void;
+  videoTrackOf: (id: string) => MediaStreamTrack | null;
   setVolume: (id: string, volume: number) => void;
   setMuted: (id: string, muted: boolean) => void;
   markDecided: (id: string) => void;
@@ -110,6 +115,9 @@ export type ShareStore = {
   setLocalVolume: (value: number) => void;
   reportShareIssue: (kind: ShareIssue['kind']) => void;
 };
+
+// The stand-in's shareId for the person's own share.
+export const LOCAL_SHARE_ID: 'local';
 
 export function createShareStore(): ShareStore;
 export function createCaptureVolume(

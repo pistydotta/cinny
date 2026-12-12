@@ -25,6 +25,8 @@ export const ENTER_FULL = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
 export const EXIT_FULL = 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5';
 // A round speech bubble with two lines of text.
 export const CHAT = 'M7.9 20A9 9 0 1 0 4 16.1L2 22ZM8 10h8M8 14h5';
+// Back to the call's cards: four tiles.
+export const CARDS = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z';
 // Back to the call room: a window with an arrow out of its corner.
 export const RETURN_TO_CALL =
   'M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4';

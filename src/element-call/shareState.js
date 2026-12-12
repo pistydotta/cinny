@@ -5,6 +5,9 @@
 // bring back a share the person already closed, or make them pick a volume again.
 const FORGET_AFTER_MS = 30_000;
 
+// The grid stand-in's shareId for the person's own share, which Cinny's LiveTiles looks for.
+export const LOCAL_SHARE_ID = 'local';
+
 // LiveKit's Track.Source values.
 const VIDEO_SOURCE = 'screen_share';
 const SOUND_SOURCE = 'screen_share_audio';
@@ -35,6 +38,7 @@ const sameRemote = (a, b) =>
   a.name === b.name &&
   a.hasSound === b.hasSound &&
   a.watching === b.watching &&
+  a.minimized === b.minimized &&
   a.volume === b.volume &&
   a.muted === b.muted &&
   a.decided === b.decided;
@@ -75,7 +79,10 @@ export const createShareStore = () => {
   // Whether the people column beside a watched share is hidden. A share opens without it;
   // the viewer can bring it back.
   let peopleHidden = true;
-  const hidingPeople = () => peopleHidden && [...entries.values()].some((e) => e.vm && e.watching);
+  // A watched share is on the stage unless the viewer minimized it back into the grid, where it
+  // keeps playing as a card (Cinny's LiveTiles) with its sound.
+  const onStage = (e) => !!e && e.watching && !e.minimized;
+  const hidingPeople = () => peopleHidden && [...entries.values()].some((e) => e.vm && onStage(e));
 
   let localStream = null;
   let localVideo = null;
@@ -110,6 +117,7 @@ export const createShareStore = () => {
         name: e.name,
         hasSound: e.hasSound,
         watching: e.watching,
+        minimized: e.watching && e.minimized,
         volume: e.volume,
         muted: e.muted,
         decided: e.decided,
@@ -266,6 +274,7 @@ export const createShareStore = () => {
             name: '',
             hasSound: false,
             watching: false,
+            minimized: false,
             volume: 1,
             muted: false,
             decided: false,
@@ -295,7 +304,7 @@ export const createShareStore = () => {
       // The view model also goes away for a moment in a reconnect, with the share still live.
       else if (sawLocalVm && localVideo?.readyState === 'ended') clearLocal();
 
-      return vms.filter((vm) => !vm.local && entries.get(vm.id)?.watching);
+      return vms.filter((vm) => !vm.local && onStage(entries.get(vm.id)));
     } finally {
       batching = false;
       refresh();
@@ -303,17 +312,19 @@ export const createShareStore = () => {
   };
 
   // The people's grid with a stand-in tile for each share not watched yet, right after its
-  // sharer's own tile (a share's id starts with its sharer's). The stand-ins are kept per view
-  // model, so the grid sees the same object each time and keeps the tile where it is.
+  // sharer's own tile (a share's id starts with its sharer's). The person's own share gets one
+  // too, for Cinny's "your screen" tile with its controls; it waits for the captured track, which
+  // Cinny draws there. The stand-ins are kept per view model, so the grid sees the same object
+  // each time and keeps the tile where it is.
   const standIns = new WeakMap();
   const standIn = (vm) => {
     let tile = standIns.get(vm);
     if (!tile) {
       tile = {
-        id: `blazeroom-share:${vm.id}`,
+        id: `blazeroom-share:${vm.local ? LOCAL_SHARE_ID : vm.id}`,
         type: 'blazeroom share',
         local: false,
-        shareId: vm.id,
+        shareId: vm.local ? LOCAL_SHARE_ID : vm.id,
         userId: vm.userId,
         displayName$: vm.displayName$,
         mxcAvatarUrl$: vm.mxcAvatarUrl$ ?? vm.displayName$,
@@ -323,7 +334,7 @@ export const createShareStore = () => {
     return tile;
   };
   const gridShares = (people, shares) => {
-    const waiting = shares.filter((vm) => !vm.local && !entries.get(vm.id)?.watching);
+    const waiting = shares.filter((vm) => (vm.local ? !!localVideo : !onStage(entries.get(vm.id))));
     if (waiting.length === 0) return people;
     const grid = [...people];
     waiting.forEach((vm) => {
@@ -404,6 +415,7 @@ export const createShareStore = () => {
     watch: (id, volume) => {
       update(id, (e) => {
         e.watching = true;
+        e.minimized = false;
         e.volume = volume;
       });
       if (entries.has(id)) emitChange();
@@ -411,8 +423,28 @@ export const createShareStore = () => {
     unwatch: (id) => {
       update(id, (e) => {
         e.watching = false;
+        e.minimized = false;
       });
       if (entries.has(id)) emitChange();
+    },
+    // Back to the grid without stopping: the share keeps its subscription and sound.
+    setMinimized: (id, minimized) => {
+      const entry = entries.get(id);
+      if (!entry || !entry.watching || entry.minimized === minimized) return;
+      update(id, (e) => {
+        e.minimized = minimized;
+      });
+      emitChange();
+    },
+    // The watched share's picture, for its card in the grid while minimized.
+    videoTrackOf: (id) => {
+      let track = null;
+      guarded(() => {
+        track =
+          entries.get(id)?.participant?.getTrackPublication(VIDEO_SOURCE)?.track
+            ?.mediaStreamTrack ?? null;
+      });
+      return track;
     },
     setVolume: (id, volume) =>
       update(id, (e) => {

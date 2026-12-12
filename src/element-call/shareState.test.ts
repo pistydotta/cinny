@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // rxjs is only a transitive dependency here; it proves `changes` interoperates with the real thing.
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { combineLatest, of } from 'rxjs';
-import { createShareStore, soundRetryFor, wrapGetDisplayMedia } from './shareState';
+import { LOCAL_SHARE_ID, createShareStore, soundRetryFor, wrapGetDisplayMedia } from './shareState';
 
 // Same shape as the BehaviorSubjects in the Element Call bundle: subscribe(fn) emits the
 // current value at once and returns { unsubscribe }.
@@ -482,6 +482,7 @@ describe('remote shares', () => {
         name: 'Alice',
         hasSound: true,
         watching: false,
+        minimized: false,
         volume: 1,
         muted: false,
         decided: false,
@@ -929,6 +930,20 @@ describe('grid stand-ins', () => {
     expect(store.gridShares(people, asVms([share]))[2]).toBe(grid[2]);
   });
 
+  it('puts the own share after its sharer once its track is captured', () => {
+    const store = createShareStore();
+    const own = fakeVm('bob:0:screen-share', { local: true });
+    store.setLocalStream(fakeStream([fakeTrack('video', 'Screen 1')]));
+    const grid = store.gridShares(people, asVms([own]));
+    expect(grid.map((tile) => tile.id)).toEqual([
+      'bob:0',
+      'blazeroom-share:local',
+      'alice:0',
+      'carol:0',
+    ]);
+    expect(grid[1]).toMatchObject({ type: 'blazeroom share', shareId: LOCAL_SHARE_ID });
+  });
+
   it('leaves out watched and own shares, and puts an unknown sharer last', () => {
     const store = createShareStore();
     const watched = fakeVm('alice:0:screen-share');
@@ -944,5 +959,63 @@ describe('grid stand-ins', () => {
       'blazeroom-share:dave:0:screen-share',
     ]);
     expect(store.gridShares(people, [])).toBe(people);
+  });
+});
+
+describe('minimized shares', () => {
+  it('leaves the stage for the grid and keeps downloading and playing', () => {
+    const store = newStore();
+    const { vm, video, sound } = fakeShare('alice:0:screen-share');
+    store.layoutShares(asVms([vm]));
+    store.watch(vm.id, 0.5);
+    store.setMinimized(vm.id, true);
+    expect(store.layoutShares(asVms([vm]))).toEqual([]);
+    const people = [{ id: 'alice:0', type: 'user' }];
+    expect(store.gridShares(people, asVms([vm])).map((tile) => tile.id)).toEqual([
+      'alice:0',
+      'blazeroom-share:alice:0:screen-share',
+    ]);
+    expect(video.isDesired).toBe(true);
+    expect(sound.isDesired).toBe(true);
+    expect(vm.adjustPlaybackVolume).toHaveBeenLastCalledWith(0.5);
+    expect(store.getSnapshot().remotes[0]).toMatchObject({ watching: true, minimized: true });
+  });
+
+  it('comes back to the stage when watched again, and forgets it on unwatch', () => {
+    const store = newStore();
+    const { vm } = fakeShare('a');
+    store.layoutShares(asVms([vm]));
+    store.watch('a', 1);
+    store.setMinimized('a', true);
+    store.watch('a', 1);
+    expect(store.layoutShares(asVms([vm]))).toEqual([vm]);
+    store.setMinimized('a', true);
+    store.unwatch('a');
+    store.watch('a', 1);
+    expect(store.getSnapshot().remotes[0].minimized).toBe(false);
+  });
+
+  it('does not minimize a share nobody watches, nor hide the people for one', () => {
+    const store = newStore();
+    const { vm } = fakeShare('a');
+    store.layoutShares(asVms([vm]));
+    store.setMinimized('a', true);
+    expect(store.getSnapshot().remotes[0].minimized).toBe(false);
+    store.watch('a', 1);
+    expect(store.peopleHidden()).toBe(true);
+    store.setMinimized('a', true);
+    expect(store.peopleHidden()).toBe(false);
+  });
+
+  it('tells the layout when it changes', () => {
+    const store = newStore();
+    const { vm } = fakeShare('a');
+    store.layoutShares(asVms([vm]));
+    store.watch('a', 1);
+    const seen: number[] = [];
+    store.changes.subscribe((v: number) => seen.push(v));
+    store.setMinimized('a', true);
+    store.setMinimized('a', true);
+    expect(seen.length).toBe(2);
   });
 });

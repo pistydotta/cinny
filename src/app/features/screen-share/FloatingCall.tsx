@@ -55,7 +55,8 @@ export function FloatingCall({ callEmbed }: { callEmbed: CallEmbed }) {
   const stage = useRef<HTMLDivElement>(null);
   const embedRef = useCallEmbedRef();
   const { store, remotes } = useShares(callEmbed.control);
-  const watched = remotes.filter((share) => share.watching);
+  // A share minimized into the call's grid keeps only its sound here.
+  const watched = remotes.filter((share) => share.watching && !share.minimized);
   const watching = watched.length > 0;
   const syncEmbed = useCallEmbedPlacementSync(stage);
   const hide = useSetAtom(floatingCallHiddenAtom);

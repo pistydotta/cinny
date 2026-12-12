@@ -133,6 +133,174 @@ export const LiveTileWatchIcon = style({
   color: INK,
 });
 
+// The person's own share, on its grid tile like the others' but not a button: the whole share
+// shows, uncropped, and the red ring is the sharer's, as in the sidebar.
+export const OwnTile = style({
+  position: 'absolute',
+  pointerEvents: 'auto',
+  overflow: 'hidden',
+  boxSizing: 'border-box',
+  border: `2px solid ${CRITICAL}`,
+  borderRadius: toRem(16),
+  backgroundColor: forgeStage.Base,
+  color: INK,
+});
+
+// The tile's controls on their own, in the call's top left corner, when there is no grid tile.
+export const OwnStrip = style({
+  position: 'absolute',
+  top: config.space.S300,
+  left: config.space.S300,
+  pointerEvents: 'auto',
+  display: 'flex',
+  alignItems: 'center',
+  gap: config.space.S200,
+  padding: config.space.S100,
+  paddingLeft: config.space.S200,
+  borderRadius: forgeRadius.card,
+  border: `1px solid ${forgeStage.Line}`,
+  backgroundColor: forgeStage.Raised,
+  color: INK,
+});
+
+export const OwnTileVideo = style({
+  position: 'absolute',
+  inset: 0,
+  width: '100%',
+  height: '100%',
+  objectFit: 'contain',
+});
+
+export const OwnTileName = style([
+  LiveTileName,
+  { maxWidth: `calc(100% - ${toRem(220)})`, minWidth: toRem(40) },
+]);
+
+export const OwnTileControls = style({
+  position: 'absolute',
+  zIndex: 1,
+  right: config.space.S300,
+  bottom: config.space.S300,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+  gap: config.space.S200,
+});
+
+// The PC sound's plate: the mute key, a wide slider and the number, so the volume is the first
+// thing to reach for. The wheel turns it too (OwnShareTile).
+export const OwnTileVolume = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: config.space.S200,
+  minWidth: 0,
+  height: toRem(32),
+  paddingRight: config.space.S300,
+  boxSizing: 'border-box',
+  borderRadius: forgeRadius.control,
+  border: `1px solid ${forgeStage.Line}`,
+  backgroundColor: forgeStage.Base,
+});
+
+export const OwnTileVolumeValue = style({
+  minWidth: '4ch',
+  textAlign: 'right',
+  fontVariantNumeric: 'tabular-nums',
+  color: INK,
+});
+
+// Square 4px keys on the video: a dark plate so they read over any screen, ember while on.
+export const OwnTileButton = recipe({
+  base: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    width: toRem(32),
+    height: toRem(32),
+    boxSizing: 'border-box',
+    padding: 0,
+    borderRadius: forgeRadius.control,
+    border: `1px solid ${forgeStage.Line}`,
+    backgroundColor: forgeStage.Base,
+    color: INK,
+    cursor: 'pointer',
+    transition: 'background-color 120ms ease-out',
+    selectors: {
+      '&:hover': { backgroundColor: forgeStage.RaisedHover },
+      '&:focus-visible': { outline: `2px solid ${ember}`, outlineOffset: 1 },
+    },
+  },
+  variants: {
+    on: { true: { color: EMBER, borderColor: EMBER } },
+    // Inside the volume plate, which already draws the edge.
+    bare: { true: { borderColor: 'transparent', backgroundColor: 'transparent' } },
+    dim: {
+      true: {
+        color: MUTED,
+        cursor: 'default',
+        selectors: { '&:hover': { backgroundColor: forgeStage.Base } },
+      },
+    },
+  },
+});
+
+// A share being watched from the grid ("Back to the cards"): live on its tile, with the ember
+// ring of what is selected. The whole tile puts it back on the stage.
+export const WatchedTile = style([OwnTile, { borderColor: EMBER, cursor: 'pointer' }]);
+
+// Stop watching: the bordered grey secondary, on the dark plate.
+export const WatchedTileButton = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: config.space.S100,
+  flexShrink: 0,
+  height: toRem(32),
+  boxSizing: 'border-box',
+  padding: `0 ${config.space.S300}`,
+  borderRadius: forgeRadius.control,
+  border: `1px solid ${forgeStage.Line}`,
+  backgroundColor: forgeStage.Base,
+  color: INK,
+  cursor: 'pointer',
+  transition: 'background-color 120ms ease-out',
+  selectors: {
+    '&:hover': { backgroundColor: forgeStage.RaisedHover },
+    '&:focus-visible': { outline: `2px solid ${ember}`, outlineOffset: 1 },
+  },
+});
+
+// Back on the stage: the brightest key, like the unwatched tiles' Watch.
+export const WatchedTileExpand = style([
+  WatchedTileButton,
+  {
+    border: 'none',
+    backgroundColor: INK,
+    color: forgeStage.Base,
+    selectors: { '&:hover': { backgroundColor: 'white' } },
+  },
+]);
+
+// Stopping is the dangerous action: red text in a red border, on the same dark plate.
+export const OwnTileStop = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  flexShrink: 0,
+  height: toRem(32),
+  boxSizing: 'border-box',
+  padding: `0 ${config.space.S300}`,
+  borderRadius: forgeRadius.control,
+  border: `1px solid ${CRITICAL}`,
+  backgroundColor: forgeStage.Base,
+  color: CRITICAL,
+  cursor: 'pointer',
+  transition: 'background-color 120ms ease-out',
+  selectors: {
+    '&:hover': { backgroundColor: forgeStage.RaisedHover },
+    '&:focus-visible': { outline: `2px solid ${ember}`, outlineOffset: 1 },
+  },
+});
+
 export const CompactCards = style({ padding: config.space.S200, minWidth: 0 });
 
 export const CompactCard = style({
@@ -169,6 +337,8 @@ const breathe = keyframes({
   '70%, 100%': { boxShadow: '0 0 0 5px rgba(229, 83, 75, 0)' },
 });
 
+globalStyle(`${OwnStrip} ${LiveBadge}`, { position: 'static' });
+
 export const LiveBadgeDot = style({
   width: toRem(7),
   height: toRem(7),
@@ -176,17 +346,6 @@ export const LiveBadgeDot = style({
   backgroundColor: CRITICAL,
   animation: `${breathe} 1.8s ease-out infinite`,
   '@media': { '(prefers-reduced-motion: reduce)': { animation: 'none' } },
-});
-
-export const Controls = style({
-  padding: `${config.space.S200} ${config.space.S400} 0`,
-});
-
-// The owner's capture controls wrap on phones instead of squeezing the preview and name.
-export const Row = style({
-  minHeight: toRem(36),
-  flexWrap: 'wrap',
-  rowGap: config.space.S100,
 });
 
 export const Slider = style({
@@ -211,14 +370,18 @@ const thumb = {
 globalStyle(`${Slider}::-webkit-slider-thumb`, thumb);
 globalStyle(`${Slider}::-moz-range-thumb`, thumb);
 
-export const Preview = style({
-  width: toRem(72),
-  height: toRem(40),
-  flexShrink: 0,
-  objectFit: 'contain',
-  borderRadius: config.radii.R300,
-  backgroundColor: color.Background.Container,
-});
+// The owner's PC volume, ember up to the thumb like the app's other sliders.
+// OwnShareTile sets --own-volume on the element.
+export const OwnTileSlider = style([
+  Slider,
+  {
+    width: toRem(120),
+    minWidth: toRem(48),
+    flexShrink: 1,
+    backgroundImage: `linear-gradient(to right, ${EMBER} var(--own-volume, 0%), transparent var(--own-volume, 0%))`,
+  },
+]);
+
 export const FloatingCall = recipe({
   base: {
     position: 'fixed',
@@ -373,8 +536,6 @@ export const FloatingGrip = style({
   '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 export const FloatingGripAwake = style({ opacity: 0.6 });
-
-export const OwnerVolume = style({ display: 'flex', flexDirection: 'column', gap: 4 });
 
 // The floating box while nothing is watched: a small room card instead of an empty stage.
 // The whole card is the drag handle.
@@ -628,7 +789,7 @@ export const LiveCall = style({
   display: 'grid',
   gridTemplateColumns: '1fr auto 1fr',
   alignItems: 'center',
-  gap: config.space.S300,
+  gap: config.space.S400,
   pointerEvents: 'none',
 });
 
@@ -664,6 +825,16 @@ globalStyle(
   }
 );
 
+// The watched share's own bar, a video player's: its sound on the left, the view and stop
+// watching on the right. The call's buttons stay in their bar under the call, so each row has
+// half of them and room between them.
+export const LiveShareBar = style({
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: config.space.S400,
+});
+export const LiveShareLeft = style({ flex: '1 1 0' });
+export const LiveShareRight = style({ flexShrink: 0, gap: config.space.S200 });
 export const LiveCallLeft = style({
   gridColumn: 1,
   justifySelf: 'start',
@@ -671,7 +842,7 @@ export const LiveCallLeft = style({
   maxWidth: '100%',
   display: 'flex',
   alignItems: 'center',
-  gap: config.space.S100,
+  gap: config.space.S200,
   pointerEvents: 'auto',
 });
 
@@ -695,13 +866,14 @@ export const LiveCallCenter = style({
 export const LiveCallGroup = style({
   display: 'flex',
   alignItems: 'center',
-  gap: config.space.S100,
+  gap: config.space.S200,
 });
 
 export const LiveArrow = style({
   pointerEvents: 'auto',
   filter: shadow,
-  marginLeft: toRem(-8),
+  // Sticks to the button it opens a menu for, across the group's gap.
+  marginLeft: toRem(-12),
   selectors: {
     '&&': { color: ASH.muted, backgroundColor: 'transparent' },
     '&&:hover, &&[aria-pressed=true]': {
@@ -727,6 +899,7 @@ export const LiveLeave = style({
   pointerEvents: 'auto',
   marginLeft: config.space.S200,
   filter: 'drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6))',
+  whiteSpace: 'nowrap',
 });
 
 // Bare hang-up beside "Stop watching": still red, but no word to mistake for the share's.
@@ -734,13 +907,15 @@ export const LiveLeaveIcon = style({
   marginLeft: config.space.S100,
 });
 
+// The share's sound on one dark plate, so it reads as the share's own control and not one of
+// the call's buttons beside it.
 export const LiveVolume = style({
-  pointerEvents: 'auto',
+  ...chip,
+  // Who is live shrinks first: the volume is the control people come for.
   flexShrink: 0,
-  display: 'flex',
-  alignItems: 'center',
   gap: config.space.S100,
-  filter: shadow,
+  paddingRight: config.space.S300,
+  border: `1px solid ${forgeStage.Line}`,
 });
 
 // Stop watching: an eye and a word in the group's own bare style, after a divider, so it reads
@@ -765,8 +940,38 @@ export const LiveSilent = style({
   },
 });
 
+// The key alone, with the slider standing up over it (LiveVolumePop).
+export const LiveVolumeKey = style({ position: 'relative', paddingRight: 0 });
+
+// Above the key, with a gap the pointer can cross without the slider closing.
+export const LiveVolumePop = style({
+  position: 'absolute',
+  left: '50%',
+  bottom: '100%',
+  transform: 'translateX(-50%)',
+  paddingBottom: config.space.S200,
+  display: 'none',
+  selectors: {
+    [`${LiveVolumeKey}:hover &, ${LiveVolumeKey}:focus-within &`]: { display: 'block' },
+  },
+});
+export const LiveVolumePopPlate = style({
+  ...chip,
+  flexDirection: 'column',
+  gap: config.space.S200,
+  padding: `${config.space.S300} ${config.space.S200}`,
+  border: `1px solid ${forgeStage.Line}`,
+  fontVariantNumeric: 'tabular-nums',
+});
+export const LiveVolumeUpright = style({
+  writingMode: 'vertical-lr',
+  direction: 'rtl',
+  width: toRem(4),
+  height: toRem(96),
+  backgroundColor: forgeTint(INK, 45),
+});
 export const LiveVolumeSlider = style({
-  width: toRem(72),
+  width: toRem(96),
   backgroundColor: forgeTint(INK, 45),
 });
 

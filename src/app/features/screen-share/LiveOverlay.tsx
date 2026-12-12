@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Icon, Icons, Text } from 'folds';
 import classNames from 'classnames';
@@ -6,9 +6,8 @@ import { CallEmbed } from '../../plugins/call/CallEmbed';
 import { TipIconButton } from '../tooltips/TipIconButton';
 import { tr } from '../translation/tr';
 import { useShares } from './useShares';
-import { LiveCallButtons } from './LiveCallButtons';
 import { LivePeople } from './LivePeople';
-import { ENTER_FULL, EXIT_FULL, Glyph, PEOPLE } from './Glyph';
+import { CARDS, ENTER_FULL, EXIT_FULL, Glyph, PEOPLE } from './Glyph';
 import { saveVolume } from './watchRules';
 import * as css from './styles.css';
 
@@ -32,6 +31,12 @@ const sameRect = (a: Rect | null, b: Rect | null) =>
     a.height === b.height &&
     a.above === b.above &&
     a.below === b.below);
+
+// What the left side of the bar needs, in pixels: the dot and the sound's plate with its slider,
+// then a name worth reading, then the Live tag.
+const SLIDER_ROOM = 188;
+const NAME_ROOM = 96;
+const TAG_ROOM = 64;
 
 // The bar hides this long after the pointer last moved over the share.
 const IDLE_MS = 2500;
@@ -76,13 +81,14 @@ const typing = (target: EventTarget | null) =>
   (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
 // The watched share's controls, as one video-player bar along its bottom edge: who is live and
-// the sound on the left, the call in the middle, the people column, fullscreen and stop watching
-// on the right. The top edge stays clear, where games draw their own HUD. Over the picture the
+// the sound on the left; back to the cards, the people column, fullscreen and stop watching on
+// the right. The call's own buttons stay in their bar under the call. The top edge stays clear, where games draw their own HUD. Over the picture the
 // bar fades while the pointer rests and comes back when it moves. Rendered inside the call embed's own box, so fullscreen
 // of that box keeps the bar.
 export function LiveOverlay({ callEmbed }: { callEmbed: CallEmbed }) {
   const { store, remotes } = useShares(callEmbed.control);
-  const watched = remotes.filter((share) => share.watching);
+  // Only what is on the stage: a share minimized into the grid is a card there (LiveTiles).
+  const watched = remotes.filter((share) => share.watching && !share.minimized);
   const peopleHidden = store?.getSnapshot().peopleHidden ?? false;
   const [rect, setRect] = useState<Rect | null>(null);
   const [awake, setAwake] = useState(true);
@@ -234,6 +240,21 @@ export function LiveOverlay({ callEmbed }: { callEmbed: CallEmbed }) {
     if (active) wake();
   }, [active, wake]);
 
+  // The left side's real width: it takes what the right side leaves, and drops the name and the
+  // slider's lying form when that is too little.
+  const leftRef = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  const hasBar = !!(store && active && rect && host);
+  useLayoutEffect(() => {
+    const left = leftRef.current;
+    if (!hasBar || !left) return undefined;
+    const measure = () => setRoom(left.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(left);
+    return () => observer.disconnect();
+  }, [hasBar]);
+
   if (!store || !active || !rect || !host) return null;
 
   // Under the picture, in the letterbox space, the bar covers nothing, so it stays; over the
@@ -241,13 +262,10 @@ export function LiveOverlay({ callEmbed }: { callEmbed: CallEmbed }) {
   const below = !fullscreen && rect.below >= 52 ? rect.below : null;
   const names = watched.map((share) => share.name).join(', ');
   const several = watched.length > 1;
-  // The bar's sides are equal columns around the call's buttons, so a share narrower than these
-  // keeps only the dot and the sound: the tag goes first, then the name.
-  // The same width spells out "Stop watching"; narrower, it says "Stop".
-  const showName = rect.width >= 760;
-  const showTag = rect.width >= 900 && !several;
+  // From 760 the right side spells out "Stop watching"; narrower, it says "Stop".
+  const spellStop = rect.width >= 760;
 
-  const who = (
+  const who = (showName: boolean, showTag: boolean) => (
     <div className={css.LiveWho} title={names}>
       <span className={css.LiveDot} />
       {showName && (
@@ -264,63 +282,123 @@ export function LiveOverlay({ callEmbed }: { callEmbed: CallEmbed }) {
   );
 
   // Every watched share keeps a speaker, even a silent one: a missing control read as a bug.
-  const sound = watched.map((share) =>
-    share.hasSound ? (
-      <div key={share.id} className={css.LiveVolume}>
+  const sound = (showSlider: boolean) =>
+    watched.map((share) =>
+      share.hasSound ? (
+        <div
+          key={share.id}
+          className={classNames(css.LiveVolume, !showSlider && css.LiveVolumeKey)}
+        >
+          <TipIconButton
+            label={`${
+              share.muted
+                ? tr('screen_share.unmute', 'Unmute share')
+                : tr('screen_share.mute', 'Mute share')
+            } (M)`}
+            // The standing slider takes the tip's place above the key.
+            hideTip={!showSlider}
+            className={classNames(css.LiveChipButton, share.muted && css.LiveOff)}
+            variant="Secondary"
+            fill="None"
+            size="400"
+            radii="300"
+            onClick={() => store.setMuted(share.id, !share.muted)}
+          >
+            <Icon size="200" src={share.muted ? Icons.VolumeMute : Icons.VolumeHigh} />
+          </TipIconButton>
+          {/* Short of room, the slider stands up over the key instead, shown while the pointer
+              or the keyboard is on it: the volume never goes away. */}
+          {showSlider ? (
+            <input
+              className={classNames(
+                css.Slider,
+                showSlider ? css.LiveVolumeSlider : css.LiveVolumeUpright
+              )}
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={share.muted ? 0 : share.volume}
+              aria-label={
+                several
+                  ? `${tr('screen_share.volume', 'Share volume')}: ${share.name}`
+                  : tr('screen_share.volume', 'Share volume')
+              }
+              onChange={(evt) => {
+                const volume = Number(evt.currentTarget.value);
+                if (share.muted && volume > 0) store.setMuted(share.id, false);
+                store.setVolume(share.id, volume);
+              }}
+              onPointerUp={(evt) => saveVolume(() => localStorage, Number(evt.currentTarget.value))}
+              onKeyUp={(evt) => saveVolume(() => localStorage, Number(evt.currentTarget.value))}
+            />
+          ) : (
+            <div className={css.LiveVolumePop}>
+              <div className={css.LiveVolumePopPlate}>
+                <input
+                  className={classNames(
+                    css.Slider,
+                    showSlider ? css.LiveVolumeSlider : css.LiveVolumeUpright
+                  )}
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={share.muted ? 0 : share.volume}
+                  aria-label={
+                    several
+                      ? `${tr('screen_share.volume', 'Share volume')}: ${share.name}`
+                      : tr('screen_share.volume', 'Share volume')
+                  }
+                  onChange={(evt) => {
+                    const volume = Number(evt.currentTarget.value);
+                    if (share.muted && volume > 0) store.setMuted(share.id, false);
+                    store.setVolume(share.id, volume);
+                  }}
+                  onPointerUp={(evt) =>
+                    saveVolume(() => localStorage, Number(evt.currentTarget.value))
+                  }
+                  onKeyUp={(evt) => saveVolume(() => localStorage, Number(evt.currentTarget.value))}
+                />
+                <Text size="T200">{share.muted ? 0 : Math.round(share.volume * 100)}%</Text>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
         <TipIconButton
-          label={`${
-            share.muted
-              ? tr('screen_share.unmute', 'Unmute share')
-              : tr('screen_share.mute', 'Mute share')
-          } (M)`}
-          className={classNames(css.LiveChipButton, share.muted && css.LiveOff)}
+          key={share.id}
+          label={tr('screen_share.silent', '{{name}} is sharing no sound', { name: share.name })}
+          className={classNames(css.LiveChipButton, css.LiveSilent)}
+          aria-disabled
           variant="Secondary"
           fill="None"
           size="400"
           radii="300"
-          onClick={() => store.setMuted(share.id, !share.muted)}
         >
-          <Icon size="200" src={share.muted ? Icons.VolumeMute : Icons.VolumeHigh} />
+          <Icon size="200" src={Icons.VolumeMute} />
         </TipIconButton>
-        <input
-          className={classNames(css.Slider, css.LiveVolumeSlider)}
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={share.muted ? 0 : share.volume}
-          aria-label={
-            several
-              ? `${tr('screen_share.volume', 'Share volume')}: ${share.name}`
-              : tr('screen_share.volume', 'Share volume')
-          }
-          onChange={(evt) => {
-            const volume = Number(evt.currentTarget.value);
-            if (share.muted && volume > 0) store.setMuted(share.id, false);
-            store.setVolume(share.id, volume);
-          }}
-          onPointerUp={(evt) => saveVolume(() => localStorage, Number(evt.currentTarget.value))}
-          onKeyUp={(evt) => saveVolume(() => localStorage, Number(evt.currentTarget.value))}
-        />
-      </div>
-    ) : (
+      )
+    );
+
+  const view = (
+    <>
+      {/* Back to the people and the other shares without stopping: this one keeps playing as a
+          card, so another share can be opened or this one stopped from there. */}
       <TipIconButton
-        key={share.id}
-        label={tr('screen_share.silent', '{{name}} is sharing no sound', { name: share.name })}
-        className={classNames(css.LiveChipButton, css.LiveSilent)}
-        aria-disabled
+        label={tr('screen_share.back_to_cards', 'Back to the cards')}
+        className={css.LiveChipButton}
         variant="Secondary"
         fill="None"
         size="400"
         radii="300"
+        onClick={() => {
+          if (document.fullscreenElement === host) document.exitFullscreen().catch(() => undefined);
+          watched.forEach((share) => store.setMinimized(share.id, true));
+        }}
       >
-        <Icon size="200" src={Icons.VolumeMute} />
+        <Glyph d={CARDS} />
       </TipIconButton>
-    )
-  );
-
-  const view = (
-    <>
       {!fullscreen && (
         <TipIconButton
           label={
@@ -367,12 +445,12 @@ export function LiveOverlay({ callEmbed }: { callEmbed: CallEmbed }) {
             size="400"
             radii="300"
             aria-label={stopLabel}
-            title={several || !showName ? stopLabel : undefined}
+            title={several || !spellStop ? stopLabel : undefined}
             onClick={() => store.unwatch(share.id)}
             before={<Icon size="200" src={Icons.EyeBlind} />}
           >
             <Text size="B400">
-              {showName
+              {spellStop
                 ? tr('screen_share.stop_watching', 'Stop watching')
                 : tr('screen_share.stop', 'Stop')}
             </Text>
@@ -407,20 +485,29 @@ export function LiveOverlay({ callEmbed }: { callEmbed: CallEmbed }) {
             }}
           />
         )}
-        <LiveCallButtons
-          callEmbed={callEmbed}
-          width={rect.width}
-          fullscreen={fullscreen}
-          below={below}
-          asleep={!awake && below === null}
-          left={
-            <>
-              {who}
-              {sound}
-            </>
-          }
-          right={view}
-        />
+        <div
+          className={classNames(
+            css.LiveCall,
+            css.LiveShareBar,
+            below !== null && css.LiveCallBelow,
+            !awake && below === null && css.LiveAsleep
+          )}
+          // Low in the free space, near the call's bottom edge, not glued to the picture.
+          style={below !== null ? { top: `calc(100% + ${Math.max(8, below - 56)}px)` } : undefined}
+        >
+          <div ref={leftRef} className={classNames(css.LiveCallLeft, css.LiveShareLeft)}>
+            {/* The share's volume is what the left side is for: with less room the tag goes
+                first, then the name, then the dot, and last the lying slider, which then stands
+                up over the key. */}
+            {room >= SLIDER_ROOM &&
+              who(
+                room >= SLIDER_ROOM + NAME_ROOM,
+                room >= SLIDER_ROOM + NAME_ROOM + TAG_ROOM && !several
+              )}
+            {sound(room >= SLIDER_ROOM)}
+          </div>
+          <div className={classNames(css.LiveCallRight, css.LiveShareRight)}>{view}</div>
+        </div>
       </div>
     </div>,
     host
