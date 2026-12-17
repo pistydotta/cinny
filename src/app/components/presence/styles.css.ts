@@ -17,6 +17,11 @@ export const AvatarPresenceBadge = style({
   display: 'flex',
   padding: config.borderWidth.B600,
   backgroundColor: 'inherit',
-  borderRadius: config.radii.Pill,
+  borderRadius: config.radii.Round,
   overflow: 'hidden',
+});
+
+// Our theme makes folds' Pill 4px, which turns a larger dot into a square.
+export const PresenceDot = style({
+  borderRadius: config.radii.Round,
 });

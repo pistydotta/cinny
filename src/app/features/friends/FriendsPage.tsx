@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAtomValue } from 'jotai';
-import { Box, Icon, Icons, Input, Scroll, Spinner, Text, color, config } from 'folds';
-import { Page, PageContent, PageContentCenter } from '../../components/page';
+import { ChevronUp, Link2, Search, UserPlus } from 'lucide-react';
+import { Box, Button, Icon, Icons, Input, Scroll, Spinner, Text, color, config } from 'folds';
+import { Page } from '../../components/page';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { getHomePath } from '../../pages/pathUtils';
@@ -52,6 +53,8 @@ export function FriendsPage() {
   const { lists, error } = useFriends();
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
+  const [panel, setPanel] = useState<'add' | 'invite'>();
+  const username = useRef<HTMLInputElement>(null);
   const calls = useFriendsInCalls();
   const { tables } = useLiveTables();
 
@@ -67,21 +70,26 @@ export function FriendsPage() {
   const presenceOf = (userId: string) => mx.getUser(userId)?.presence;
 
   const friends = lists
-    ? sortFriends(lists.friends, presenceOf, (id) => friendDisplayName(mx, id)).filter(matches)
+    ? sortFriends(lists.friends, presenceOf, (id) => friendDisplayName(mx, id))
     : [];
-  const online = friends.filter((f) => isOnline(presenceOf(f.userId)));
-  const offline = friends.filter((f) => !isOnline(presenceOf(f.userId)));
-  const incoming = lists?.incoming.filter(matches) ?? [];
-  const outgoing = lists?.outgoing.filter(matches) ?? [];
+  const present = ({ userId }: { userId: string }) => isOnline(presenceOf(userId));
+  const active = friends.filter(present);
+  const online = active.filter(matches);
+  const offline = tab === 'all' ? friends.filter((f) => !present(f) && matches(f)) : [];
+  const incoming = tab === 'all' ? lists?.incoming.filter(matches) ?? [] : [];
+  const outgoing = tab === 'all' ? lists?.outgoing.filter(matches) ?? [] : [];
   const requests = incoming.length + outgoing.length;
+  const nobody = lists && !friends.length && !lists.incoming.length && !lists.outgoing.length;
+  const nothingShown = !requests && !online.length && !offline.length;
 
-  const nobody = lists && lists.friends.length === 0 && requests === 0;
-  const nothingShown =
-    lists &&
-    !nobody &&
-    requests === 0 &&
-    online.length === 0 &&
-    (tab === 'online' || offline.length === 0);
+  const showAdd = () => {
+    setPanel('add');
+    requestAnimationFrame(() => username.current?.focus());
+  };
+  const reset = () => {
+    setQuery('');
+    setTab('all');
+  };
 
   const renderList = () => {
     if (!lists) {
@@ -93,8 +101,38 @@ export function FriendsPage() {
     }
     if (nobody) {
       return (
-        <EmptyState icon={Icons.User} title={tr('friends.none_yet', 'No friends yet')}>
+        <EmptyState
+          icon={Icons.User}
+          title={tr('friends.none_yet', 'No friends yet')}
+          action={
+            <Button size="400" variant="Primary" fill="Solid" radii="300" onClick={showAdd}>
+              <Text size="B400">{tr('friends.add_friend', 'Add friend')}</Text>
+            </Button>
+          }
+        >
           {tr('friends.none_yet_line', 'Add someone by their username to see them here.')}
+        </EmptyState>
+      );
+    }
+    if (nothingShown) {
+      const searching = !!query.trim();
+      return (
+        <EmptyState
+          icon={searching ? Icons.Search : Icons.User}
+          title={
+            searching
+              ? tr('friends.no_match', 'Nobody found')
+              : tr('friends.none_online', 'No friends online')
+          }
+          action={
+            <Button variant="Secondary" fill="Soft" outlined size="400" radii="300" onClick={reset}>
+              <Text size="B400">{tr('friends.show_all', 'Show all friends')}</Text>
+            </Button>
+          }
+        >
+          {searching
+            ? tr('friends.no_match_line', 'No friend matches “{{query}}”.', { query: query.trim() })
+            : tr('friends.none_online_line', 'Friends who are online show up here.')}
         </EmptyState>
       );
     }
@@ -126,7 +164,7 @@ export function FriendsPage() {
             </ListPanel>
           </ListSection>
         )}
-        {tab === 'all' && offline.length > 0 && (
+        {offline.length > 0 && (
           <ListSection label={tr('friends.offline_n', 'Offline · {{n}}', { n: offline.length })}>
             <ListPanel>
               {offline.map((f) => (
@@ -135,18 +173,6 @@ export function FriendsPage() {
             </ListPanel>
           </ListSection>
         )}
-        {nothingShown &&
-          (query.trim() ? (
-            <EmptyState icon={Icons.Search} title={tr('friends.no_match', 'Nobody found')}>
-              {tr('friends.no_match_line', 'No friend matches “{{query}}”.', {
-                query: query.trim(),
-              })}
-            </EmptyState>
-          ) : (
-            <EmptyState icon={Icons.User} title={tr('friends.none_online', 'No friends online')}>
-              {tr('friends.none_online_line', 'Friends who are online show up here.')}
-            </EmptyState>
-          ))}
       </>
     );
   };
@@ -157,65 +183,116 @@ export function FriendsPage() {
       {screenSize === ScreenSize.Mobile && <FriendsPoller />}
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
-          <PageContent>
-            <PageContentCenter>
-              <Box direction="Column" gap="500">
-                <PageHeader
-                  title={tr('friends.title', 'Friends')}
-                  onBack={() => navigate(getHomePath())}
-                  tabs={
-                    <PageTabs label={tr('friends.title', 'Friends')}>
-                      <PageTab selected={tab === 'all'} onClick={() => setTab('all')}>
-                        {tr('friends.tab.all', 'All')}
-                      </PageTab>
-                      <PageTab selected={tab === 'online'} onClick={() => setTab('online')}>
-                        {tr('friends.tab.online', 'Online')}
-                      </PageTab>
-                    </PageTabs>
-                  }
-                  action={
-                    <Input
-                      className={css.Search}
-                      type="search"
-                      size="300"
-                      radii="300"
-                      variant="SurfaceVariant"
-                      value={query}
-                      onChange={(evt) => setQuery(evt.currentTarget.value)}
-                      placeholder={tr('friends.search', 'Search friends')}
-                      aria-label={tr('friends.search', 'Search friends')}
-                      before={<Icon size="100" src={Icons.Search} />}
-                    />
-                  }
-                />
-                {error && (
-                  <Box
-                    role="alert"
-                    alignItems="Center"
-                    gap="200"
-                    style={{
-                      padding: config.space.S300,
-                      borderRadius: config.radii.R400,
-                      backgroundColor: color.Warning.Container,
-                      color: color.Warning.OnContainer,
-                    }}
+          <div className={css.Content}>
+            <PageHeader
+              className={css.Header}
+              title={tr('friends.title', 'Friends')}
+              onBack={() => navigate(getHomePath())}
+              tabs={
+                <PageTabs label={tr('friends.title', 'Friends')}>
+                  <PageTab
+                    count={friends.length}
+                    selected={tab === 'all'}
+                    onClick={() => setTab('all')}
                   >
-                    <Icon size="100" src={Icons.Warning} />
-                    <Text size="T300">
-                      {tr('friends.service_down', "Couldn't reach the friends service. Retrying…")}
-                    </Text>
-                  </Box>
-                )}
-                <div className={css.Layout}>
-                  <div className={css.List}>{renderList()}</div>
-                  <aside className={css.Aside}>
-                    <AddFriend />
-                    <InviteLink />
-                  </aside>
-                </div>
+                    {tr('friends.tab.all', 'All')}
+                  </PageTab>
+                  <PageTab
+                    count={active.length}
+                    selected={tab === 'online'}
+                    onClick={() => setTab('online')}
+                  >
+                    {tr('friends.tab.online', 'Online')}
+                  </PageTab>
+                </PageTabs>
+              }
+              action={
+                <Input
+                  className={css.Search}
+                  type="search"
+                  size="400"
+                  radii="300"
+                  variant="SurfaceVariant"
+                  value={query}
+                  onChange={(evt) => {
+                    setQuery(evt.currentTarget.value);
+                    setPanel(undefined);
+                  }}
+                  placeholder={tr('friends.search', 'Search friends')}
+                  aria-label={tr('friends.search', 'Search friends')}
+                  before={<Search size={18} aria-hidden />}
+                />
+              }
+            />
+            {error && (
+              <Box
+                role="alert"
+                alignItems="Center"
+                gap="200"
+                style={{
+                  padding: config.space.S300,
+                  borderRadius: config.radii.R400,
+                  backgroundColor: color.Warning.Container,
+                  color: color.Warning.OnContainer,
+                }}
+              >
+                <Icon size="100" src={Icons.Warning} />
+                <Text size="T300">
+                  {tr('friends.service_down', "Couldn't reach the friends service. Retrying…")}
+                </Text>
               </Box>
-            </PageContentCenter>
-          </PageContent>
+            )}
+            <div className={css.Layout}>
+              <aside className={css.Aside}>
+                <div className={css.Shortcuts}>
+                  <Button
+                    size="400"
+                    radii="300"
+                    variant="Primary"
+                    fill="Solid"
+                    before={
+                      panel === 'add' ? (
+                        <ChevronUp size={17} aria-hidden />
+                      ) : (
+                        <UserPlus size={17} aria-hidden />
+                      )
+                    }
+                    aria-controls="friend-add"
+                    aria-expanded={panel === 'add'}
+                    onClick={() => (panel === 'add' ? setPanel(undefined) : showAdd())}
+                  >
+                    <Text size="B400">{tr('friends.add_short', 'Add')}</Text>
+                  </Button>
+                  <Button
+                    size="400"
+                    radii="300"
+                    variant="Secondary"
+                    fill="Soft"
+                    outlined
+                    before={
+                      panel === 'invite' ? (
+                        <ChevronUp size={17} aria-hidden />
+                      ) : (
+                        <Link2 size={17} aria-hidden />
+                      )
+                    }
+                    aria-controls="friend-invite"
+                    aria-expanded={panel === 'invite'}
+                    onClick={() => setPanel(panel === 'invite' ? undefined : 'invite')}
+                  >
+                    <Text size="B400">{tr('friends.invite_short', 'Invite')}</Text>
+                  </Button>
+                </div>
+                <div id="friend-add" className={css.Panel} data-open={panel === 'add'}>
+                  <AddFriend inputRef={username} />
+                </div>
+                <div id="friend-invite" className={css.Panel} data-open={panel === 'invite'}>
+                  <InviteLink />
+                </div>
+              </aside>
+              <div className={css.List}>{renderList()}</div>
+            </div>
+          </div>
         </Scroll>
       </Box>
     </Page>

@@ -19,7 +19,8 @@ export class FriendsApiError extends Error {
 
 export const expandUserId = (input: string, domain: string): string => {
   const id = input.trim().toLowerCase();
-  return id.startsWith('@') ? id : `@${id}:${domain}`;
+  if (id.startsWith('@') && id.includes(':')) return id;
+  return `@${id.replace(/^@/, '')}:${domain}`;
 };
 
 const errorFromResponse = async (res: Response): Promise<FriendsApiError> => {

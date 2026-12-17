@@ -49,6 +49,7 @@ export function PresenceBadge({ presence, status, size }: PresenceBadgeProps) {
         <Badge
           aria-labelledby={badgeLabelId}
           ref={triggerRef}
+          className={css.PresenceDot}
           size={size}
           variant={PresenceToColor[presence]}
           fill={presence === Presence.Offline ? 'Soft' : 'Solid'}

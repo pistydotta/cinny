@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useId } from 'react';
 import classNames from 'classnames';
 import { useNavigate } from 'react-router-dom';
-import { Icon, Icons } from 'folds';
+import { Gamepad2, Headphones, MessageSquare } from 'lucide-react';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { Presence, useUserPresence } from '../../hooks/useUserPresence';
 import { AvatarPresence, PresenceBadge } from '../../components/presence';
@@ -29,6 +29,7 @@ type FriendRowProps = {
 export function FriendRow({ userId, call, game }: FriendRowProps) {
   const mx = useMatrixClient();
   const navigate = useNavigate();
+  const detailId = useId();
   const presence = useUserPresence(userId);
   const online = isOnline(presence?.presence);
   const lastSeen = useLastSeen(userId, !online, presence?.presence);
@@ -43,6 +44,7 @@ export function FriendRow({ userId, call, game }: FriendRowProps) {
     ? activityLabel(presence?.presence, call, game)
     : seenLabel(lastSeen, Date.now());
 
+  const Activity = call ? Headphones : Gamepad2;
   return (
     <ListRow
       as="button"
@@ -50,6 +52,7 @@ export function FriendRow({ userId, call, game }: FriendRowProps) {
       interactive
       className={classNames(css.FriendButton, !online && css.Offline)}
       onClick={handleMessage}
+      aria-describedby={detailId}
       aria-label={tr('friends.message_name', 'Message {{name}}', { name })}
     >
       <AvatarPresence
@@ -58,17 +61,24 @@ export function FriendRow({ userId, call, game }: FriendRowProps) {
           <PresenceBadge
             presence={online && presence ? presence.presence : Presence.Offline}
             status={presence?.status}
-            size="200"
+            size="300"
           />
         }
       >
-        <FriendAvatar userId={userId} />
+        <FriendAvatar large userId={userId} />
       </AvatarPresence>
       <span className={css.Who}>
-        <span className={css.Name}>{name}</span>
-        <span className={css.Detail}>{detail}</span>
+        <span className={css.Name} title={userId}>
+          {name}
+        </span>
+        <span className={css.Activity}>
+          {online && (call || game) && <Activity size={15} aria-hidden />}
+          <span id={detailId} className={css.Detail} title={detail}>
+            {detail}
+          </span>
+        </span>
       </span>
-      <Icon className={css.RowIcon} size="100" src={Icons.Message} />
+      <MessageSquare className={css.RowIcon} size={19} aria-hidden />
     </ListRow>
   );
 }

@@ -22,6 +22,9 @@ describe('expandUserId', () => {
   it('expands bare names, trimming and lowercasing', () => {
     expect(expandUserId('  Kist ', 'blazeroom.com.br')).toBe('@kist:blazeroom.com.br');
   });
+  it('accepts a pasted @handle on the local server', () => {
+    expect(expandUserId(' @Sam ', 'chat.test')).toBe('@sam:chat.test');
+  });
   it('passes full ids through lowercased', () => {
     expect(expandUserId(' @Kist:Other.org ', 'blazeroom.com.br')).toBe('@kist:other.org');
   });
