@@ -1,6 +1,6 @@
 {
   "forge.animated_divider": "Divisor animado",
-  "forge.animated_divider_description": "A linha ao lado da lista de salas brilha e uma faísca desce por ela.",
+  "forge.animated_divider_description": "Uma faísca desce pelo divisor da lista de salas e forma uma ondinha no rodapé.",
   "invite_dialog.title_room": "Convidar para #{{name}}",
   "invite_dialog.title_space": "Convidar para {{name}}",
   "invite_dialog.search": "Buscar por nome ou @usuário",

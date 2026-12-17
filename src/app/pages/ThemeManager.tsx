@@ -39,7 +39,7 @@ export function AuthRouteThemeManager({ children }: { children: ReactNode }) {
 
     document.body.classList.add(...activeTheme.classNames);
 
-    // shell.css.ts freezes the room-list divider spark when this class is present.
+    // dividerWave.css.ts hides the room-list divider spark when this class is present.
     if (!animatedDivider) {
       document.body.classList.add('forge-static-divider');
     }

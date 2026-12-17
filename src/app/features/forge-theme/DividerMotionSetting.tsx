@@ -6,7 +6,7 @@ import { settingsAtom } from '../../state/settings';
 import { tr } from '../translation/tr';
 
 // Toggles the animated spark on the room-list divider. ThemeManager turns the choice into the
-// `forge-static-divider` body class, which shell.css.ts reads to freeze the effect.
+// `forge-static-divider` body class, which dividerWave.css.ts reads to freeze the effect.
 export function DividerMotionSetting() {
   const [animatedDivider, setAnimatedDivider] = useSetting(settingsAtom, 'animatedDivider');
 
@@ -15,7 +15,7 @@ export function DividerMotionSetting() {
       title={tr('forge.animated_divider', 'Animated divider')}
       description={tr(
         'forge.animated_divider_description',
-        'The line beside the room list glows and a spark glides down it.'
+        'A spark travels down the room list divider and ripples out at the bottom.'
       )}
       after={
         <Switch
