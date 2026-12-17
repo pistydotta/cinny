@@ -5,7 +5,6 @@ import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
 import { useDeviceIds, useDeviceList, useSplitCurrentDevice } from '../../../hooks/useDeviceList';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { LocalBackup } from './LocalBackup';
 import { DeviceLogoutBtn, DeviceKeyDetails, DeviceTile, DeviceTilePlaceholder } from './DeviceTile';
 import { OtherDevices } from './OtherDevices';
 import {
@@ -80,8 +79,7 @@ export function DeviceSections() {
           gap="400"
         >
           <SettingTile
-            title="Device Verification"
-            description="To verify device identity and grant access to encrypted messages."
+            title={tr('settings.verify', 'Device verification')}
             after={
               <>
                 <EnableVerification visible={!crossSigningActive} />
@@ -148,7 +146,6 @@ export function DeviceSections() {
           }
         />
       )}
-      <LocalBackup />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ManagedUser } from '../../admin/adminApi';
-import { readOnlyReason, sortAccounts, switchableRole } from './accountRules';
+import { accountStatus, readOnlyReason, sortAccounts, switchableRole } from './accountRules';
 
 const account = (over: Partial<ManagedUser>): ManagedUser => ({
   userId: '@ana:x',
@@ -47,5 +47,13 @@ describe('sortAccounts', () => {
       account({ userId: '@x2:x', displayName: 'Carla' }),
     ]);
     expect(sorted.map((user) => user.userId)).toEqual(['@x1:x', '@bob:x', '@x2:x', '@zed:x']);
+  });
+});
+
+describe('accountStatus', () => {
+  it('counts a locked, deactivated account only under deactivated', () => {
+    expect(accountStatus(account({}))).toBe('active');
+    expect(accountStatus(account({ locked: true }))).toBe('locked');
+    expect(accountStatus(account({ locked: true, deactivated: true }))).toBe('deactivated');
   });
 });

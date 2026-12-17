@@ -13,7 +13,7 @@ import {
 } from '../../../components/AccountDataEditor';
 import { copyToClipboard } from '../../../utils/dom';
 import { AccountData } from './AccountData';
-import { SettingsSection , SectionTitle } from '../SettingsPage';
+import { SettingsColumn, SettingsColumns, SettingsSection, SectionTitle } from '../SettingsPage';
 import { HiddenEventsSetting } from '../general';
 import { ClearCacheSetting } from '../about';
 import { tr } from '../../translation/tr';
@@ -64,25 +64,27 @@ export function DeveloperTools({ requestClose }: DeveloperToolsProps) {
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>
-            <Box direction="Column" gap="700">
-              <SettingsSection
-                title={tr('settings.section.timeline', 'Timeline')}
-                description={tr(
-                  'settings.about_section.debug_timeline',
-                  'See what the app normally hides.'
-                )}
-              >
-                <HiddenEventsSetting />
-              </SettingsSection>
-              <SettingsSection
-                title={tr('settings.section.local_data', 'Local data')}
-                description={tr(
-                  'settings.about_section.local_data',
-                  "What's stored on this device."
-                )}
-              >
-                <ClearCacheSetting />
-              </SettingsSection>
+            <SettingsColumns>
+              <SettingsColumn>
+                <SettingsSection
+                  title={tr('settings.section.timeline', 'Timeline')}
+                  description={tr(
+                    'settings.about_section.debug_timeline',
+                    'See what the app normally hides.'
+                  )}
+                >
+                  <HiddenEventsSetting />
+                </SettingsSection>
+                <SettingsSection
+                  title={tr('settings.section.local_data', 'Local data')}
+                  description={tr(
+                    'settings.about_section.local_data',
+                    "What's stored on this device."
+                  )}
+                >
+                  <ClearCacheSetting />
+                </SettingsSection>
+              </SettingsColumn>
               <Box direction="Column" gap="100">
                 <SectionTitle
                   title={tr('settings.section.developer', 'Developer')}
@@ -102,6 +104,7 @@ export function DeveloperTools({ requestClose }: DeveloperToolsProps) {
                     after={
                       <Switch
                         variant="Primary"
+                        aria-label={tr('settings.developer_tools', 'Developer tools')}
                         value={developerTools}
                         onChange={setDeveloperTools}
                       />
@@ -143,7 +146,7 @@ export function DeveloperTools({ requestClose }: DeveloperToolsProps) {
                   onSelect={setAccountDataType}
                 />
               )}
-            </Box>
+            </SettingsColumns>
           </PageContent>
         </Scroll>
       </Box>

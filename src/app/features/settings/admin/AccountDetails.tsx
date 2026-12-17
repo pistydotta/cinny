@@ -209,6 +209,11 @@ function PasswordRow({ user, act }: { user: ManagedUser; act: Action }) {
   );
 }
 
+// On narrow panels the list disappears. Move focus to the way back once on mount.
+const focusBack = (button: HTMLButtonElement | null) => {
+  if (button?.offsetWidth) button.focus();
+};
+
 type AccountDetailsProps = {
   user: ManagedUser;
   act: Action;
@@ -225,6 +230,7 @@ export function AccountDetails({ user, act, onBack }: AccountDetailsProps) {
     <div className={css.Details}>
       <Button
         className={css.Back}
+        ref={focusBack}
         size="300"
         variant="Secondary"
         fill="None"

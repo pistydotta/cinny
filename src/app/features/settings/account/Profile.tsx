@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Text,
@@ -17,6 +17,9 @@ import {
   config,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { Pencil } from 'lucide-react';
+import { MatrixId } from './MatrixId';
+import * as css from './account.css';
 import { SettingTile } from '../../../components/setting-tile';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { UserProfile, useUserProfile } from '../../../hooks/useUserProfile';
@@ -35,7 +38,6 @@ import { useCapabilities } from '../../../hooks/useCapabilities';
 import { DescriptionField } from '../../profile-description/DescriptionField';
 import { ProfileDraft } from '../../profile-description/useProfileDraft';
 import { Field as FieldStyle } from '../../settings-shell/settingsShell.css';
-import { SectionTitle, SettingsRow } from '../SettingsPage';
 import { tr } from '../../translation/tr';
 
 type ProfileProps = {
@@ -99,9 +101,8 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
           {tr('account_settings.avatar', 'Avatar')}
         </Text>
       }
-      description={tr('settings.about_section.profile', 'How others see you.')}
       before={
-        <Avatar size="400" radii="300">
+        <Avatar size="500" radii="300">
           <UserAvatar
             userId={userId}
             src={avatarUrl}
@@ -111,7 +112,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
       }
       after={
         !uploadAtom && (
-          <Box gap="200">
+          <Box gap="200" wrap="Wrap">
             {avatarUrl && (
               <Button
                 size="300"
@@ -196,7 +197,12 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
                 <Box grow="Yes">
                   <Text size="H4">{tr('account_settings.remove_avatar', 'Remove Avatar')}</Text>
                 </Box>
-                <IconButton size="300" onClick={() => setAlertRemove(false)} radii="300">
+                <IconButton
+                  aria-label={tr('settings.close', 'Close')}
+                  size="300"
+                  onClick={() => setAlertRemove(false)}
+                  radii="300"
+                >
                   <Icon src={Icons.Cross} />
                 </IconButton>
               </Header>
@@ -226,6 +232,10 @@ type DraftProps = { draft: ProfileDraft };
 function ProfileDisplayName({ draft }: DraftProps) {
   const capabilities = useCapabilities();
   const disableSetDisplayname = capabilities['m.set_displayname']?.enabled === false;
+  const nameField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    nameField.current?.focus();
+  }, []);
   const label = tr('account_settings.display_name', 'Display Name');
 
   return (
@@ -237,6 +247,8 @@ function ProfileDisplayName({ draft }: DraftProps) {
       }
       after={
         <Input
+          ref={nameField}
+          autoComplete="nickname"
           className={FieldStyle}
           aria-label={label}
           value={draft.name}
@@ -255,21 +267,70 @@ function ProfileDisplayName({ draft }: DraftProps) {
 
 export function Profile({ draft }: DraftProps) {
   const mx = useMatrixClient();
-  const userId = mx.getUserId()!;
+  const userId = mx.getSafeUserId();
   const profile = useUserProfile(userId);
+  const useAuthentication = useMediaAuthentication();
+
+  const [editing, setEditing] = useState(draft.changed);
+  const wasSaving = useRef(false);
+  useEffect(() => {
+    if (wasSaving.current && !draft.saving && !draft.failed) setEditing(false);
+    wasSaving.current = draft.saving;
+  }, [draft.saving, draft.failed]);
+
+  const avatarUrl = profile.avatarUrl
+    ? mxcUrlToHttp(mx, profile.avatarUrl, useAuthentication, 384, 384, 'crop') ?? undefined
+    : undefined;
+  const keywords = [
+    tr('account_settings.edit', 'Edit profile'),
+    tr('account_settings.copy_id', 'Copy Matrix ID'),
+    tr('settings.section.profile', 'Profile'),
+    tr('account_settings.display_name', 'Display name'),
+    tr('account_settings.avatar', 'Avatar'),
+    tr('profile_description.title', 'Description'),
+    tr('account_settings.matrix_id', 'Matrix ID'),
+    userId,
+  ].join(' ');
 
   return (
-    <Box direction="Column" gap="100">
-      <SectionTitle title={tr('settings.section.profile', 'Profile')} />
-      <SettingsRow>
-        <ProfileAvatar userId={userId} profile={profile} />
-      </SettingsRow>
-      <SettingsRow>
-        <ProfileDisplayName draft={draft} />
-      </SettingsRow>
-      <SettingsRow>
-        <DescriptionField draft={draft} />
-      </SettingsRow>
-    </Box>
+    <section className={css.Profile} data-settings-row={keywords}>
+      {editing ? (
+        <div className={css.Editor}>
+          <ProfileAvatar userId={userId} profile={profile} />
+          <ProfileDisplayName draft={draft} />
+          <DescriptionField draft={draft} />
+          {!draft.changed && (
+            <button type="button" className={css.Outline} onClick={() => setEditing(false)}>
+              {tr('account_settings.done', 'Done')}
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <Avatar size="500" className={css.Picture}>
+            <UserAvatar
+              userId={userId}
+              src={avatarUrl}
+              renderFallback={() => (
+                <span className={css.Initials}>{nameInitials(draft.name)}</span>
+              )}
+            />
+          </Avatar>
+          <div className={css.Identity}>
+            <h2 className={css.Name} dir="auto">
+              {draft.name}
+            </h2>
+            <MatrixId userId={userId} />
+            <p className={css.Bio} dir="auto">
+              {draft.description || tr('account_settings.no_description', 'No description')}
+            </p>
+          </div>
+          <button type="button" className={css.Edit} onClick={() => setEditing(true)}>
+            <Pencil size="1.15em" aria-hidden />
+            {tr('account_settings.edit', 'Edit profile')}
+          </button>
+        </>
+      )}
+    </section>
   );
 }

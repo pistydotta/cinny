@@ -7,6 +7,8 @@ import { AllMessagesNotifications } from './AllMessages';
 import { SpecialMessagesNotifications } from './SpecialMessages';
 import { KeywordMessagesNotifications } from './KeywordMessages';
 
+import { SettingsColumn, SettingsColumns } from '../SettingsPage';
+
 type NotificationsProps = {
   requestClose: () => void;
 };
@@ -30,12 +32,16 @@ export function Notifications({ requestClose }: NotificationsProps) {
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>
-            <Box direction="Column" gap="700">
-              <SystemNotification />
-              <AllMessagesNotifications />
-              <SpecialMessagesNotifications />
-              <KeywordMessagesNotifications />
-            </Box>
+            <SettingsColumns>
+              <SettingsColumn>
+                <SystemNotification />
+                <KeywordMessagesNotifications />
+              </SettingsColumn>
+              <SettingsColumn>
+                <AllMessagesNotifications />
+                <SpecialMessagesNotifications />
+              </SettingsColumn>
+            </SettingsColumns>
           </PageContent>
         </Scroll>
       </Box>

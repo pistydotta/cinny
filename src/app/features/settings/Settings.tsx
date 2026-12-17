@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Icons, IconSrc, Overlay, OverlayBackdrop, OverlayCenter } from 'folds';
+import { Overlay, OverlayBackdrop, OverlayCenter } from 'folds';
 import FocusTrap from 'focus-trap-react';
 import { AppearanceSettings, ChatSettings, VoiceSettings } from './general';
 import { Account } from './account';
@@ -14,6 +14,8 @@ import { useAdminRole } from '../admin/useAdminApi';
 import { AdminRole } from '../admin/adminApi';
 import { stopPropagation } from '../../utils/keyboard';
 import { LogoutDialog } from '../../components/LogoutDialog';
+import { useMatrixClient } from '../../hooks/useMatrixClient';
+import { useProfileDraft } from '../profile-description/useProfileDraft';
 import { SettingsShell } from '../settings-shell';
 
 export enum SettingsPages {
@@ -32,7 +34,6 @@ export enum SettingsPages {
 type SettingsMenuItem = {
   page: SettingsPages;
   name: string;
-  icon: IconSrc;
 };
 
 const useSettingsMenuItems = (adminRole: AdminRole): SettingsMenuItem[] => {
@@ -42,56 +43,46 @@ const useSettingsMenuItems = (adminRole: AdminRole): SettingsMenuItem[] => {
       {
         page: SettingsPages.AccountPage,
         name: tr('settings.tab.account', 'Account'),
-        icon: Icons.User,
       },
       {
         page: SettingsPages.AppearancePage,
         name: tr('settings.tab.appearance', 'Appearance'),
-        icon: Icons.Setting,
       },
       {
         page: SettingsPages.ChatsPage,
         name: tr('settings.tab.chats', 'Chats'),
-        icon: Icons.Message,
       },
       {
         page: SettingsPages.NotificationPage,
         name: tr('settings.tab.notifications', 'Notifications'),
-        icon: Icons.Bell,
       },
       {
         page: SettingsPages.VoicePage,
         name: tr('settings.tab.voice', 'Voice & video'),
-        icon: Icons.Mic,
       },
       {
         page: SettingsPages.PrivacyPage,
         name: tr('settings.tab.privacy', 'Privacy & security'),
-        icon: Icons.Lock,
       },
       {
         page: SettingsPages.EmojisStickersPage,
         name: tr('settings.tab.emojis', 'Emojis & Stickers'),
-        icon: Icons.Smile,
       },
       {
         page: SettingsPages.AdvancedPage,
         name: tr('settings.tab.advanced', 'Advanced'),
-        icon: Icons.Terminal,
       },
       ...(isServerAdmin
         ? [
             {
               page: SettingsPages.AdminPage,
               name: tr('settings.tab.admin', 'Admin'),
-              icon: Icons.ShieldUser,
             },
           ]
         : []),
       {
         page: SettingsPages.AboutPage,
         name: tr('settings.tab.help_about', 'Help & about'),
-        icon: Icons.Info,
       },
     ],
     [isServerAdmin]
@@ -107,18 +98,23 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
     initialPage ?? SettingsPages.AccountPage
   );
   const [logout, setLogout] = useState(false);
+  // A visit to another tab shouldn't discard a half-written profile.
+  const mx = useMatrixClient();
+  const draft = useProfileDraft(mx.getSafeUserId());
   const adminRole = useAdminRole();
   const menuItems = useSettingsMenuItems(adminRole);
 
   return (
     <SettingsShell
       tabs={menuItems}
+      searchable={activePage !== SettingsPages.AdminPage}
       activePage={activePage}
       onSelect={setActivePage}
       requestClose={requestClose}
-      onLogout={() => setLogout(true)}
     >
-      {activePage === SettingsPages.AccountPage && <Account requestClose={requestClose} />}
+      {activePage === SettingsPages.AccountPage && (
+        <Account onLogout={() => setLogout(true)} draft={draft} />
+      )}
       {activePage === SettingsPages.AppearancePage && (
         <AppearanceSettings requestClose={requestClose} />
       )}

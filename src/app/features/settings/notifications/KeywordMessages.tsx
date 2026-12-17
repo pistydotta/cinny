@@ -67,6 +67,7 @@ function KeywordInput() {
         <Input
           required
           name="keywordInput"
+          aria-label={tr('settings.section.keywords', 'Keywords')}
           value={keyword}
           onChange={handleChange}
           variant="Secondary"

@@ -1,7 +1,8 @@
 import React from 'react';
-import { SettingsPage } from '../SettingsPage';
+import { SettingsColumn, SettingsPage } from '../SettingsPage';
 import { ActivityPrivacy } from '../general';
 import { IgnoredUserList } from '../account/IgnoredUserList';
+import { LocalBackup } from '../devices/LocalBackup';
 import { DeviceSections } from '../devices';
 import { tr } from '../../translation/tr';
 
@@ -14,9 +15,14 @@ export function Privacy({ requestClose }: PrivacyProps) {
       title={tr('settings.tab.privacy', 'Privacy & security')}
       requestClose={requestClose}
     >
-      <ActivityPrivacy />
-      <IgnoredUserList />
-      <DeviceSections />
+      <SettingsColumn>
+        <ActivityPrivacy />
+        <IgnoredUserList />
+        <LocalBackup />
+      </SettingsColumn>
+      <SettingsColumn>
+        <DeviceSections />
+      </SettingsColumn>
     </SettingsPage>
   );
 }

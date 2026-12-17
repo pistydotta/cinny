@@ -10,7 +10,6 @@ import {
   AvatarImage,
   AvatarFallback,
   config,
-  Spinner,
   Menu,
   RectCords,
   PopOut,
@@ -44,6 +43,7 @@ import { AccountDataEvent } from '../../../../types/matrix/accountData';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { stopPropagation } from '../../../utils/keyboard';
 import { TipIconButton } from '../../tooltips/TipIconButton';
+import { SaveBar } from '../../settings-shell';
 import { tr } from '../../translation/tr';
 import { SectionTitle } from '../SettingsPage';
 
@@ -110,7 +110,7 @@ function GlobalPackSelector({
       <Header size="400" variant="Surface" style={{ padding: `0 ${config.space.S300}` }}>
         <Box grow="Yes">
           <Text size="L400" truncate>
-            Room Packs
+            {tr('settings.pack_rooms', 'Room packs')}
           </Text>
         </Box>
         <Box shrink="No">
@@ -120,7 +120,11 @@ function GlobalPackSelector({
             outlined={hasSelected}
             onClick={() => onSelect(selected)}
           >
-            <Text size="B300">{hasSelected ? 'Save' : 'Close'}</Text>
+            <Text size="B300">
+              {hasSelected
+                ? tr('settings.pack_add', 'Add selected')
+                : tr('settings.close', 'Close')}
+            </Text>
           </Chip>
         </Box>
       </Header>
@@ -142,7 +146,7 @@ function GlobalPackSelector({
               if (!room) return null;
               const roomPackAddresses = roomPacks
                 .map((pack) => pack.address)
-                .filter((addr) => addr !== undefined);
+                .filter((addr): addr is PackAddress => addr !== undefined);
               const allSelected = roomPackAddresses.every((addr) =>
                 selected.find((address) => packAddressEqual(addr, address))
               );
@@ -165,7 +169,11 @@ function GlobalPackSelector({
                           addSelected(roomPackAddresses);
                         }}
                       >
-                        <Text size="B300">{allSelected ? 'Unselect All' : 'Select All'}</Text>
+                        <Text size="B300">
+                          {allSelected
+                            ? tr('settings.pack_none', 'Unselect all')
+                            : tr('settings.pack_all', 'Select all')}
+                        </Text>
                       </Chip>
                     </Box>
                   </Box>
@@ -187,7 +195,7 @@ function GlobalPackSelector({
                         gap="400"
                       >
                         <SettingTile
-                          title={pack.meta.name ?? 'Unknown'}
+                          title={pack.meta.name || tr('settings.pack_untitled', 'Untitled pack')}
                           description={<span className={LineClamp2}>{pack.meta.attribution}</span>}
                           before={
                             <Box alignItems="Center" gap="300">
@@ -235,10 +243,10 @@ function GlobalPackSelector({
                   }}
                 >
                   <Text size="H5" align="Center">
-                    No Packs
+                    {tr('settings.pack_empty', 'No packs available')}
                   </Text>
                   <Text size="T200" align="Center">
-                    Pack from rooms will appear here. You do not have any room with packs yet.
+                    {tr('settings.pack_empty_hint', 'Packs shared in your rooms will appear here.')}
                   </Text>
                 </Box>
               </SequenceCard>
@@ -363,7 +371,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
         <SettingTile
           title={
             <span style={{ textDecoration: removed ? 'line-through' : undefined }}>
-              {pack.meta.name ?? 'Unknown'}
+              {pack.meta.name || tr('settings.pack_untitled', 'Untitled pack')}
             </span>
           }
           description={<span className={LineClamp2}>{pack.meta.attribution}</span>}
@@ -385,6 +393,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                   size="300"
                   radii="Pill"
                   variant="Secondary"
+                  aria-label={tr('account_settings.remove', 'Remove')}
                   onClick={() => handleRemove(address)}
                   disabled={applyingChanges}
                 >
@@ -412,7 +421,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                 outlined
                 onClick={() => onViewPack(pack)}
               >
-                <Text size="B300">View</Text>
+                <Text size="B300">{tr('settings.pack_view', 'View')}</Text>
               </Button>
             )
           }
@@ -438,8 +447,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
           gap="400"
         >
           <SettingTile
-            title="Select Pack"
-            description="Pick emojis and stickers pack from rooms to use in all rooms."
+            title={tr('settings.pack_rooms', 'Room packs')}
             after={
               <>
                 <Button
@@ -450,7 +458,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                   radii="300"
                   outlined
                 >
-                  <Text size="B300">Select</Text>
+                  <Text size="B300">{tr('settings.pack_select', 'Select')}</Text>
                 </Button>
                 <PopOut
                   anchor={menuCords}
@@ -496,54 +504,13 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
           .map(renderPack)}
       </Box>
       {hasChanges && (
-        <Menu
-          style={{
-            position: 'sticky',
-            padding: config.space.S200,
-            paddingLeft: config.space.S400,
-            bottom: config.space.S400,
-            left: config.space.S400,
-            right: 0,
-            zIndex: 1,
-          }}
-          variant="Success"
-        >
-          <Box alignItems="Center" gap="400">
-            <Box grow="Yes" direction="Column">
-              {applyState.status === AsyncStatus.Error ? (
-                <Text size="T200">
-                  <b>Failed to apply changes! Please try again.</b>
-                </Text>
-              ) : (
-                <Text size="T200">
-                  <b>Changes saved! Apply when ready.</b>
-                </Text>
-              )}
-            </Box>
-            <Box shrink="No" gap="200">
-              <Button
-                size="300"
-                variant="Success"
-                fill="None"
-                radii="300"
-                disabled={applyingChanges}
-                onClick={resetChanges}
-              >
-                <Text size="B300">Reset</Text>
-              </Button>
-              <Button
-                size="300"
-                variant="Success"
-                radii="300"
-                disabled={applyingChanges}
-                before={applyingChanges && <Spinner variant="Success" fill="Solid" size="100" />}
-                onClick={applyChanges}
-              >
-                <Text size="B300">Apply Changes</Text>
-              </Button>
-            </Box>
-          </Box>
-        </Menu>
+        <SaveBar
+          saving={applyingChanges}
+          failed={applyState.status === AsyncStatus.Error}
+          canSave
+          onSave={applyChanges}
+          onUndo={resetChanges}
+        />
       )}
     </>
   );

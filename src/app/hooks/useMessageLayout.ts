@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { tr } from '../features/translation/tr';
 import { MessageLayout } from '../state/settings';
 
 export type MessageLayoutItem = {
@@ -11,15 +12,15 @@ export const useMessageLayoutItems = (): MessageLayoutItem[] =>
     () => [
       {
         layout: MessageLayout.Modern,
-        name: 'Modern',
+        name: tr('settings.modern', 'Modern'),
       },
       {
         layout: MessageLayout.Compact,
-        name: 'Compact',
+        name: tr('settings.compact', 'Compact'),
       },
       {
         layout: MessageLayout.Bubble,
-        name: 'Bubble',
+        name: tr('settings.bubble', 'Bubble'),
       },
     ],
     []

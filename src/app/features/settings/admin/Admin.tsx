@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Icon, IconButton, Icons, Scroll, Text } from 'folds';
+import { Segmented } from '../../forge-theme/Segmented';
+import * as css from './accounts.css';
 import { Page, PageContent, PageHeader } from '../../../components/page';
 import { UsersList } from './UsersList';
 import { FeedbackList } from './FeedbackList';
@@ -13,6 +15,17 @@ type AdminProps = {
   role: AdminRole;
 };
 export function Admin({ requestClose, role }: AdminProps) {
+  const [section, setSection] = useState('accounts');
+  const options = [
+    { value: 'accounts', name: tr('settings.section.accounts', 'Accounts') },
+    { value: 'feedback', name: tr('admin.feedback', 'Feedback') },
+    ...(role.superadmin
+      ? [
+          { value: 'webhooks', name: tr('webhooks.title', 'Webhooks') },
+          { value: 'coach', name: tr('poker_coach.title', 'Poker coach') },
+        ]
+      : []),
+  ];
   return (
     <Page>
       <PageHeader outlined={false}>
@@ -41,12 +54,20 @@ export function Admin({ requestClose, role }: AdminProps) {
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>
-            <Box direction="Column" gap="700">
-              <UsersList role={role} />
-              <FeedbackList />
-              {role.superadmin && <Webhooks />}
-              {role.superadmin && <PokerCoach />}
-            </Box>
+            <div className={css.Layout}>
+              <div className={css.Sections}>
+                <Segmented
+                  label={tr('settings.tab.admin', 'Admin')}
+                  options={options}
+                  value={section}
+                  onChange={setSection}
+                />
+              </div>
+              {section === 'accounts' && <UsersList role={role} />}
+              {section === 'feedback' && <FeedbackList />}
+              {role.superadmin && section === 'webhooks' && <Webhooks />}
+              {role.superadmin && section === 'coach' && <PokerCoach />}
+            </div>
           </PageContent>
         </Scroll>
       </Box>

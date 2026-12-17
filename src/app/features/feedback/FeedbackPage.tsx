@@ -20,7 +20,7 @@ export function FeedbackPage() {
 export function FeedbackSection() {
   return (
     <Box direction="Column" gap="100">
-      <SectionTitle title={tr('feedback.send_title', 'Send feedback')} description={intro()} />
+      <SectionTitle title={tr('feedback.send_title', 'Send feedback')} />
       <FeedbackForm />
     </Box>
   );

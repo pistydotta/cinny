@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { tr } from '../features/translation/tr';
 import { MessageSpacing } from '../state/settings';
 
 export type MessageSpacingItem = {
@@ -11,27 +12,27 @@ export const useMessageSpacingItems = (): MessageSpacingItem[] =>
     () => [
       {
         spacing: '0',
-        name: 'None',
+        name: tr('settings.spacing_none', 'None'),
       },
       {
         spacing: '100',
-        name: 'Ultra Small',
+        name: tr('settings.spacing_xxs', 'Ultra Small'),
       },
       {
         spacing: '200',
-        name: 'Extra Small',
+        name: tr('settings.spacing_xs', 'Extra Small'),
       },
       {
         spacing: '300',
-        name: 'Small',
+        name: tr('settings.spacing_sm', 'Small'),
       },
       {
         spacing: '400',
-        name: 'Normal',
+        name: tr('settings.spacing_normal', 'Normal'),
       },
       {
         spacing: '500',
-        name: 'Large',
+        name: tr('settings.spacing_lg', 'Large'),
       },
     ],
     []

@@ -50,11 +50,11 @@ function DeviceActiveTime({ ts }: { ts: number }) {
   return (
     <Text className={BreakWord} size="T200">
       <Text size="Inherit" as="span" priority="300">
-        {'Last activity: '}
+        {tr('settings.last_activity', 'Last activity')}{' '}
       </Text>
       <>
-        {today(ts) && 'Today'}
-        {yesterday(ts) && 'Yesterday'}
+        {today(ts) && tr('settings.today', 'today')}
+        {yesterday(ts) && tr('settings.yesterday', 'yesterday')}
         {!today(ts) && !yesterday(ts) && timeDayMonYear(ts, dateFormatString)}{' '}
         {timeHourMinute(ts, hour24Clock)}
       </>
@@ -170,7 +170,7 @@ function DeviceRename({ device, onCancel, onRename, refreshDeviceList }: DeviceR
             disabled={renaming}
             before={renaming && <Spinner size="100" variant="Success" fill="Solid" />}
           >
-            <Text size="B300">Save</Text>
+            <Text size="B300">{tr('account_settings.save', 'Save')}</Text>
           </Button>
           <Button
             type="button"
@@ -181,7 +181,7 @@ function DeviceRename({ device, onCancel, onRename, refreshDeviceList }: DeviceR
             onClick={onCancel}
             disabled={renaming}
           >
-            <Text size="B300">Cancel</Text>
+            <Text size="B300">{tr('common.cancel', 'Cancel')}</Text>
           </Button>
         </Box>
       </Box>
@@ -204,7 +204,7 @@ export function DeviceLogoutBtn() {
   return (
     <>
       <Chip variant="Secondary" fill="Soft" radii="Pill" onClick={() => setPrompt(true)}>
-        <Text size="B300">Logout</Text>
+        <Text size="B300">{tr('settings.logout', 'Log out')}</Text>
       </Chip>
       {prompt && (
         <Overlay open backdrop={<OverlayBackdrop />}>
@@ -245,7 +245,7 @@ export function DeviceDeleteBtn({
       onClick={() => onDeleteToggle(deviceId)}
       disabled={disabled}
     >
-      <Text size="B300">Undo</Text>
+      <Text size="B300">{tr('settings.save_bar.undo', 'Undo')}</Text>
     </Chip>
   ) : (
     <Chip
@@ -311,7 +311,7 @@ export function DeviceTile({
                   onClick={() => setEdit(true)}
                   disabled={disabled}
                 >
-                  <Text size="B300">Edit</Text>
+                  <Text size="B300">{tr('settings.edit', 'Edit')}</Text>
                 </Chip>
               )}
             </Box>

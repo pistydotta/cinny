@@ -17,7 +17,14 @@ export function DividerMotionSetting() {
         'forge.animated_divider_description',
         'The line beside the room list glows and a spark glides down it.'
       )}
-      after={<Switch variant="Primary" value={animatedDivider} onChange={setAnimatedDivider} />}
+      after={
+        <Switch
+          aria-label={tr('forge.animated_divider', 'Animated divider')}
+          variant="Primary"
+          value={animatedDivider}
+          onChange={setAnimatedDivider}
+        />
+      }
     />
   );
 }

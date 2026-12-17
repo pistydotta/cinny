@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Text, IconButton, Icon, Icons, Scroll, Button, config } from 'folds';
+import { Box, Text, IconButton, Icon, Icons, Scroll, Button } from 'folds';
 import { Page, PageContent, PageHeader } from '../../../components/page';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
@@ -7,9 +7,40 @@ import { SettingTile } from '../../../components/setting-tile';
 import { clearCacheAndReload } from '../../../../client/initMatrix';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { sourceUrl } from '../../source/sourceUrl';
-import { SettingsRow, SettingsSection, SectionTitle } from '../SettingsPage';
+import {
+  SettingsRow,
+  SettingsSection,
+  SectionTitle,
+  SettingsColumn,
+  SettingsColumns,
+} from '../SettingsPage';
 import { FeedbackSection } from '../../feedback/FeedbackPage';
 import { tr } from '../../translation/tr';
+
+import * as css from './about.css';
+
+const credits = [
+  [
+    ['matrix-js-sdk', 'https://github.com/matrix-org/matrix-js-sdk'],
+    ['The Matrix.org Foundation C.I.C', 'https://matrix.org/foundation'],
+    ['Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0'],
+  ],
+  [
+    ['twemoji-colr', 'https://github.com/mozilla/twemoji-colr'],
+    ['Mozilla Foundation', 'https://mozilla.org/'],
+    ['Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0'],
+  ],
+  [
+    ['Twemoji', 'https://twemoji.twitter.com'],
+    ['Twitter, Inc and other contributors', 'https://twemoji.twitter.com'],
+    ['CC-BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ],
+  [
+    ['Material sound resources', 'https://material.io/design/sound/sound-resources.html'],
+    ['Google', 'https://google.com'],
+    ['CC-BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ],
+];
 
 export function ClearCacheSetting() {
   const mx = useMatrixClient();
@@ -61,187 +92,91 @@ export function About({ requestClose }: AboutProps) {
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>
-            <Box direction="Column" gap="700">
+            <SettingsColumns>
               <FeedbackSection />
-              <SettingsSection
-                title={tr('settings.section.about', 'About')}
-                description={tr('settings.about_section.about', 'The app and the code behind it.')}
-              >
-                <SettingsRow>
-                  <SettingTile
-                    title={tr('settings.about_version', 'blazeroom, built on Cinny v4.12.8')}
-                    description={tr(
-                      'settings.about_description',
-                      'A Matrix client, open source like Cinny.'
-                    )}
-                    after={
-                      <Box gap="200" wrap="Wrap">
-                        <Button
-                          as="a"
-                          href={sourceUrl}
-                          rel="noreferrer noopener"
-                          target="_blank"
-                          variant="Secondary"
-                          fill="Soft"
-                          size="300"
-                          radii="300"
-                          before={<Icon src={Icons.Code} size="100" filled />}
-                        >
-                          <Text size="B300">{tr('settings.source_code', 'Source code')}</Text>
-                        </Button>
-                        <Button
-                          as="a"
-                          href="https://cinny.in/#sponsor"
-                          rel="noreferrer noopener"
-                          target="_blank"
-                          variant="Critical"
-                          fill="Soft"
-                          size="300"
-                          radii="300"
-                          before={<Icon src={Icons.Heart} size="100" filled />}
-                        >
-                          <Text size="B300">{tr('settings.support_cinny', 'Support Cinny')}</Text>
-                        </Button>
-                      </Box>
-                    }
-                  />
-                </SettingsRow>
-              </SettingsSection>
-              <Box direction="Column" gap="100">
-                <SectionTitle
-                  title={tr('settings.section.credits', 'Credits')}
+              <SettingsColumn>
+                <SettingsSection
+                  title={tr('settings.section.about', 'About')}
                   description={tr(
-                    'settings.about_section.credits',
-                    'Open projects blazeroom is built with.'
+                    'settings.about_section.about',
+                    'The app and the code behind it.'
                   )}
-                />
-                <SequenceCard
-                  className={SequenceCardStyle}
-                  variant="SurfaceVariant"
-                  direction="Column"
-                  gap="400"
                 >
-                  <Box
-                    as="ul"
+                  <SettingsRow>
+                    <SettingTile
+                      title={tr('settings.about_version', 'blazeroom, built on Cinny v4.12.8')}
+                      description={tr(
+                        'settings.about_description',
+                        'A Matrix client, open source like Cinny.'
+                      )}
+                      after={
+                        <Box gap="200" wrap="Wrap">
+                          <Button
+                            as="a"
+                            href={sourceUrl}
+                            rel="noreferrer noopener"
+                            target="_blank"
+                            variant="Secondary"
+                            fill="Soft"
+                            size="300"
+                            radii="300"
+                            before={<Icon src={Icons.Code} size="100" filled />}
+                          >
+                            <Text size="B300">{tr('settings.source_code', 'Source code')}</Text>
+                          </Button>
+                          <Button
+                            as="a"
+                            href="https://cinny.in/#sponsor"
+                            rel="noreferrer noopener"
+                            target="_blank"
+                            variant="Secondary"
+                            fill="Soft"
+                            size="300"
+                            radii="300"
+                            before={<Icon src={Icons.Heart} size="100" filled />}
+                          >
+                            <Text size="B300">{tr('settings.support_cinny', 'Support Cinny')}</Text>
+                          </Button>
+                        </Box>
+                      }
+                    />
+                  </SettingsRow>
+                </SettingsSection>
+                <Box direction="Column" gap="100">
+                  <SectionTitle
+                    title={tr('settings.section.credits', 'Credits')}
+                    description={tr(
+                      'settings.about_section.credits',
+                      'Open projects blazeroom is built with.'
+                    )}
+                  />
+                  <SequenceCard
+                    className={SequenceCardStyle}
+                    variant="SurfaceVariant"
                     direction="Column"
-                    gap="200"
-                    style={{
-                      margin: 0,
-                      paddingLeft: config.space.S400,
-                    }}
+                    gap="400"
                   >
-                    <li>
-                      <Text size="T300">
-                        The{' '}
-                        <a
-                          href="https://github.com/matrix-org/matrix-js-sdk"
-                          rel="noreferrer noopener"
-                          target="_blank"
-                        >
-                          matrix-js-sdk
-                        </a>{' '}
-                        is ©{' '}
-                        <a
-                          href="https://matrix.org/foundation"
-                          rel="noreferrer noopener"
-                          target="_blank"
-                        >
-                          The Matrix.org Foundation C.I.C
-                        </a>{' '}
-                        used under the terms of{' '}
-                        <a
-                          href="http://www.apache.org/licenses/LICENSE-2.0"
-                          rel="noreferrer noopener"
-                          target="_blank"
-                        >
-                          Apache 2.0
-                        </a>
-                        .
-                      </Text>
-                    </li>
-                    <li>
-                      <Text size="T300">
-                        The{' '}
-                        <a
-                          href="https://github.com/mozilla/twemoji-colr"
-                          target="_blank"
-                          rel="noreferrer noopener"
-                        >
-                          twemoji-colr
-                        </a>{' '}
-                        font is ©{' '}
-                        <a href="https://mozilla.org/" target="_blank" rel="noreferrer noopener">
-                          Mozilla Foundation
-                        </a>{' '}
-                        used under the terms of{' '}
-                        <a
-                          href="http://www.apache.org/licenses/LICENSE-2.0"
-                          target="_blank"
-                          rel="noreferrer noopener"
-                        >
-                          Apache 2.0
-                        </a>
-                        .
-                      </Text>
-                    </li>
-                    <li>
-                      <Text size="T300">
-                        The{' '}
-                        <a
-                          href="https://twemoji.twitter.com"
-                          target="_blank"
-                          rel="noreferrer noopener"
-                        >
-                          Twemoji
-                        </a>{' '}
-                        emoji art is ©{' '}
-                        <a
-                          href="https://twemoji.twitter.com"
-                          target="_blank"
-                          rel="noreferrer noopener"
-                        >
-                          Twitter, Inc and other contributors
-                        </a>{' '}
-                        used under the terms of{' '}
-                        <a
-                          href="https://creativecommons.org/licenses/by/4.0/"
-                          target="_blank"
-                          rel="noreferrer noopener"
-                        >
-                          CC-BY 4.0
-                        </a>
-                        .
-                      </Text>
-                    </li>
-                    <li>
-                      <Text size="T300">
-                        The{' '}
-                        <a
-                          href="https://material.io/design/sound/sound-resources.html"
-                          target="_blank"
-                          rel="noreferrer noopener"
-                        >
-                          Material sound resources
-                        </a>{' '}
-                        are ©{' '}
-                        <a href="https://google.com" target="_blank" rel="noreferrer noopener">
-                          Google
-                        </a>{' '}
-                        used under the terms of{' '}
-                        <a
-                          href="https://creativecommons.org/licenses/by/4.0/"
-                          target="_blank"
-                          rel="noreferrer noopener"
-                        >
-                          CC-BY 4.0
-                        </a>
-                        .
-                      </Text>
-                    </li>
-                  </Box>
-                </SequenceCard>
-              </Box>
-            </Box>
+                    <ul className={css.Credits}>
+                      {credits.map(([[project, home], [author, site], [license, terms]]) => (
+                        <li key={project}>
+                          <div>
+                            <a href={home} target="_blank" rel="noreferrer noopener">
+                              {project}
+                            </a>
+                            <a href={site} target="_blank" rel="noreferrer noopener">
+                              © {author}
+                            </a>
+                          </div>
+                          <a href={terms} target="_blank" rel="noreferrer noopener">
+                            {license}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </SequenceCard>
+                </Box>
+              </SettingsColumn>
+            </SettingsColumns>
           </PageContent>
         </Scroll>
       </Box>

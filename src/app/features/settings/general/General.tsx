@@ -37,7 +37,7 @@ import { stopPropagation } from '../../../utils/keyboard';
 import { useMessageLayoutItems } from '../../../hooks/useMessageLayout';
 import { useMessageSpacingItems } from '../../../hooks/useMessageSpacing';
 import { useDateFormatItems } from '../../../hooks/useDateFormat';
-import { SettingsPage, SettingsRow, SettingsSection } from '../SettingsPage';
+import { SettingsColumn, SettingsPage, SettingsRow, SettingsSection } from '../SettingsPage';
 import { SelfChatSetting } from '../../self-chat/SelfChatHiding';
 import { LanguageSetting } from '../../translation/LanguageSetting';
 import { TipIconButton } from '../../tooltips/TipIconButton';
@@ -79,6 +79,7 @@ function PageZoomInput() {
       type="number"
       min="75"
       max="150"
+      aria-label={tr('settings.page_zoom', 'Page zoom')}
       value={currentZoom}
       onChange={handleZoomChange}
       onKeyDown={handleZoomEnter}
@@ -105,7 +106,14 @@ function Theme() {
       <SettingsRow>
         <SettingTile
           title={tr('settings.monochrome', 'Monochrome mode')}
-          after={<Switch variant="Primary" value={monochromeMode} onChange={setMonochromeMode} />}
+          after={
+            <Switch
+              aria-label={tr('settings.monochrome', 'Monochrome mode')}
+              variant="Primary"
+              value={monochromeMode}
+              onChange={setMonochromeMode}
+            />
+          }
         />
       </SettingsRow>
       <SettingsRow>
@@ -322,6 +330,7 @@ function CustomDateFormat({ value, onChange }: CustomDateFormatProps) {
           <Input
             required
             name="customDateFormatInput"
+            aria-label={tr('settings.date_format', 'Date format')}
             value={dateFormatCustom}
             onChange={handleChange}
             maxLength={16}
@@ -460,7 +469,14 @@ function DateAndTime() {
       <SettingsRow>
         <SettingTile
           title={tr('settings.hour24', '24-hour clock')}
-          after={<Switch variant="Primary" value={hour24Clock} onChange={setHour24Clock} />}
+          after={
+            <Switch
+              aria-label={tr('settings.hour24', '24-hour clock')}
+              variant="Primary"
+              value={hour24Clock}
+              onChange={setHour24Clock}
+            />
+          }
         />
       </SettingsRow>
       <SettingsRow>
@@ -487,13 +503,27 @@ function Editor() {
             '{{key}} + Enter sends the message and Enter starts a new line.',
             { key: isMacOS() ? KeySymbol.Command : 'Ctrl' }
           )}
-          after={<Switch variant="Primary" value={enterForNewline} onChange={setEnterForNewline} />}
+          after={
+            <Switch
+              aria-label={tr('settings.enter_newline', 'Enter for a new line')}
+              variant="Primary"
+              value={enterForNewline}
+              onChange={setEnterForNewline}
+            />
+          }
         />
       </SettingsRow>
       <SettingsRow>
         <SettingTile
           title={tr('settings.markdown', 'Markdown formatting')}
-          after={<Switch variant="Primary" value={isMarkdown} onChange={setIsMarkdown} />}
+          after={
+            <Switch
+              aria-label={tr('settings.markdown', 'Markdown formatting')}
+              variant="Primary"
+              value={isMarkdown}
+              onChange={setIsMarkdown}
+            />
+          }
         />
       </SettingsRow>
     </SettingsSection>
@@ -515,7 +545,14 @@ export function ActivityPrivacy() {
             'settings.hide_activity_description',
             "Others won't see when you're typing or what you've read."
           )}
-          after={<Switch variant="Primary" value={hideActivity} onChange={setHideActivity} />}
+          after={
+            <Switch
+              aria-label={tr('settings.hide_activity', 'Hide typing and read receipts')}
+              variant="Primary"
+              value={hideActivity}
+              onChange={setHideActivity}
+            />
+          }
         />
       </SettingsRow>
     </SettingsSection>
@@ -689,6 +726,7 @@ function MessageLook() {
           title={tr('settings.legacy_username_color', 'Legacy username colors')}
           after={
             <Switch
+              aria-label={tr('settings.legacy_username_color', 'Legacy username colors')}
               variant="Primary"
               value={legacyUsernameColor}
               onChange={setLegacyUsernameColor}
@@ -699,7 +737,14 @@ function MessageLook() {
       <SettingsRow>
         <SettingTile
           title={tr('settings.twitter_emoji', 'Twitter emoji')}
-          after={<Switch variant="Primary" value={twitterEmoji} onChange={setTwitterEmoji} />}
+          after={
+            <Switch
+              aria-label={tr('settings.twitter_emoji', 'Twitter emoji')}
+              variant="Primary"
+              value={twitterEmoji}
+              onChange={setTwitterEmoji}
+            />
+          }
         />
       </SettingsRow>
     </SettingsSection>
@@ -729,6 +774,7 @@ function Timeline() {
           title={tr('settings.hide_membership', 'Hide joins and leaves')}
           after={
             <Switch
+              aria-label={tr('settings.hide_membership', 'Hide joins and leaves')}
               variant="Primary"
               value={hideMembershipEvents}
               onChange={setHideMembershipEvents}
@@ -741,6 +787,7 @@ function Timeline() {
           title={tr('settings.hide_profile_changes', 'Hide name and avatar changes')}
           after={
             <Switch
+              aria-label={tr('settings.hide_profile_changes', 'Hide name and avatar changes')}
               variant="Primary"
               value={hideNickAvatarEvents}
               onChange={setHideNickAvatarEvents}
@@ -751,19 +798,40 @@ function Timeline() {
       <SettingsRow>
         <SettingTile
           title={tr('settings.media_autoload', 'Load media automatically')}
-          after={<Switch variant="Primary" value={mediaAutoLoad} onChange={setMediaAutoLoad} />}
+          after={
+            <Switch
+              aria-label={tr('settings.media_autoload', 'Load media automatically')}
+              variant="Primary"
+              value={mediaAutoLoad}
+              onChange={setMediaAutoLoad}
+            />
+          }
         />
       </SettingsRow>
       <SettingsRow>
         <SettingTile
           title={tr('settings.url_preview', 'Link previews')}
-          after={<Switch variant="Primary" value={urlPreview} onChange={setUrlPreview} />}
+          after={
+            <Switch
+              aria-label={tr('settings.url_preview', 'Link previews')}
+              variant="Primary"
+              value={urlPreview}
+              onChange={setUrlPreview}
+            />
+          }
         />
       </SettingsRow>
       <SettingsRow>
         <SettingTile
           title={tr('settings.enc_url_preview', 'Link previews in encrypted chats')}
-          after={<Switch variant="Primary" value={encUrlPreview} onChange={setEncUrlPreview} />}
+          after={
+            <Switch
+              aria-label={tr('settings.enc_url_preview', 'Link previews in encrypted chats')}
+              variant="Primary"
+              value={encUrlPreview}
+              onChange={setEncUrlPreview}
+            />
+          }
         />
       </SettingsRow>
     </SettingsSection>
@@ -781,7 +849,14 @@ export function HiddenEventsSetting() {
           'settings.hidden_events_description',
           'Show technical events in the timeline, like room changes the app normally hides.'
         )}
-        after={<Switch variant="Primary" value={showHiddenEvents} onChange={setShowHiddenEvents} />}
+        after={
+          <Switch
+            aria-label={tr('settings.hidden_events', 'Show hidden events')}
+            variant="Primary"
+            value={showHiddenEvents}
+            onChange={setShowHiddenEvents}
+          />
+        }
       />
     </SettingsRow>
   );
@@ -794,10 +869,14 @@ type PageProps = {
 export function AppearanceSettings({ requestClose }: PageProps) {
   return (
     <SettingsPage title={tr('settings.tab.appearance', 'Appearance')} requestClose={requestClose}>
-      <LanguageSetting />
-      <DateAndTime />
-      <Theme />
-      <MessageLook />
+      <SettingsColumn>
+        <LanguageSetting />
+        <Theme />
+      </SettingsColumn>
+      <SettingsColumn>
+        <DateAndTime />
+        <MessageLook />
+      </SettingsColumn>
     </SettingsPage>
   );
 }
@@ -805,9 +884,11 @@ export function AppearanceSettings({ requestClose }: PageProps) {
 export function ChatSettings({ requestClose }: PageProps) {
   return (
     <SettingsPage title={tr('settings.tab.chats', 'Chats')} requestClose={requestClose}>
-      <Editor />
+      <SettingsColumn>
+        <Editor />
+        <SelfChatSetting />
+      </SettingsColumn>
       <Timeline />
-      <SelfChatSetting />
     </SettingsPage>
   );
 }

@@ -47,7 +47,7 @@ export function UserPack({ onViewPack }: UserPackProps) {
         gap="400"
       >
         <SettingTile
-          title={userPack?.meta.name ?? 'Unknown'}
+          title={userPack?.meta.name || tr('settings.pack_default', 'Personal pack')}
           description={userPack?.meta.attribution}
           before={
             <Avatar size="300" radii="300">
@@ -69,7 +69,7 @@ export function UserPack({ onViewPack }: UserPackProps) {
               outlined
               onClick={handleView}
             >
-              <Text size="B300">View</Text>
+              <Text size="B300">{tr('settings.pack_view', 'View')}</Text>
             </Button>
           }
         />

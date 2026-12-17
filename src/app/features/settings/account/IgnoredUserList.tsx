@@ -59,6 +59,8 @@ function IgnoreUserInput({ userList }: { userList: string[] }) {
         <Input
           required
           name="userIdInput"
+          placeholder={tr('settings.user_example', '@user:server')}
+          aria-label={tr('account_settings.matrix_id', 'Matrix ID')}
           value={userId}
           onChange={handleChange}
           variant="Secondary"

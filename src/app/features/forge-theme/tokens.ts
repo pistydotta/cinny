@@ -38,6 +38,7 @@ export const forgeSpace = {
 // person's circle; pill only where a pill means something (a count, a live marker, the wallet).
 export const forgeRadius = {
   control: rem(4),
+  settings: rem(8),
   card: rem(6),
   rail: rem(14),
   round: '50%',

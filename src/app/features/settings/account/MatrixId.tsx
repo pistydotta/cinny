@@ -1,41 +1,47 @@
-import React from 'react';
-import { Box, Text, Chip } from 'folds';
-import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { SequenceCard } from '../../../components/sequence-card';
-import { SequenceCardStyle } from '../styles.css';
-import { SettingTile } from '../../../components/setting-tile';
+import React, { useEffect, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
+import { TipIconButton } from '../../tooltips/TipIconButton';
 import { copyToClipboard } from '../../../utils/dom';
-import { SectionTitle } from '../SettingsPage';
 import { tr } from '../../translation/tr';
+import * as css from './account.css';
 
-export function MatrixId() {
-  const mx = useMatrixClient();
-  const userId = mx.getUserId()!;
+export function MatrixId({ userId }: { userId: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return undefined;
+    const timer = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const copy = async () => {
+    if (navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(userId);
+      } catch {
+        return;
+      }
+    } else copyToClipboard(userId);
+    setCopied(true);
+  };
 
   return (
-    <Box direction="Column" gap="100">
-      <SectionTitle
-        title={tr('account_settings.matrix_id', 'Matrix ID')}
-        description={tr(
-          'settings.about_section.matrix_id',
-          "Your address on blazeroom; it's how people find you."
-        )}
-      />
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
+    <div className={css.Id}>
+      <span>
+        {userId.slice(0, userId.indexOf(':') + 1)}
+        <wbr />
+        {userId.slice(userId.indexOf(':') + 1)}
+      </span>
+      <TipIconButton
+        variant="Surface"
+        onClick={copy}
+        label={
+          copied
+            ? tr('account_settings.copied', 'Copied')
+            : tr('account_settings.copy_id', 'Copy Matrix ID')
+        }
       >
-        <SettingTile
-          title={userId}
-          after={
-            <Chip variant="Secondary" radii="Pill" onClick={() => copyToClipboard(userId)}>
-              <Text size="T200">{tr('account_settings.copy', 'Copy')}</Text>
-            </Chip>
-          }
-        />
-      </SequenceCard>
-    </Box>
+        {copied ? <Check aria-hidden size={20} /> : <Copy aria-hidden size={20} />}
+      </TipIconButton>
+    </div>
   );
 }

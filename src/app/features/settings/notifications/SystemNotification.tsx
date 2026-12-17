@@ -61,7 +61,7 @@ function EmailNotification() {
       description={
         <>
           {result && !result.email && (
-            <Text as="span" style={{ color: color.Critical.Main }} size="T200">
+            <Text as="span" size="T200">
               {tr(
                 'notification_settings.email_missing',
                 'Your account does not have any email attached.'
@@ -90,7 +90,13 @@ function EmailNotification() {
         <>
           {setState.status !== AsyncStatus.Loading &&
             typeof result === 'object' &&
-            result?.email && <Switch value={result.enabled} onChange={handleChange} />}
+            result?.email && (
+              <Switch
+                aria-label={tr('notification_settings.email', 'Email Notification')}
+                value={result.enabled}
+                onChange={handleChange}
+              />
+            )}
           {(setState.status === AsyncStatus.Loading || result === undefined) && (
             <Spinner variant="Secondary" />
           )}
@@ -157,6 +163,7 @@ export function SystemNotification() {
               </Button>
             ) : (
               <Switch
+                aria-label={tr('notification_settings.desktop', 'Desktop Notifications')}
                 disabled={notifPermission !== 'granted'}
                 value={showNotifications}
                 onChange={setShowNotifications}
@@ -177,7 +184,13 @@ export function SystemNotification() {
             'notification_settings.sound_desc',
             'Play sound when new message arrive.'
           )}
-          after={<Switch value={isNotificationSounds} onChange={setIsNotificationSounds} />}
+          after={
+            <Switch
+              aria-label={tr('notification_settings.sound', 'Notification Sound')}
+              value={isNotificationSounds}
+              onChange={setIsNotificationSounds}
+            />
+          }
         />
       </SequenceCard>
       <SequenceCard

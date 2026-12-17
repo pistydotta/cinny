@@ -173,6 +173,7 @@ export function SelfChatSetting() {
           after={
             <Switch
               variant="Primary"
+              aria-label={tr('self_chat.setting_title', 'Show in my chat list')}
               value={!hidden}
               onChange={(show: boolean) => setHidden(!show)}
               disabled={state.status === AsyncStatus.Loading}

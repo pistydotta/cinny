@@ -4,6 +4,16 @@ import { Page, PageContent, PageHeader } from '../../components/page';
 import { SequenceCard } from '../../components/sequence-card';
 import { SectionDescription, SectionHeading, SectionName, SequenceCardStyle } from './styles.css';
 
+import { Column, Columns } from '../settings-shell/settingsShell.css';
+
+export function SettingsColumn({ children }: { children: ReactNode }) {
+  return <div className={Column}>{children}</div>;
+}
+
+export function SettingsColumns({ children }: { children: ReactNode }) {
+  return <div className={Columns}>{children}</div>;
+}
+
 type SettingsPageProps = {
   title: string;
   requestClose: () => void;
@@ -30,9 +40,7 @@ export function SettingsPage({ title, requestClose, children }: SettingsPageProp
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>
-            <Box direction="Column" gap="700">
-              {children}
-            </Box>
+            <SettingsColumns>{children}</SettingsColumns>
           </PageContent>
         </Scroll>
       </Box>
@@ -44,11 +52,11 @@ type SectionTitleProps = {
   title: string;
   description?: string;
 };
-// A group's heading, over its panel of rows (see settingsShell.css.ts).
+// A group's heading, over its rows (see settingsShell.css.ts).
 export function SectionTitle({ title, description }: SectionTitleProps) {
   return (
     <div className={SectionHeading}>
-      <Text as="p" size="L400" className={SectionName}>
+      <Text as="h2" size="H5" className={SectionName}>
         {title}
       </Text>
       {description && (
@@ -60,7 +68,7 @@ export function SectionTitle({ title, description }: SectionTitleProps) {
   );
 }
 
-// A group: its heading, then its rows in one bordered panel (see settingsShell.css.ts).
+// A group: its heading, then its rows separated by hairlines (see settingsShell.css.ts).
 export function SettingsSection({
   title,
   description,

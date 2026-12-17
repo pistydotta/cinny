@@ -158,7 +158,7 @@ export function VoiceSettingsRows() {
         title={tr('call_audio.input', 'Microphone')}
         description={tr(
           'call_audio.saved_here',
-          'Saved on this device and used in every call. Changes also apply to the call you are in.'
+          'Saved on this device, including for the current call.'
         )}
       >
         <SettingsRow>
@@ -224,7 +224,13 @@ export function VoiceSettingsRows() {
           />
         </SettingsRow>
       </SettingsSection>
-      <SettingsSection title={tr('call_audio.output', 'Sound')}>
+      <SettingsSection
+        title={tr('call_audio.output', 'Sound')}
+        description={tr(
+          'call_audio.output_hint',
+          'Choose where you hear calls and test the volume.'
+        )}
+      >
         <SettingsRow>
           <SettingTile
             title={outputLabel}

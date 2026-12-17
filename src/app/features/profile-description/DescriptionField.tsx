@@ -1,5 +1,5 @@
 import React from 'react';
-import { Input, Text } from 'folds';
+import { TextArea, Text } from 'folds';
 import { SettingTile } from '../../components/setting-tile';
 import { tr } from '../translation/tr';
 import { Field } from '../settings-shell/settingsShell.css';
@@ -18,13 +18,18 @@ export function DescriptionField({ draft }: { draft: ProfileDraft }) {
       }
       description={`${draft.description.length}/${MAX_DESCRIPTION_LENGTH}`}
       after={
-        <Input
+        <TextArea
+          size="400"
+          rows={3}
           className={Field}
           aria-label={label}
           value={draft.description}
           onChange={(evt) => draft.setDescription(evt.currentTarget.value)}
           onKeyDown={(evt) => {
-            if (evt.key === 'Enter' && draft.changed && draft.canSave) draft.save();
+            if (evt.key === 'Enter' && (evt.ctrlKey || evt.metaKey)) {
+              evt.preventDefault();
+              if (draft.changed && draft.canSave) draft.save();
+            }
           }}
           maxLength={MAX_DESCRIPTION_LENGTH}
           placeholder={tr('profile_description.placeholder', 'Shows on your profile card')}

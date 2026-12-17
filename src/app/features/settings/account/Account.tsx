@@ -1,46 +1,39 @@
 import React from 'react';
-import { Box, Text, IconButton, Icon, Icons, Scroll } from 'folds';
-import { Page, PageContent, PageHeader } from '../../../components/page';
-import { MatrixId } from './MatrixId';
+import { Box, Scroll } from 'folds';
+import { LogOut } from 'lucide-react';
+import { Page, PageContent } from '../../../components/page';
 import { Password } from './Password';
 import { Profile } from './Profile';
 import { ContactInformation } from './ContactInfo';
 import { tr } from '../../translation/tr';
-import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { useProfileDraft } from '../../profile-description/useProfileDraft';
+import { ProfileDraft } from '../../profile-description/useProfileDraft';
 import { SaveBar } from '../../settings-shell';
+import * as css from './account.css';
 
 type AccountProps = {
-  requestClose: () => void;
+  draft: ProfileDraft;
+  onLogout: () => void;
 };
-export function Account({ requestClose }: AccountProps) {
-  const mx = useMatrixClient();
-  const draft = useProfileDraft(mx.getUserId()!);
+export function Account({ onLogout, draft }: AccountProps) {
   return (
     <Page>
-      <PageHeader outlined={false}>
-        <Box grow="Yes" gap="200">
-          <Box grow="Yes" alignItems="Center" gap="200">
-            <Text size="H3" truncate>
-              {tr('settings.tab.account', 'Account')}
-            </Text>
-          </Box>
-          <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
-              <Icon src={Icons.Cross} />
-            </IconButton>
-          </Box>
-        </Box>
-      </PageHeader>
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>
-            <Box direction="Column" gap="700">
+            <section>
               <Profile draft={draft} />
-              <MatrixId />
-              <Password />
-              <ContactInformation />
-            </Box>
+              <div className={css.Access}>
+                <h2 className={css.AccessTitle}>
+                  {tr('account_settings.access', 'Account access')}
+                </h2>
+                <ContactInformation />
+                <Password />
+              </div>
+              <button type="button" className={css.Logout} data-settings-row="" onClick={onLogout}>
+                <LogOut aria-hidden size="1.25em" />
+                {tr('account_settings.logout', 'Log out')}
+              </button>
+            </section>
           </PageContent>
         </Scroll>
       </Box>

@@ -231,7 +231,7 @@ export function EnableVerification({ visible }: EnableVerificationProps) {
       {visible && (
         <Button size="300" radii="300" onClick={() => setOpen(true)}>
           <Text as="span" size="B300">
-            Enable
+            {tr('settings.enable', 'Enable')}
           </Text>
         </Button>
       )}

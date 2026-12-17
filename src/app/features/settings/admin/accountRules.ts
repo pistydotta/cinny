@@ -41,3 +41,11 @@ export const sortAccounts = (users: ManagedUser[]): ManagedUser[] =>
       Number(a.deactivated) - Number(b.deactivated) ||
       sortName(a).localeCompare(sortName(b), undefined, { sensitivity: 'base' })
   );
+
+export const accountStatus = (user: ManagedUser) => {
+  if (user.deactivated) return 'deactivated';
+  if (user.locked) return 'locked';
+  return 'active';
+};
+
+export type AccountStatus = ReturnType<typeof accountStatus> | 'all';

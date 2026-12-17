@@ -68,7 +68,7 @@ function ExportKeys() {
             {(match, doMatch, passRef, confPassRef) => (
               <>
                 <Box grow="Yes" direction="Column" gap="100">
-                  <Text size="L400">New Password</Text>
+                  <Text size="L400">{tr('account_settings.new_password', 'New Password')}</Text>
                   <PasswordInput
                     ref={passRef}
                     name="passwordInput"
@@ -82,7 +82,9 @@ function ExportKeys() {
                   />
                 </Box>
                 <Box grow="Yes" direction="Column" gap="100">
-                  <Text size="L400">Confirm Password</Text>
+                  <Text size="L400">
+                    {tr('account_settings.confirm_password', 'Confirm New Password')}
+                  </Text>
                   <PasswordInput
                     ref={confPassRef}
                     style={{ color: match ? undefined : color.Critical.Main }}
@@ -109,7 +111,7 @@ function ExportKeys() {
             before={exporting ? <Spinner size="200" variant="Secondary" fill="Soft" /> : undefined}
           >
             <Text as="span" size="B400">
-              Export
+              {tr('settings.export', 'Export')}
             </Text>
           </Button>
         </Box>
@@ -129,8 +131,8 @@ function ExportKeysTile() {
   return (
     <>
       <SettingTile
-        title="Export Messages Data"
-        description="Save password protected copy of encryption data on your device to decrypt messages later."
+        title={tr('settings.export_keys', 'Export keys')}
+        description={tr('settings.export_hint', 'Protect the file with a password.')}
         after={
           <Box>
             <Button
@@ -146,7 +148,7 @@ function ExportKeysTile() {
               }
             >
               <Text as="span" size="B300" truncate>
-                {expand ? 'Collapse' : 'Expand'}
+                {expand ? tr('settings.collapse', 'Collapse') : tr('settings.expand', 'Expand')}
               </Text>
             </Button>
           </Box>
@@ -211,7 +213,7 @@ function ImportKeys({ file, onDone }: ImportKeysProps) {
       <Box as="form" onSubmit={handleSubmit} direction="Column" gap="100">
         <Box gap="200" alignItems="End">
           <Box grow="Yes" direction="Column" gap="100">
-            <Text size="L400">Password</Text>
+            <Text size="L400">{tr('settings.section.password', 'Password')}</Text>
             <PasswordInput
               name="passwordInput"
               size="400"
@@ -233,7 +235,7 @@ function ImportKeys({ file, onDone }: ImportKeysProps) {
             before={decrypting ? <Spinner size="200" variant="Secondary" fill="Soft" /> : undefined}
           >
             <Text as="span" size="B400">
-              Decrypt
+              {tr('settings.decrypt', 'Decrypt')}
             </Text>
           </Button>
         </Box>
@@ -258,8 +260,8 @@ function ImportKeysTile() {
   return (
     <>
       <SettingTile
-        title="Import Messages Data"
-        description="Load password protected copy of encryption data from device to decrypt your messages."
+        title={tr('settings.import_keys', 'Import keys')}
+        description={tr('settings.import_hint', 'Choose a backup file from this device.')}
         after={
           <Box>
             {file ? (
@@ -290,7 +292,7 @@ function ImportKeysTile() {
                 before={<Icon size="100" src={Icons.ArrowRight} />}
               >
                 <Text as="span" size="B300">
-                  Import
+                  {tr('settings.import', 'Import')}
                 </Text>
               </Button>
             )}

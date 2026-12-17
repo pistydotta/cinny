@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { forgeColor } from '../../forge-theme/forgeColor.css';
 import {
@@ -14,23 +14,58 @@ import {
 // item drawn over it.
 const NARROW = '(max-width: 700px)';
 
+export const Layout = style({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr) auto',
+  alignItems: 'center',
+  gap: forgeSpace.S400,
+  '@media': {
+    '(max-width:700px)': { gridTemplateColumns: 'minmax(0, 1fr)', gap: forgeSpace.S300 },
+  },
+});
+export const Create = style({
+  justifySelf: 'end',
+  '@media': { '(max-width:700px)': { justifySelf: 'stretch' } },
+});
+export const Sections = style({ display: 'flex', minWidth: 0, overflowX: 'auto' });
+globalStyle(`${Layout} > div:not(.${Sections})`, { gridColumn: '1 / -1', minWidth: 0 });
+globalStyle(`${Sections} [role=radiogroup]`, {
+  flexWrap: 'wrap',
+  '@media': {
+    '(max-width:700px)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0,1fr))',
+      width: '100%',
+    },
+  },
+});
+globalStyle(`${Sections} [role=radio]`, {
+  minHeight: toRem(36),
+  paddingInline: forgeSpace.S400,
+  flexGrow: 1,
+});
+
 export const Frame = style({ containerType: 'inline-size' });
 
 export const Panel = style({
   display: 'grid',
-  gridTemplateColumns: `minmax(${toRem(240)}, 2fr) 3fr`,
-  minHeight: toRem(440),
+  gridTemplateColumns: `minmax(${toRem(296)}, 2fr) minmax(0, 3fr)`,
+  gridTemplateRows: 'minmax(0,1fr)',
+  height: `clamp(${toRem(384)}, calc(91dvh - 17.5rem), ${toRem(670)})`,
   borderRadius: forgeRadius.card,
   backgroundColor: color.Surface.Container,
   boxShadow: forgeInset(color.Surface.ContainerLine),
   overflow: 'hidden',
-  '@container': { [NARROW]: { gridTemplateColumns: '1fr', minHeight: 0 } },
+  '@container': {
+    [NARROW]: { gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'auto', height: 'auto' },
+  },
 });
 
 export const ListColumn = style({
   display: 'flex',
   flexDirection: 'column',
   minWidth: 0,
+  minHeight: 0,
   borderRight: `1px solid ${color.Surface.ContainerLine}`,
   '@container': {
     [NARROW]: {
@@ -41,15 +76,54 @@ export const ListColumn = style({
 });
 
 export const Search = style({
+  display: 'grid',
+  gap: forgeSpace.S200,
   padding: forgeSpace.S300,
   borderBottom: `1px solid ${color.Surface.ContainerLine}`,
 });
 
+export const Clear = style({
+  border: 0,
+  display: 'grid',
+  placeItems: 'center',
+  background: 'transparent',
+  color: 'inherit',
+  cursor: 'pointer',
+  padding: forgeSpace.S100,
+});
+export const Filter = style({
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: forgeSpace.S100,
+  alignItems: 'center',
+  color: forgeColor.Text.Secondary,
+  ...forgeType.bodySm,
+});
+globalStyle(`${Filter} select`, {
+  ...forgeType.bodySm,
+  fontWeight: 600,
+  borderRadius: forgeRadius.settings,
+  padding: forgeSpace.S200,
+  backgroundColor: color.Surface.Container,
+  border: `1px solid ${color.SurfaceVariant.ContainerLine}`,
+  color: color.Surface.OnContainer,
+  cursor: 'pointer',
+  maxWidth: '72%',
+});
+export const State = style({
+  ...forgeType.caption,
+  color: forgeColor.Text.Secondary,
+  selectors: { '&[data-state=locked]': { color: color.Critical.Main } },
+});
+export const Intro = style({ ...forgeType.body, maxWidth: toRem(300) });
 // Tall lists scroll inside the panel, so the details stay beside the search.
 export const Rows = style({
-  maxHeight: toRem(560),
+  flex: 1,
+  minHeight: 0,
+  scrollbarWidth: 'thin',
+  scrollbarColor: `${forgeColor.Text.Faint} transparent`,
   overflowY: 'auto',
-  '@container': { [NARROW]: { maxHeight: 'none' } },
+  '@container': { [NARROW]: { flex: '0 1 auto', maxHeight: 'max(240px, calc(100dvh - 440px))' } },
 });
 
 export const Row = style({
@@ -57,7 +131,8 @@ export const Row = style({
   alignItems: 'center',
   gap: forgeSpace.S300,
   width: '100%',
-  minHeight: toRem(48),
+  minHeight: toRem(60),
+  outlineOffset: -3,
   padding: `${forgeSpace.S100} ${forgeSpace.S300}`,
   border: 0,
   borderBottom: `1px solid ${color.Surface.ContainerLine}`,
@@ -77,10 +152,11 @@ export const Row = style({
   },
 });
 
+globalStyle(`${Row} > svg`, { flexShrink: 0, color: forgeColor.Text.Faint });
 export const Who = style({ display: 'flex', flexDirection: 'column', minWidth: 0, flexGrow: 1 });
 
 export const Name = style({
-  ...forgeType.bodySm,
+  ...forgeType.body,
   fontWeight: 600,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -100,12 +176,17 @@ export const Note = style({
   ...forgeType.bodySm,
   padding: forgeSpace.S400,
   color: forgeColor.Text.Secondary,
+  textAlign: 'center',
 });
 
 export const Details = style({
+  minHeight: 0,
+  overflowY: 'auto',
+  scrollbarWidth: 'thin',
+  scrollbarColor: `${forgeColor.Text.Faint} transparent`,
   display: 'flex',
   flexDirection: 'column',
-  gap: forgeSpace.S500,
+  gap: forgeSpace.S400,
   minWidth: 0,
   padding: forgeSpace.S500,
   '@container': {
@@ -118,9 +199,9 @@ export const Details = style({
 
 // Only when the details cover the list.
 export const Back = style({
-  display: 'none',
+  selectors: { '&&': { display: 'none' } },
   alignSelf: 'flex-start',
-  '@container': { [NARROW]: { display: 'inline-flex' } },
+  '@container': { [NARROW]: { selectors: { '&&': { display: 'inline-flex' } } } },
 });
 
 export const Person = style({
@@ -131,12 +212,17 @@ export const Person = style({
 });
 
 export const PersonName = style({
-  ...forgeType.heading,
+  ...forgeType.title,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 });
 
+globalStyle(`${Person} .${Meta}`, {
+  ...forgeType.bodySm,
+  whiteSpace: 'normal',
+  overflowWrap: 'anywhere',
+});
 export const Tags = style({ display: 'flex', flexWrap: 'wrap', gap: forgeSpace.S100 });
 
 export const Tag = style({
@@ -156,10 +242,8 @@ export const Tag = style({
 export const Group = style({ display: 'flex', flexDirection: 'column', gap: forgeSpace.S200 });
 
 export const GroupTitle = style({
-  ...forgeType.overline,
+  ...forgeType.heading,
   margin: 0,
-  color: forgeColor.Text.Secondary,
-  textTransform: 'uppercase',
 });
 
 export const GroupRows = style({
@@ -167,6 +251,7 @@ export const GroupRows = style({
   boxShadow: forgeInset(color.Surface.ContainerLine),
 });
 
+globalStyle(`${Details} .${GroupRows}`, { boxShadow: 'none' });
 // Label and hint on the left, the control on the right, hairlines between rows.
 export const DetailRow = style({
   display: 'flex',
@@ -174,7 +259,7 @@ export const DetailRow = style({
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: forgeSpace.S300,
-  padding: forgeSpace.S300,
+  padding: `${forgeSpace.S300} 0`,
   selectors: { '& + &': { borderTop: `1px solid ${color.Surface.ContainerLine}` } },
 });
 
@@ -182,14 +267,14 @@ export const RowLabel = style({
   display: 'flex',
   flexDirection: 'column',
   gap: toRem(2),
-  flex: `1 1 ${toRem(180)}`,
+  flex: `1 1 ${toRem(155)}`,
   minWidth: 0,
 });
 
-export const Label = style({ ...forgeType.bodySm, fontWeight: 600 });
+export const Label = style({ ...forgeType.body, fontWeight: 600 });
 
 export const Hint = style({
-  ...forgeType.caption,
+  ...forgeType.bodySm,
   fontWeight: 400,
   color: forgeColor.Text.Secondary,
 });
@@ -211,6 +296,7 @@ export const Credentials = style({
 });
 
 export const Empty = style({
+  backgroundColor: color.SurfaceVariant.Container,
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
@@ -223,14 +309,6 @@ export const Empty = style({
 });
 
 export const EmptyTitle = style({ ...forgeType.heading, color: color.Surface.OnContainer });
-
-export const SectionHead = style({
-  display: 'flex',
-  alignItems: 'flex-end',
-  justifyContent: 'space-between',
-  gap: forgeSpace.S300,
-  flexWrap: 'wrap',
-});
 
 // A row that stacks its parts (a feedback message, its picture, its buttons).
 export const Item = style({

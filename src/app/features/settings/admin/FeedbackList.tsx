@@ -22,6 +22,7 @@ import { mxcUrlToHttp } from '../../../utils/matrix';
 import { feedbackTypeLabel } from '../../feedback/FeedbackForm';
 import { FeedbackItem, feedbackErrorMessage, splitFeedback } from '../../feedback/feedbackApi';
 import { useFeedbackApi } from '../../feedback/useFeedbackApi';
+import { getLanguage } from '../../translation/language';
 import { tr } from '../../translation/tr';
 import { SectionTitle } from '../SettingsPage';
 import { ForgeDialog } from '../../forge-theme/ForgeDialog';
@@ -88,7 +89,11 @@ function FeedbackRow({ item, act }: FeedbackRowProps) {
       <div className={css.RowLabel}>
         <span className={css.Label}>{feedbackTypeLabel(item.type)}</span>
         <span className={css.Hint}>
-          {item.userId} · {new Date(item.createdAt).toLocaleString()}
+          {item.userId} ·{' '}
+          {new Date(item.createdAt).toLocaleString(getLanguage() === 'en' ? 'en' : 'pt-BR', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          })}
         </span>
       </div>
       <Text size="T300" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
