@@ -6,16 +6,23 @@ import { Servers } from './Servers';
 import { FeedbackList } from './FeedbackList';
 import { Webhooks } from './Webhooks';
 import { PokerCoach } from './PokerCoach';
+import { GuestsAdmin } from '../../guest/GuestsAdmin';
+import { useGuestAdmin } from '../../guest/useGuestAdmin';
 import { AdminRole } from '../../admin/adminApi';
 import { tr } from '../../translation/tr';
 
 type AdminProps = {
   role: AdminRole;
+  initialSection?: string;
 };
-export function Admin({ role }: AdminProps) {
-  const [section, setSection] = useState('accounts');
+export function Admin({ role, initialSection = 'accounts' }: AdminProps) {
+  const [section, setSection] = useState(initialSection);
+  const guests = useGuestAdmin();
+  const waiting = guests.info?.requests.length ?? 0;
+  const guestsName = tr('guest.admin.guests', 'Guests');
   const options = [
     { value: 'accounts', name: tr('settings.section.accounts', 'Accounts') },
+    { value: 'guests', name: waiting ? `${guestsName} (${waiting})` : guestsName },
     ...(role.superadmin ? [{ value: 'servers', name: tr('servers.title', 'Servers') }] : []),
     { value: 'feedback', name: tr('admin.feedback', 'Feedback') },
     ...(role.superadmin
@@ -36,6 +43,7 @@ export function Admin({ role }: AdminProps) {
         />
       </div>
       {section === 'accounts' && <UsersList role={role} />}
+      {section === 'guests' && <GuestsAdmin state={guests} />}
       {role.superadmin && section === 'servers' && <Servers />}
       {section === 'feedback' && <FeedbackList />}
       {role.superadmin && section === 'webhooks' && <Webhooks />}

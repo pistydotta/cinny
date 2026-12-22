@@ -17,6 +17,18 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-guests',
+    items: () => [
+      {
+        title: tr('whats_new.guests_title', 'Friends can enter as guests'),
+        body: tr(
+          'whats_new.guests_body',
+          'Anyone can now enter with just a name, no password: with a 4-letter code from an admin, or by asking and waiting for the approval. The name is theirs for 24 hours, counted again at every use, and making a password inside keeps the account for good.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-settings-bar',
     items: () => [
       {

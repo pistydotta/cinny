@@ -27,6 +27,7 @@ import { useSelectedRoom } from '../../hooks/router/useSelectedRoom';
 import { useInboxNotificationsSelected } from '../../hooks/router/useInbox';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { callCoveredRoomAtom, messageInView } from '../../features/call-notify/coveredRoom';
+import { GuestRequestAlerts } from '../../features/guest/GuestRequestAlerts';
 import { PushRoomOpener } from '../../features/push/PushNotifications';
 import { SilentCallRules } from '../../features/call-notify/useSilentCallRules';
 import { AndroidPushRegistrar } from '../../features/android-app/AndroidPush';
@@ -302,6 +303,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <InviteNotifications />
       <MessageNotifications />
       <PushRoomOpener />
+      <GuestRequestAlerts />
       <SilentCallRules />
       <AndroidPushRegistrar />
       <CallUnreadCleaner />

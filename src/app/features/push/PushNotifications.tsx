@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Spinner, Switch, Text, color } from 'folds';
 import { useNavigate } from 'react-router-dom';
+import { useSetAtom } from 'jotai';
 import { IPusherRequest } from 'matrix-js-sdk';
 import { SettingsRow } from '../settings/SettingsSection';
 import { SettingTile } from '../../components/setting-tile';
@@ -10,6 +11,7 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { getDirectRoomPath } from '../../pages/pathUtils';
 import { getCanonicalAliasOrRoomId } from '../../utils/matrix';
+import { GUEST_REQUESTS_ROOM, guestRequestsOpenAtom } from '../guest/guestAlerts';
 import { getLanguage } from '../translation/language';
 import { tr } from '../translation/tr';
 import {
@@ -159,16 +161,19 @@ export const useOpenPushRoom = () => {
   const mx = useMatrixClient();
   const navigate = useNavigate();
   const { navigateRoom } = useRoomNavigate();
+  const openGuestRequests = useSetAtom(guestRequestsOpenAtom);
 
   return useCallback(
     (roomId: string, eventId?: string) => {
-      if (isDirectRoom(mx.getAccountData('m.direct')?.getContent(), roomId)) {
+      if (roomId === GUEST_REQUESTS_ROOM) {
+        openGuestRequests(true);
+      } else if (isDirectRoom(mx.getAccountData('m.direct')?.getContent(), roomId)) {
         navigate(getDirectRoomPath(getCanonicalAliasOrRoomId(mx, roomId), eventId));
       } else {
         navigateRoom(roomId, eventId);
       }
     },
-    [mx, navigate, navigateRoom]
+    [mx, navigate, navigateRoom, openGuestRequests]
   );
 };
 
@@ -189,13 +194,16 @@ export function PushRoomOpener() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return undefined;
     const handleMessage = (evt: MessageEvent) => {
-      if (evt.data?.type === 'openRoom' && typeof evt.data.roomId === 'string') {
+      if (evt.data?.type !== 'openRoom' || typeof evt.data.roomId !== 'string') return;
+      if (evt.data.roomId === GUEST_REQUESTS_ROOM) {
+        openPushRoom(evt.data.roomId);
+      } else {
         navigateRoom(evt.data.roomId, evt.data.eventId);
       }
     };
     navigator.serviceWorker.addEventListener('message', handleMessage);
     return () => navigator.serviceWorker.removeEventListener('message', handleMessage);
-  }, [navigateRoom]);
+  }, [navigateRoom, openPushRoom]);
 
   return null;
 }

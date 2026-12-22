@@ -33,6 +33,7 @@ import { ContainerColor } from '../../styles/ContainerColor.css';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { EncryptionStep, getEncryptionStep } from './encryptionStep';
 import { isEncryptionBannerQuiet, readFirstLogin } from '../first-login/firstLogin';
+import { useGuest } from '../guest/useGuest';
 import { tr } from '../translation/tr';
 import * as css from './encryptionSetup.css';
 
@@ -222,10 +223,13 @@ export function EncryptionFlow({ step, onClose }: { step: EncryptionStep; onClos
 export function EncryptionSetup() {
   const mx = useMatrixClient();
   const step = useEncryptionStep();
+  const guest = useGuest();
   const [open, setOpen] = useState(false);
   const handleClose = useCallback(() => setOpen(false), []);
 
   if (step !== 'create' && step !== 'unlock') return null;
+  // A guest's own strip asks for a password first: without one there is no other device to read on.
+  if (step === 'create' && guest) return null;
   if (step === 'create' && isEncryptionBannerQuiet(readFirstLogin(mx.getSafeUserId()), Date.now()))
     return null;
 

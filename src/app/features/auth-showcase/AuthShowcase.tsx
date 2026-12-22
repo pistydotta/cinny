@@ -6,6 +6,7 @@ import { AuthSecondary, AuthSubmit } from '../auth-card';
 import { Logo, LogoTile } from '../auth-card/authCard.css';
 import { DESKTOP_DOWNLOAD_URL, isDesktopApp } from '../desktop-download/desktopDownload';
 import { ANDROID_DOWNLOAD_URL, isAndroidApp } from '../android-app/androidApp';
+import { useGuestEntryLabel } from '../guest/GuestEntryLink';
 import { tr } from '../translation/tr';
 import * as css from './authShowcase.css';
 
@@ -269,11 +270,14 @@ export function AuthWelcome({
   register,
   onLogin,
   onRegister,
+  onGuest,
 }: {
   register: boolean;
   onLogin: () => void;
   onRegister: () => void;
+  onGuest: () => void;
 }) {
+  const guestLabel = useGuestEntryLabel();
   const start = (go: () => void) => () => {
     go();
     focusLater(BACK_ID);
@@ -305,6 +309,15 @@ export function AuthWelcome({
           ? tr('auth_showcase.have_account', 'I already have an account')
           : tr('auth_showcase.start_register', 'Create account')}
       </button>
+      {!register && (
+        <button
+          type="button"
+          className={classNames(AuthSecondary, css.WelcomeButton)}
+          onClick={start(onGuest)}
+        >
+          {guestLabel}
+        </button>
+      )}
     </div>
   );
 }

@@ -5,11 +5,17 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { getMxIdLocalPart } from '../../utils/matrix';
 import { EncryptionFlow, useEncryptionStep } from '../encryption-setup/EncryptionSetup';
+import { GuestTile } from '../guest/GuestPassword';
+import { useGuest } from '../guest/useGuest';
 import { tr } from '../translation/tr';
 import { WelcomeItem, welcomeItems } from './welcomeItems';
 import { CardList, ItemTitle } from './CardList';
 
 function WelcomeRow({ item, onEncryption }: { item: WelcomeItem; onEncryption: () => void }) {
+  if (item === 'guest') {
+    return <GuestTile title={<ItemTitle>{tr('guest.tile.title', 'You are a guest')}</ItemTitle>} />;
+  }
+
   if (item === 'protect' || item === 'verify') {
     const protect = item === 'protect';
     return (
@@ -61,7 +67,9 @@ export function WelcomeCard() {
   const encryptionStep = useEncryptionStep();
   const [encryptionOpen, setEncryptionOpen] = useState(false);
 
-  const items = welcomeItems({ encryptionStep });
+  const guest = !!useGuest();
+
+  const items = welcomeItems({ encryptionStep, guest });
 
   return (
     <Box direction="Column" gap="400">

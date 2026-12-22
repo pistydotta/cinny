@@ -45,9 +45,11 @@ export enum SettingsPages {
 
 type SettingsProps = {
   initialPage?: SettingsPages;
+  // Where the Admin page starts.
+  adminSection?: string;
   requestClose: () => void;
 };
-export function Settings({ initialPage, requestClose }: SettingsProps) {
+export function Settings({ initialPage, adminSection, requestClose }: SettingsProps) {
   const [page, setPage] = useState<SettingsPages | undefined>(initialPage);
   const [logout, setLogout] = useState(false);
   // A visit to another section shouldn't discard a half-written profile.
@@ -114,7 +116,7 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
             icon: Shield,
             group: 2,
             searchable: false,
-            element: <Admin role={adminRole} />,
+            element: <Admin role={adminRole} initialSection={adminSection} />,
           },
         ]
       : []),

@@ -36,6 +36,7 @@ import { AuthMetadataProvider } from '../../hooks/useAuthMetadata';
 import { getFallbackSession } from '../../state/sessions';
 import { AutoDiscovery } from './AutoDiscovery';
 import { TipIconButton } from '../../features/tooltips/TipIconButton';
+import { clearStorageKeepingGuest } from '../../features/guest/guestTicket';
 import { tr } from '../../features/translation/tr';
 
 function ClientRootLoading() {
@@ -130,7 +131,7 @@ const useLogoutListener = (mx?: MatrixClient) => {
     const handleLogout: HttpApiEventHandlerMap[HttpApiEvent.SessionLoggedOut] = async () => {
       mx?.stopClient();
       await mx?.clearStores();
-      window.localStorage.clear();
+      clearStorageKeepingGuest();
       window.location.reload();
     };
 

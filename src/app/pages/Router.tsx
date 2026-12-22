@@ -9,11 +9,13 @@ import {
 } from 'react-router-dom';
 
 import { ClientConfig } from '../hooks/useClientConfig';
+import { GuestEntry } from '../features/guest/GuestEntry';
 import { AuthLayout, Login, Register, ResetPassword } from './auth';
 import {
   DIRECT_PATH,
   FRIENDS_PATH,
   EXPLORE_PATH,
+  GUEST_PATH,
   HOME_PATH,
   LOGIN_PATH,
   INBOX_PATH,
@@ -154,6 +156,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         <Route path={LOGIN_PATH} element={<Login />} />
         <Route path={REGISTER_PATH} element={<Register />} />
         <Route path={RESET_PASSWORD_PATH} element={<ResetPassword />} />
+        <Route path={GUEST_PATH} element={<GuestEntry />} />
       </Route>
 
       <Route
@@ -341,7 +344,10 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           path={`${GAMES_TRUCO_PATH}table/:tableId/`}
           element={<TableGamesPage key="truco-table" kind="truco" />}
         />
-        <Route path={GAMES_FODINHA_PATH} element={<TableGamesPage key="fodinha" kind="fodinha" />} />
+        <Route
+          path={GAMES_FODINHA_PATH}
+          element={<TableGamesPage key="fodinha" kind="fodinha" />}
+        />
         <Route
           path={`${GAMES_FODINHA_PATH}table/:tableId/`}
           element={<TableGamesPage key="fodinha-table" kind="fodinha" />}

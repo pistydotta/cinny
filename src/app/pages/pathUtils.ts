@@ -20,6 +20,7 @@ import {
   INBOX_NOTIFICATIONS_PATH,
   INBOX_PATH,
   FRIENDS_PATH,
+  GUEST_PATH,
   REGISTER_PATH,
   RESET_PASSWORD_PATH,
   ROOT_PATH,
@@ -97,6 +98,11 @@ export const getLoginPath = (server?: string): string => {
 export const getRegisterPath = (server?: string): string => {
   const params = server ? { server: encodeURIComponent(server) } : undefined;
   return generatePath(REGISTER_PATH, params);
+};
+
+export const getGuestPath = (server?: string): string => {
+  const params = server ? { server: encodeURIComponent(server) } : undefined;
+  return generatePath(GUEST_PATH, params);
 };
 
 export const getResetPasswordPath = (server?: string): string => {

@@ -19,7 +19,7 @@ import {
   useClientConfig,
 } from '../../hooks/useClientConfig';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
-import { LOGIN_PATH, REGISTER_PATH, RESET_PASSWORD_PATH } from '../paths';
+import { GUEST_PATH, LOGIN_PATH, REGISTER_PATH, RESET_PASSWORD_PATH } from '../paths';
 import { ServerPicker } from './ServerPicker';
 import { AuthBrand, AuthCardSkin, ServerChip } from '../../features/auth-card';
 import {
@@ -52,12 +52,16 @@ const currentAuthPath = (pathname: string): string => {
   if (matchPath(REGISTER_PATH, pathname)) {
     return REGISTER_PATH;
   }
+  if (matchPath(GUEST_PATH, pathname)) {
+    return GUEST_PATH;
+  }
   return LOGIN_PATH;
 };
 
 const authTitle = (authPath: string): string => {
   if (authPath === REGISTER_PATH) return tr('register.title', 'Register');
   if (authPath === RESET_PASSWORD_PATH) return tr('reset_password.title', 'Reset password');
+  if (authPath === GUEST_PATH) return tr('guest.title', 'Enter as a guest');
   return tr('login.title', 'Log in to blazeroom');
 };
 
@@ -145,8 +149,9 @@ export function AuthLayout() {
   const serverList = clientConfig.homeserverList ?? [];
 
   const authPath = currentAuthPath(location.pathname);
-  // A reset-password link goes straight to its form.
-  const welcomes = authPath !== RESET_PASSWORD_PATH;
+  const asGuest = authPath === GUEST_PATH;
+  // A reset-password link goes straight to its form, and so does a guest's link with a code.
+  const welcomes = authPath !== RESET_PASSWORD_PATH && !asGuest;
   const { step, openForm, closeForm } = useAuthStep(!welcomes);
   const pathFor = (path: string) => generatePath(path, { server: encodeURIComponent(server) });
 
@@ -162,6 +167,14 @@ export function AuthLayout() {
         <div className={AuthStage} data-step={step}>
           <div className={AuthAside}>
             {welcomes && <AuthBack onBack={closeForm} />}
+            {asGuest && (
+              <AuthBack
+                onBack={() => {
+                  closeForm();
+                  navigate(pathFor(LOGIN_PATH));
+                }}
+              />
+            )}
             <Box direction="Column" className={classNames(css.AuthCard, AuthCardSkin)}>
               <Box className={css.AuthCardContent} direction="Column">
                 <Box direction="Column" gap="200">
@@ -245,10 +258,12 @@ export function AuthLayout() {
                     </AutoDiscoveryInfoProvider>
                   </AuthServerProvider>
                 )}
-                <AuthSafety
-                  open={authPath === REGISTER_PATH}
-                  place={authPath === REGISTER_PATH ? 'card' : undefined}
-                />
+                {!asGuest && (
+                  <AuthSafety
+                    open={authPath === REGISTER_PATH}
+                    place={authPath === REGISTER_PATH ? 'card' : undefined}
+                  />
+                )}
               </Box>
             </Box>
           </div>
@@ -257,6 +272,7 @@ export function AuthLayout() {
             register={authPath === REGISTER_PATH}
             onLogin={() => openForm(pathFor(LOGIN_PATH))}
             onRegister={() => openForm(pathFor(REGISTER_PATH))}
+            onGuest={() => openForm(pathFor(GUEST_PATH))}
           />
         </div>
         <AuthFooter />

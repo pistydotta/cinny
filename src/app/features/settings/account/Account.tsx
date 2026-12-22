@@ -5,6 +5,8 @@ import { ContactInformation } from './ContactInfo';
 import { Password } from './Password';
 import { Profile } from './Profile';
 import { SettingTile } from '../../../components/setting-tile';
+import { GuestTile } from '../../guest/GuestPassword';
+import { useGuest } from '../../guest/useGuest';
 import { tr } from '../../translation/tr';
 import { ProfileDraft } from '../../profile-description/useProfileDraft';
 import { SettingsRow, SettingsSection } from '../SettingsSection';
@@ -14,21 +16,32 @@ type AccountProps = {
   onLogout: () => void;
 };
 export function Account({ onLogout, draft }: AccountProps) {
+  const guest = useGuest();
   return (
     <>
       <Profile draft={draft} />
       <SettingsSection title={tr('account_settings.access', 'Sign-in')}>
         <ContactInformation />
-        <Password />
+        {guest ? (
+          <SettingsRow keywords={tr('settings.section.password', 'Password')}>
+            <GuestTile title={tr('guest.tile.title', 'You are a guest')} />
+          </SettingsRow>
+        ) : (
+          <Password />
+        )}
       </SettingsSection>
       <SettingsSection>
         <SettingsRow>
           <SettingTile
             title={tr('account_settings.logout', 'Log out')}
-            description={tr(
-              'account_settings.logout_hint',
-              'You will need your password to come back.'
-            )}
+            description={
+              guest
+                ? tr(
+                    'guest.logout_hint',
+                    'You can come back in this browser within 24 hours. Anywhere else, only with a password.'
+                  )
+                : tr('account_settings.logout_hint', 'You will need your password to come back.')
+            }
             after={
               <Button
                 size="300"

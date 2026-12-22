@@ -14,4 +14,8 @@ describe('welcomeItems', () => {
     expect(welcomeItems({ encryptionStep: 'done' })).toEqual(['language']);
     expect(welcomeItems({ encryptionStep: 'loading' })).toEqual(['language']);
   });
+
+  it('tells a guest to make a password before any recovery key', () => {
+    expect(welcomeItems({ encryptionStep: 'create', guest: true })).toEqual(['guest', 'language']);
+  });
 });

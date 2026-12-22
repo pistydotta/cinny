@@ -83,6 +83,8 @@
   "call_audio.sound_test_hint": "Toca um som curto no dispositivo acima.",
   "call_audio.sound_play": "Tocar",
   "call_audio.sound_playing": "Tocando…",
+  "whats_new.guests_title": "Seus amigos podem entrar como visitantes",
+  "whats_new.guests_body": "Agora dá para entrar só com um nome, sem senha: com um código de 4 letras que um admin gera, ou pedindo e esperando a aprovação. O nome fica guardado por 24 horas, contadas de novo a cada uso, e criar uma senha lá dentro deixa a conta para sempre.",
   "whats_new.settings_bar_title": "Configurações com cara nova",
   "whats_new.settings_bar_body": "No computador, todas as seções aparecem de uma vez em uma barra de ícones no topo. No celular, as configurações abrem em uma lista. A busca procura em todas elas. As notificações passaram de uma lista comprida para quatro escolhas (conversas privadas, salas, menções e @room), e os dispositivos mostram primeiro os que você usa.",
   "whats_new.call_deafen_title": "Chamadas: ensurdecer que ensurdece de verdade",
@@ -446,6 +448,128 @@
     "accept": "Aceitar",
     "decline": "Recusar"
   },
+  "guest": {
+    "title": "Entrar como visitante",
+    "intro": "Sem cadastro e sem senha: é só escolher um nome.",
+    "how": "Como entrar",
+    "with_code": "Tenho um código",
+    "ask": "Pedir para entrar",
+    "name": "Seu nome aqui dentro",
+    "name_example": "ex.: ana",
+    "name_hint": "É assim que os outros vão te ver.",
+    "name_result": "Você vai ser",
+    "name_short": "Use pelo menos 2 letras ou números no nome.",
+    "name_start": "O nome precisa começar com uma letra.",
+    "code": "Código de 4 letras",
+    "code_hint": "Peça o código a quem te convidou. Cada um vale {{n}} minutos. Não tem? Use \"Pedir para entrar\".",
+    "code_short": "O código tem 4 letras.",
+    "message": "Quem é você? (opcional)",
+    "message_example": "ex.: primo da Ana, vim para o pôquer",
+    "message_hint": "Quem cuida do blazeroom lê isto e decide. Você espera na próxima tela.",
+    "submit": "Entrar como visitante",
+    "submit_ask": "Pedir para entrar",
+    "have_account": "Tenho uma conta: entrar com senha",
+    "logout_hint": "Dá para voltar neste navegador em até 24 horas. Em outro aparelho, só com senha.",
+    "rules": {
+      "label": "Como funciona para visitantes",
+      "reserved": "Seu nome fica guardado por 24 horas, contadas de novo cada vez que você usa o blazeroom.",
+      "deleted": "Depois de 24 horas sem uso, a conta é apagada e o nome fica livre.",
+      "keep": "Quer ficar de vez? Crie uma senha lá dentro e continue com o nome, as conversas e o resto."
+    },
+    "entry": {
+      "button": "Entrar como visitante",
+      "continue": "Continuar como {{name}}",
+      "pending": "Ver meu pedido para entrar",
+      "hint": "Sem senha: só um nome e um código de 4 letras.",
+      "kept_hint": "Seu nome de visitante está guardado neste navegador."
+    },
+    "waiting": {
+      "title": "Pedido enviado",
+      "name": "Você pediu para entrar como",
+      "body": "Agora alguém que cuida do blazeroom precisa aprovar. Quando aprovarem, esta tela abre o app sozinha.",
+      "leave": "Pode fechar e voltar depois, neste mesmo navegador. O pedido vale por 24 horas.",
+      "code_hint": "Recebeu um código enquanto isso? Entre na hora.",
+      "use_code": "Entrar com o código",
+      "cancel": "Cancelar o pedido"
+    },
+    "opening": {
+      "title": "Abrindo o blazeroom...",
+      "failed": "Sua entrada foi liberada, mas o app não abriu"
+    },
+    "return": {
+      "title": "Que bom te ver de novo!",
+      "body": "Seu nome de visitante continua guardado neste navegador. Ao entrar, as 24 horas começam de novo.",
+      "other": "Usar outro nome"
+    },
+    "leave": {
+      "title": "Abrir mão de {{name}}?",
+      "body": "Você não vai conseguir voltar para essa conta: ela não tem senha, e só este navegador consegue abrir. Ela é apagada depois de 24 horas sem uso.",
+      "confirm": "Abrir mão e usar outro nome",
+      "keep": "Continuar com {{name}}"
+    },
+    "lost": {
+      "denied": "Seu pedido para entrar como {{name}} foi recusado. Se foi engano, fale com quem te convidou e peça um código.",
+      "user_taken": "Alguém criou uma conta com o nome {{name}} enquanto isso. Escolha outro nome.",
+      "gone": "O visitante {{name}} não existe mais: ficou 24 horas sem uso ou foi removido. Você pode entrar de novo, até com o mesmo nome, se ninguém pegou."
+    },
+    "error": {
+      "wrong_code": "Código errado ou vencido. Cada um vale {{n}} minutos: confira as letras ou peça um novo.",
+      "user_taken": "Alguém já usa esse nome. Escolha outro.",
+      "invalid_username": "Esse nome não pode ser usado. Escolha outro.",
+      "rate_limited": "Muitas tentativas. Espere um pouco e tente de novo.",
+      "too_many_requests": "Já tem muitos pedidos na fila. Tente mais tarde ou peça um código a alguém.",
+      "weak_password": "Use pelo menos {{n}} caracteres.",
+      "network": "Não foi possível falar com o servidor. Confira sua internet.",
+      "busy": "Muita gente está entrando ao mesmo tempo. Espere um minuto e tente de novo."
+    },
+    "tile": {
+      "title": "Você está como visitante",
+      "body": "Seu nome fica guardado por 24 horas, contadas de novo cada vez que você usa o blazeroom. Depois disso, a conta é apagada. Crie uma senha para ficar com o nome, as conversas e todo o resto."
+    },
+    "banner": {
+      "long": "Você está como visitante ({{name}}). Depois de 24 horas sem uso, a conta é apagada.",
+      "short": "Conta de visitante"
+    },
+    "password": {
+      "title": "Crie uma senha e fique",
+      "body": "Você deixa de ser visitante e {{name}} passa a ser seu de vez: a conta não é mais apagada depois de 24 horas. Suas conversas, jogos e amigos continuam como estão.",
+      "new": "Senha",
+      "hint": "Pelo menos {{n}} caracteres. Crie uma só para cá e guarde em um lugar seguro.",
+      "again": "Digite a senha de novo",
+      "create": "Criar senha",
+      "done": "Pronto! Agora você entra com {{name}} e a sua senha."
+    },
+    "admin": {
+      "codes": "Códigos de entrada",
+      "codes_hint": "Passe o código para quem vai entrar. Ele vale {{n}} minutos e serve para várias pessoas.",
+      "new_code": "Gerar código",
+      "code_left": "vale por mais {{left}} · entradas: {{uses}}",
+      "copy": "Copiar mensagem",
+      "copied": "Mensagem copiada. Cole para quem vai entrar.",
+      "share": "Entre no blazeroom como visitante, sem cadastro: {{link}}\nCódigo: {{code}} (vale até {{until}})",
+      "cancel_code": "Cancelar código",
+      "cancel_code_label": "Cancelar o código {{code}}",
+      "requests": "Pedindo para entrar",
+      "no_requests": "Ninguém esperando. Quando alguém pedir, todo admin recebe um aviso no app e, com as notificações ligadas, no celular.",
+      "waited": "pediu há {{waited}}",
+      "refuse": "Recusar",
+      "approve": "Deixar entrar",
+      "guests": "Visitantes",
+      "guests_hint": "Cada conta é apagada depois de 24 horas sem uso. Quem cria uma senha vira conta normal e passa para Contas.",
+      "seen": "usou há {{ago}} · apagada em {{left}} se não usar",
+      "remove": "Remover",
+      "remove_title": "Remover {{name}}?",
+      "remove_body": "O visitante sai na hora e a conta é apagada, com os jogos e as amizades. As mensagens continuam nas salas. Não dá para desfazer.",
+      "gone": "Isso já foi respondido, cancelado ou venceu.",
+      "failed": "Não deu para carregar os visitantes. Tentando de novo em alguns segundos."
+    },
+    "alert": {
+      "one": "{{name}} quer entrar como visitante",
+      "many": "{{n}} pessoas querem entrar como visitantes",
+      "see": "Ver pedido",
+      "see_many": "Ver pedidos"
+    }
+  },
   "common": {
     "try_again": "Tentar de novo",
     "back": "Voltar",
@@ -470,6 +594,7 @@
   },
   "invites": {
     "error": {
+      "guest": "Visitantes ainda não podem convidar. Antes, crie uma senha em Configurações > Conta.",
       "daily_limit": "São mais pessoas do que você ainda pode convidar hoje.",
       "invalid_option": "Essa opção não está disponível para você.",
       "no_such_invite": "Esse link já foi revogado.",

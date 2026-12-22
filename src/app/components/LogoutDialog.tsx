@@ -5,6 +5,8 @@ import { logoutClient } from '../../client/initMatrix';
 import { useMatrixClient } from '../hooks/useMatrixClient';
 import { useCrossSigningActive } from '../hooks/useCrossSigning';
 import { InfoCard } from './info-card';
+import { useGuest } from '../features/guest/useGuest';
+import { tr } from '../features/translation/tr';
 import {
   useDeviceVerificationStatus,
   VerificationStatus,
@@ -18,6 +20,7 @@ export const LogoutDialog = forwardRef<HTMLDivElement, LogoutDialogProps>(
     const mx = useMatrixClient();
     const hasEncryptedRoom = !!mx.getRooms().find((room) => room.hasEncryptionStateEvent());
     const crossSigningActive = useCrossSigningActive();
+    const guest = useGuest();
     const verificationStatus = useDeviceVerificationStatus(
       mx.getCrypto(),
       mx.getSafeUserId(),
@@ -47,6 +50,16 @@ export const LogoutDialog = forwardRef<HTMLDivElement, LogoutDialogProps>(
           </Box>
         </Header>
         <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
+          {guest && (
+            <InfoCard
+              variant="Warning"
+              title={tr('guest.tile.title', 'You are a guest')}
+              description={tr(
+                'guest.logout_hint',
+                'You can come back in this browser within 24 hours. Anywhere else, only with a password.'
+              )}
+            />
+          )}
           {hasEncryptedRoom &&
             (crossSigningActive ? (
               verificationStatus === VerificationStatus.Unverified && (

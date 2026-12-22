@@ -14,6 +14,8 @@ export type RegisterPathSearchParams = {
 };
 export const REGISTER_PATH = '/register/:server?/';
 
+export const GUEST_PATH = '/guest/:server?/';
+
 export type ResetPasswordPathSearchParams = {
   email?: string;
 };

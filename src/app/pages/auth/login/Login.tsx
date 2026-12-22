@@ -20,6 +20,7 @@ import { LoginPathSearchParams } from '../../paths';
 import { useClientConfig } from '../../../hooks/useClientConfig';
 import { tr } from '../../../features/translation/tr';
 import { AuthLinks } from '../../../features/auth-card';
+import { GuestEntryLink } from '../../../features/guest/GuestEntryLink';
 
 const getLoginTokenSearchParam = () => {
   // when using hasRouter query params in existing route
@@ -95,6 +96,7 @@ export function Login() {
           <span data-spacing-node />
         </>
       )}
+      <GuestEntryLink server={server} />
       <Text align="Center" size="T200" className={AuthLinks}>
         <Link to={getResetPasswordPath(server)}>{tr('login.forgot', 'Forgot password')}</Link>
         {' · '}

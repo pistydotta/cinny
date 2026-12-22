@@ -57,6 +57,12 @@ export const inviteErrorMessage = (error: unknown): string => {
     if (error.code === 'no_such_invite') {
       return tr('invites.error.no_such_invite', 'That link was already revoked.');
     }
+    if (error.code === 'guest') {
+      return tr(
+        'invites.error.guest',
+        'Guests cannot invite people yet. Make a password in Settings > Account first.'
+      );
+    }
     if (error.code === 'network') return tr('invites.error.network', "Couldn't reach the server.");
   }
   return tr('common.went_wrong', 'Something went wrong. Try again in a moment.');
