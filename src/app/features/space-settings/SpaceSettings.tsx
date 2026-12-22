@@ -17,6 +17,7 @@ import { Members } from '../common-settings/members';
 import { DeveloperTools } from '../common-settings/developer-tools';
 import { General } from './general';
 import { Permissions } from './permissions';
+import { tr } from '../translation/tr';
 
 type SpaceSettingsMenuItem = {
   page: SpaceSettingsPage;
@@ -39,7 +40,7 @@ const useSpaceSettingsMenuItems = (): SpaceSettingsMenuItem[] =>
       },
       {
         page: SpaceSettingsPage.PermissionsPage,
-        name: 'Permissions',
+        name: tr('server_roles.title', 'Roles and permissions'),
         icon: Icons.Lock,
       },
       {

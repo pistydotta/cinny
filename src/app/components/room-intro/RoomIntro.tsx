@@ -19,6 +19,10 @@ import { settingsAtom } from '../../state/settings';
 import { InviteUserPrompt } from '../invite-user-prompt';
 import { tr } from '../../features/translation/tr';
 import { isSelfChatRoom } from '../../features/self-chat/selfChatRoom';
+import { shownCreator } from '../../features/server-roles/createdBy';
+import { usePowerLevels } from '../../hooks/usePowerLevels';
+import { useRoomCreators } from '../../hooks/useRoomCreators';
+import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 
 export type RoomIntroProps = {
   room: Room;
@@ -31,6 +35,8 @@ export const RoomIntro = as<'div', RoomIntroProps>(({ room, ...props }, ref) => 
   const mDirects = useAtomValue(mDirectAtom);
   const [invitePrompt, setInvitePrompt] = useState(false);
   const selfChat = isSelfChatRoom(mx, room.roomId);
+  const permissions = useRoomPermissions(useRoomCreators(room), usePowerLevels(room));
+  const canInvite = permissions.action('invite', mx.getSafeUserId());
 
   const createEvent = getStateEvent(room, StateEvent.RoomCreate);
   const avatarMxc = useRoomAvatar(room, mDirects.has(room.roomId));
@@ -40,7 +46,7 @@ export const RoomIntro = as<'div', RoomIntroProps>(({ room, ...props }, ref) => 
 
   const createContent = createEvent?.getContent<IRoomCreateContent>();
   const ts = createEvent?.getTs();
-  const creatorId = createEvent?.getSender();
+  const creatorId = shownCreator(room);
   const creatorName =
     creatorId && (getMemberDisplayName(room, creatorId) ?? getMxIdLocalPart(creatorId));
   const prevRoomId = createContent?.predecessor?.room_id;
@@ -94,7 +100,7 @@ export const RoomIntro = as<'div', RoomIntroProps>(({ room, ...props }, ref) => 
           )}
         </Box>
         <Box gap="200" wrap="Wrap">
-          {!selfChat && (
+          {!selfChat && canInvite && (
             <Button
               onClick={() => setInvitePrompt(true)}
               variant="Secondary"

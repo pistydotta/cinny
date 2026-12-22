@@ -4,6 +4,7 @@ import { MatrixClient, RoomMemberEvent, RoomMemberEventHandlerMap } from 'matrix
 import { useEffect } from 'react';
 import { useSetting } from './hooks/settings';
 import { settingsAtom } from './settings';
+import { isHiddenMember } from '../features/server-roles/hiddenMember';
 
 export const TYPING_TIMEOUT_MS = 5000; // 5 seconds
 
@@ -136,7 +137,7 @@ export const useBindRoomIdToTypingMembersAtom = (
       event,
       member
     ) => {
-      if (hideActivity) {
+      if (hideActivity || isHiddenMember(member)) {
         return;
       }
       setTypingMembers({

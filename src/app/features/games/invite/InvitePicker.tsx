@@ -4,6 +4,7 @@ import { useCallEmbed } from '../../../hooks/useCallEmbed';
 import { friendDisplayName } from '../../friends/userDisplay';
 import { useFriends } from '../../friends/useFriends';
 import { tr } from '../../translation/tr';
+import { visibleMembers } from '../../server-roles/hiddenMember';
 import {
   Candidate,
   CandidateSource,
@@ -38,7 +39,7 @@ const useServerUserIds = (enabled: boolean, query: string): string[] => {
     const ids = new Set<string>();
     mx.getRooms()
       .filter((room) => room.getMyMembership() === 'join')
-      .forEach((room) => room.getJoinedMembers().forEach((m) => ids.add(m.userId)));
+      .forEach((room) => visibleMembers(room.getJoinedMembers()).forEach((m) => ids.add(m.userId)));
     return [...ids];
   }, [mx, enabled]);
 

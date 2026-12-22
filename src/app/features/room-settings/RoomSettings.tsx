@@ -14,6 +14,7 @@ import { General } from './general';
 import { Members } from '../common-settings/members';
 import { EmojisStickers } from '../common-settings/emojis-stickers';
 import { Permissions } from './permissions';
+import { tr } from '../translation/tr';
 import { RoomSettingsPage } from '../../state/roomSettings';
 import { useRoom } from '../../hooks/useRoom';
 import { DeveloperTools } from '../common-settings/developer-tools';
@@ -39,7 +40,7 @@ const useRoomSettingsMenuItems = (): RoomSettingsMenuItem[] =>
       },
       {
         page: RoomSettingsPage.PermissionsPage,
-        name: 'Permissions',
+        name: tr('server_roles.title', 'Roles and permissions'),
         icon: Icons.Lock,
       },
       {

@@ -17,6 +17,25 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-server-roles',
+    items: () => [
+      {
+        title: tr('whats_new.server_roles_title', 'Roles apply to the whole server'),
+        body: tr(
+          'whats_new.server_roles_body',
+          'Admin and mod are now server roles: they apply in every room of the server, and removing a role removes it everywhere at once. Rooms now belong to the server and still show who created each one. The owner chooses in Server settings > Roles and permissions whether mods can delete rooms and who can create invites.'
+        ),
+      },
+      {
+        title: tr('whats_new.room_picker_title', 'Choose who sees the room'),
+        body: tr(
+          'whats_new.room_picker_body',
+          'When creating a text or voice room on a server, choose who can see it. To invite just a few people, search by name and check how many you have selected.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-call-deafen-speaking',
     items: () => [
       {

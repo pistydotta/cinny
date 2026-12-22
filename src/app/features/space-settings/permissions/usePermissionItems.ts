@@ -27,13 +27,6 @@ export const usePermissionGroups = (): PermissionGroup[] => {
         {
           location: {
             action: true,
-            key: 'invite',
-          },
-          name: 'Invite',
-        },
-        {
-          location: {
-            action: true,
             key: 'kick',
           },
           name: 'Kick',

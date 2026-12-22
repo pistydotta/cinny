@@ -1,126 +1,94 @@
-import React, { FormEventHandler, useCallback, useMemo, useState } from 'react';
-import { MatrixError, Room } from 'matrix-js-sdk';
-import {
-  Box,
-  Button,
-  Checkbox,
-  color,
-  config,
-  Icon,
-  Icons,
-  Input,
-  Scroll,
-  Spinner,
-  Text,
-  TextArea,
-  toRem,
-} from 'folds';
+import React, { FormEventHandler, useId, useState } from 'react';
+import type { Room } from 'matrix-js-sdk/lib/models/room';
+import { Input, Switch, TextArea } from 'folds';
+import { Hash, Lock, Plus, Users, Volume2 } from 'lucide-react';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useCapabilities } from '../../hooks/useCapabilities';
 import { useAlive } from '../../hooks/useAlive';
-import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
-import { createRoom, CreateRoomAccess, CreateRoomType } from '../../components/create-room';
-import { CreateRoomTypeSelector } from '../../components/create-room/CreateRoomTypeSelector';
-import { RoomType } from '../../../types/matrix/room';
+import { useToast } from '../../components/toast';
 import { getMemberDisplayName } from '../../utils/room';
 import { getMxIdLocalPart } from '../../utils/matrix';
-import { SequenceCard } from '../../components/sequence-card';
-import { FriendAvatar } from '../friends/FriendAvatar';
-import { pickableMembers } from './spaceRoomAccess';
+import { createRoom, CreateRoomAccess, CreateRoomType } from '../../components/create-room';
+import { RoomType } from '../../../types/matrix/room';
+import { ApiError, createApiRequest } from '../../utils/blazeroomApi';
+import { RoomFormActions } from '../create-room/RoomFormActions';
+import { Segmented } from '../forge-theme/Segmented';
 import { tr } from '../translation/tr';
-
-const typeIcon = (type: CreateRoomType) =>
-  type === CreateRoomType.VoiceRoom ? Icons.VolumeHigh : Icons.Hash;
-
-type AccessOptionProps = {
-  selected: boolean;
-  icon: typeof Icons.Hash;
-  title: string;
-  description: string;
-  onClick: () => void;
-  disabled: boolean;
-};
-function AccessOption({
-  selected,
-  icon,
-  title,
-  description,
-  onClick,
-  disabled,
-}: AccessOptionProps) {
-  return (
-    <SequenceCard
-      as="button"
-      type="button"
-      variant={selected ? 'Primary' : 'SurfaceVariant'}
-      aria-pressed={selected}
-      onClick={onClick}
-      disabled={disabled}
-      direction="Row"
-      alignItems="Center"
-      gap="300"
-      style={{ padding: config.space.S300, textAlign: 'left' }}
-    >
-      <Icon size="400" src={icon} />
-      <Box grow="Yes" direction="Column">
-        <Text size="H6">{title}</Text>
-        <Text size="T300" priority="300">
-          {description}
-        </Text>
-      </Box>
-      {selected && <Icon src={Icons.Check} />}
-    </SequenceCard>
-  );
-}
+import { createServerRoom } from './serverRoomApi';
+import { MemberPicker } from './MemberPicker';
+import * as css from './spaceRoomForm.css';
 
 type SpaceRoomFormProps = {
   space: Room;
-  defaultType?: CreateRoomType;
-  onCreate?: (roomId: string) => void;
+  type: CreateRoomType;
+  onTypeChange: (type: CreateRoomType) => void;
+  onCancel: () => void;
+  onCreate: (roomId: string) => void;
 };
 
-// Creating a room inside a space, Discord style: it's either for everyone in the space or
-// only for the members you pick. Nobody outside the space can be in it.
-export function SpaceRoomForm({ space, defaultType, onCreate }: SpaceRoomFormProps) {
+export function SpaceRoomForm({
+  space,
+  type,
+  onTypeChange,
+  onCancel,
+  onCreate,
+}: SpaceRoomFormProps) {
   const mx = useMatrixClient();
   const alive = useAlive();
+  const toast = useToast();
+  const id = useId();
   const roomVersion = useCapabilities()['m.room_versions']?.default ?? '10';
-
-  const [type, setType] = useState(defaultType ?? CreateRoomType.TextRoom);
+  const voice = type === CreateRoomType.VoiceRoom;
   const [onlyPicked, setOnlyPicked] = useState(false);
-  const [encryption, setEncryption] = useState(true);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [showTopic, setShowTopic] = useState(false);
+  const [encryption, setEncryption] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string>();
+  const [pendingJoin, setPendingJoin] = useState<string>();
+  const disabled = loading || !!pendingJoin;
 
-  const members = useMemo(
-    () =>
-      pickableMembers(
-        space.getJoinedMembers().map((m) => ({
-          userId: m.userId,
-          name: getMemberDisplayName(space, m.userId) ?? getMxIdLocalPart(m.userId) ?? m.userId,
-        })),
-        mx.getSafeUserId()
-      ),
-    [space, mx]
-  );
+  const handleSubmit: FormEventHandler<HTMLFormElement> = async (event) => {
+    event.preventDefault();
+    if (loading) return;
+    const form = event.currentTarget;
+    const name = (form.nameInput as HTMLInputElement).value.trim();
+    const topic =
+      (form.topicTextArea as HTMLTextAreaElement | undefined)?.value.trim() || undefined;
+    if (!name) return;
 
-  const togglePicked = (userId: string) =>
-    setPicked((current) => {
-      const next = new Set(current);
-      if (next.has(userId)) next.delete(userId);
-      else next.add(userId);
-      return next;
-    });
-
-  const [createState, create] = useAsyncCallback<
-    string,
-    Error | MatrixError,
-    [string, string | undefined]
-  >(
-    useCallback(
-      async (name, topic) => {
-        const roomId = await createRoom(mx, {
+    setLoading(true);
+    setError(undefined);
+    let roomId = pendingJoin;
+    let notInvited: string[] = [];
+    try {
+      const invite = [...picked];
+      if (!roomId) {
+        const created = await createServerRoom(
+          createApiRequest(() => mx.getAccessToken()),
+          space.roomId,
+          {
+            name,
+            topic,
+            voice,
+            private: onlyPicked,
+            encryption,
+            invite,
+          }
+        );
+        roomId = created?.roomId;
+        notInvited = created?.notInvited ?? [];
+      }
+      if (roomId) {
+        // The API already joined us to private rooms.
+        if (!onlyPicked) {
+          setPendingJoin(roomId);
+          await mx.joinRoom(roomId);
+        }
+      } else {
+        roomId = await createRoom(mx, {
           version: roomVersion,
-          type: type === CreateRoomType.VoiceRoom ? RoomType.Call : undefined,
+          type: voice ? RoomType.Call : undefined,
           parent: space,
           access: onlyPicked ? CreateRoomAccess.Private : CreateRoomAccess.Restricted,
           name,
@@ -129,168 +97,211 @@ export function SpaceRoomForm({ space, defaultType, onCreate }: SpaceRoomFormPro
           knock: false,
           allowFederation: false,
         });
-        // The room exists now; a failed invite shouldn't hide it, so invites go one by one.
-        await Promise.allSettled(onlyPicked ? [...picked].map((id) => mx.invite(roomId, id)) : []);
-        return roomId;
-      },
-      [mx, roomVersion, type, space, onlyPicked, picked, encryption]
-    )
-  );
-  const loading = createState.status === AsyncStatus.Loading;
-  const error = createState.status === AsyncStatus.Error ? createState.error : undefined;
-
-  const handleSubmit: FormEventHandler<HTMLFormElement> = (evt) => {
-    evt.preventDefault();
-    if (loading) return;
-    const form = evt.currentTarget;
-    const name = (form.nameInput as HTMLInputElement | undefined)?.value.trim();
-    const topic = (form.topicTextArea as HTMLTextAreaElement | undefined)?.value.trim();
-    if (!name) return;
-
-    create(name, topic || undefined).then((roomId) => {
-      if (alive()) onCreate?.(roomId);
-    });
+        // A failed individual invite shouldn't hide the new room.
+        if (onlyPicked) {
+          const results = await Promise.allSettled(
+            invite.map((userId) => mx.invite(roomId, userId))
+          );
+          notInvited = invite.filter((_, i) => results[i].status === 'rejected');
+        }
+      }
+    } catch (err) {
+      if (roomId) {
+        setError(tr('create_room.join_failed', 'Room created. Try joining it again.'));
+      } else if (err instanceof ApiError && err.status === 403 && err.code === 'cannot_create') {
+        setError(
+          tr('create_room.denied', 'You do not have permission to create rooms in this server.')
+        );
+      } else if (err instanceof ApiError && err.code === 'not_in_server') {
+        setError(
+          tr('create_room.not_in_server', 'Some picked people have left the server. Pick again.')
+        );
+      } else if (err instanceof ApiError && err.code === 'invalid_room') {
+        setError(tr('create_room.invalid', 'Check the room details and selected members.'));
+      } else {
+        setError(
+          tr(
+            'create_room.failed',
+            'Could not create the room. Check your connection and try again.'
+          )
+        );
+      }
+      setLoading(false);
+      return;
+    }
+    // The room exists either way; say who still needs an invite, so nobody is left out unseen.
+    if (notInvited.length) {
+      const names = notInvited.map(
+        (userId) => getMemberDisplayName(space, userId) ?? getMxIdLocalPart(userId) ?? userId
+      );
+      toast(
+        tr(
+          'create_room.not_invited',
+          'Room created, but these people were not invited: {{names}}. Invite them from the room.',
+          { names: names.join(', ') }
+        ),
+        'Critical'
+      );
+    }
+    if (alive()) onCreate(roomId);
   };
 
+  const typeLabel = tr('create_room.type', 'Type');
+  const accessLabel = tr('create_room.who_can_see', 'Who can see it');
+  const NameIcon = voice ? Volume2 : Hash;
+
   return (
-    <Box as="form" onSubmit={handleSubmit} grow="Yes" direction="Column" gap="500">
-      <Box direction="Column" gap="100">
-        <Text size="L400">{tr('create_room.type', 'Type')}</Text>
-        <CreateRoomTypeSelector
-          value={type}
-          onSelect={setType}
-          disabled={loading}
-          getIcon={typeIcon}
-        />
-      </Box>
-      <Box direction="Column" gap="100">
-        <Text size="L400">{tr('create_room.name', 'Name')}</Text>
+    <form className={css.Form} onSubmit={handleSubmit}>
+      <div className={css.Field}>
+        <span className={css.Label}>{typeLabel}</span>
+        <div className={css.Type}>
+          <Segmented<CreateRoomType>
+            label={typeLabel}
+            disabled={disabled}
+            value={type}
+            onChange={onTypeChange}
+            options={[
+              {
+                value: CreateRoomType.TextRoom,
+                name: (
+                  <>
+                    <Hash size={16} aria-hidden />
+                    {tr('create_room.text', 'Text')}
+                  </>
+                ),
+              },
+              {
+                value: CreateRoomType.VoiceRoom,
+                name: (
+                  <>
+                    <Volume2 size={16} aria-hidden />
+                    {tr('create_room.voice', 'Voice')}
+                  </>
+                ),
+              },
+            ]}
+          />
+        </div>
+      </div>
+      <div className={css.Field}>
+        <label className={css.Label} htmlFor={id}>
+          {tr('create_room.name', 'Name')}
+        </label>
         <Input
+          id={id}
           required
-          before={<Icon size="100" src={typeIcon(type)} />}
+          pattern=".*\S.*"
+          maxLength={255}
+          before={<NameIcon size={16} aria-hidden />}
           name="nameInput"
-          autoFocus
-          size="500"
+          data-initial-focus
+          size="400"
           variant="SurfaceVariant"
           radii="400"
           autoComplete="off"
-          disabled={loading}
+          disabled={disabled}
         />
-      </Box>
-      <Box direction="Column" gap="100">
-        <Text size="L400">{tr('create_room.topic', 'Topic (Optional)')}</Text>
-        <TextArea
-          name="topicTextArea"
-          size="500"
-          variant="SurfaceVariant"
-          radii="400"
-          disabled={loading}
+      </div>
+      <div className={css.Field}>
+        <span className={css.Label}>{accessLabel}</span>
+        <Segmented<'all' | 'picked'>
+          label={accessLabel}
+          disabled={disabled}
+          value={onlyPicked ? 'picked' : 'all'}
+          onChange={(value) => setOnlyPicked(value === 'picked')}
+          options={[
+            {
+              value: 'all',
+              name: (
+                <>
+                  <Users size={16} aria-hidden />
+                  {tr('create_room.everyone', 'Everyone on the server')}
+                </>
+              ),
+            },
+            {
+              value: 'picked',
+              name: (
+                <>
+                  <Lock size={16} aria-hidden />
+                  {tr('create_room.only_picked', 'Only people I pick')}
+                </>
+              ),
+            },
+          ]}
         />
-      </Box>
-      <Box direction="Column" gap="100">
-        <Text size="L400">{tr('create_room.who_can_see', 'Who can see it')}</Text>
-        <AccessOption
-          selected={!onlyPicked}
-          icon={Icons.Category}
-          title={tr('create_room.everyone_in', 'Everyone in {{space}}', { space: space.name })}
-          description={tr('create_room.everyone_desc', 'Everyone in the space is in it, always.')}
-          onClick={() => setOnlyPicked(false)}
-          disabled={loading}
-        />
-        <AccessOption
-          selected={onlyPicked}
-          icon={Icons.Lock}
-          title={tr('create_room.only_picked', 'Only people I pick')}
-          description={tr(
-            'create_room.only_picked_desc',
-            'Hidden from everyone else in the space.'
-          )}
-          onClick={() => setOnlyPicked(true)}
-          disabled={loading}
-        />
-      </Box>
-      <Box direction="Column" gap="100">
-        <Box as="label" gap="200" alignItems="Center" style={{ cursor: 'pointer' }}>
-          <Checkbox
-            checked={encryption}
-            onClick={() => setEncryption(!encryption)}
-            disabled={loading}
-            aria-label={tr('create_room.encryption', 'End-to-end encryption')}
-          />
-          <Text>{tr('create_room.encryption', 'End-to-end encryption')}</Text>
-        </Box>
-        <Text size="T300" priority="300">
-          {encryption
+        <span className={css.Hint}>
+          {onlyPicked
             ? tr(
-                'create_room.encrypted_hint',
-                'Only members can read messages. Webhooks require an unencrypted room.'
+                'create_room.only_picked_desc',
+                'Hidden from the rest of the server. You can invite more people later.'
               )
-            : tr(
-                'create_room.unencrypted_hint',
-                'Suitable for bots and integrations. Messages are not end-to-end encrypted. Existing server and member access rules still apply.'
-              )}
-        </Text>
-      </Box>
+            : tr('create_room.everyone_desc', 'Everyone on the server is always in this room.')}
+        </span>
+      </div>
       {onlyPicked && (
-        <Box direction="Column" gap="100">
-          <Text size="L400">
-            {tr('create_room.members', 'Members')}
-            {picked.size > 0 &&
-              ` ${tr('create_room.n_picked', '({{n}} picked)', { n: picked.size })}`}
-          </Text>
-          {members.length === 0 ? (
-            <Text size="T300" priority="300">
-              {tr(
-                'create_room.nobody_else',
-                'Nobody else is in the space yet. You can invite space members later.'
-              )}
-            </Text>
-          ) : (
-            <Scroll size="300" hideTrack style={{ maxHeight: toRem(240) }}>
-              <Box direction="Column" gap="100">
-                {members.map((member) => (
-                  <Box
-                    key={member.userId}
-                    as="label"
-                    alignItems="Center"
-                    gap="200"
-                    style={{ cursor: 'pointer', padding: `${config.space.S100} 0` }}
-                  >
-                    <Checkbox
-                      variant="Primary"
-                      checked={picked.has(member.userId)}
-                      onClick={() => togglePicked(member.userId)}
-                      disabled={loading}
-                    />
-                    <FriendAvatar userId={member.userId} />
-                    <Text size="T300" truncate>
-                      {member.name}
-                    </Text>
-                  </Box>
-                ))}
-              </Box>
-            </Scroll>
-          )}
-        </Box>
+        <MemberPicker space={space} picked={picked} onChange={setPicked} disabled={disabled} />
       )}
+      {showTopic ? (
+        <div className={css.Field}>
+          <label className={css.Label} htmlFor={`${id}-topic`}>
+            {tr('create_room.topic', 'Description (optional)')}
+          </label>
+          <TextArea
+            id={`${id}-topic`}
+            autoFocus
+            name="topicTextArea"
+            maxLength={1000}
+            size="400"
+            variant="SurfaceVariant"
+            radii="400"
+            disabled={disabled}
+          />
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={css.AddTopic}
+          onClick={() => setShowTopic(true)}
+          disabled={disabled}
+        >
+          <Plus size={16} aria-hidden />
+          {tr('create_room.add_topic', 'Add description')}
+        </button>
+      )}
+      <label className={css.Encryption} htmlFor={`${id}-switch`}>
+        <span className={css.Details}>
+          <span id={`${id}-encryption`}>
+            {tr('create_room.encryption', 'End-to-end encryption')}
+          </span>
+          <span className={css.Hint} id={`${id}-hint`}>
+            {encryption
+              ? tr(
+                  'create_room.encrypted_hint',
+                  'Only members can read messages. Webhooks require an unencrypted room.'
+                )
+              : tr(
+                  'create_room.unencrypted_hint',
+                  'Suitable for bots and integrations. Messages are not end-to-end encrypted. Existing server and member access rules still apply.'
+                )}
+          </span>
+        </span>
+        <Switch
+          id={`${id}-switch`}
+          variant="Primary"
+          value={encryption}
+          onChange={setEncryption}
+          disabled={disabled}
+          aria-labelledby={`${id}-encryption`}
+          aria-describedby={`${id}-hint`}
+        />
+      </label>
       {error && (
-        <Box style={{ color: color.Critical.Main }} alignItems="Center" gap="200">
-          <Icon src={Icons.Warning} filled size="100" />
-          <Text size="T300" style={{ color: color.Critical.Main }}>
-            <b>{error.message}</b>
-          </Text>
-        </Box>
+        <span role="alert" className={css.Error}>
+          {error}
+        </span>
       )}
-      <Button
-        type="submit"
-        size="500"
-        variant="Primary"
-        radii="400"
-        disabled={loading}
-        before={loading && <Spinner variant="Primary" fill="Solid" size="200" />}
-      >
-        <Text size="B500">{tr('create_room.create', 'Create')}</Text>
-      </Button>
-    </Box>
+      <RoomFormActions onCancel={onCancel} loading={loading} retryJoin={!!pendingJoin} />
+    </form>
   );
 }

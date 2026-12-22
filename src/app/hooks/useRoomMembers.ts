@@ -1,5 +1,6 @@
 import { MatrixClient, MatrixEvent, RoomMember, RoomMemberEvent } from 'matrix-js-sdk';
 import { useEffect, useState } from 'react';
+import { visibleMembers } from '../features/server-roles/hiddenMember';
 
 export const useRoomMembers = (mx: MatrixClient, roomId: string): RoomMember[] => {
   const [members, setMembers] = useState<RoomMember[]>([]);
@@ -12,11 +13,11 @@ export const useRoomMembers = (mx: MatrixClient, roomId: string): RoomMember[] =
     const updateMemberList = (event?: MatrixEvent) => {
       if (!room || disposed || (event && event.getRoomId() !== roomId)) return;
       if (loadingMembers) return;
-      setMembers(room.getMembers());
+      setMembers(visibleMembers(room.getMembers()));
     };
 
     if (room) {
-      setMembers(room.getMembers());
+      setMembers(visibleMembers(room.getMembers()));
       room.loadMembersIfNeeded().then(() => {
         loadingMembers = false;
         if (disposed) return;

@@ -286,11 +286,9 @@ export function HierarchyItemMenu({
                         </Text>
                       </MenuItem>
                     )}
-                    <InviteMenuItem
-                      item={item}
-                      requestClose={handleRequestClose}
-                      disabled={!canInvite()}
-                    />
+                    {canInvite() && (
+                      <InviteMenuItem item={item} requestClose={handleRequestClose} />
+                    )}
                     <SettingsMenuItem item={item} requestClose={handleRequestClose} />
                     {!isAlwaysJoinedRoom(mx, item.roomId) && (
                       <UseStateProvider initial={false}>

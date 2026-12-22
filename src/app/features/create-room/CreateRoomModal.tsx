@@ -1,95 +1,58 @@
-import React from 'react';
-import {
-  Box,
-  config,
-  Header,
-  Icon,
-  IconButton,
-  Icons,
-  Modal,
-  Overlay,
-  OverlayBackdrop,
-  OverlayCenter,
-  Scroll,
-  Text,
-} from 'folds';
-import FocusTrap from 'focus-trap-react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAllJoinedRoomsSet, useGetRoom } from '../../hooks/useGetRoom';
+import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { SpaceProvider } from '../../hooks/useSpace';
+import { getSpaceRoomPath } from '../../pages/pathUtils';
 import { CreateRoomForm } from './CreateRoom';
+import { newRoomTitle } from './RoomFormActions';
 import { SpaceRoomForm } from '../space-rooms/SpaceRoomForm';
+import { ForgeDialog } from '../forge-theme/ForgeDialog';
+import { tr } from '../translation/tr';
 import {
   useCloseCreateRoomModal,
   useCreateRoomModalState,
 } from '../../state/hooks/createRoomModal';
 import { CreateRoomModalState } from '../../state/createRoomModal';
-import { stopPropagation } from '../../utils/keyboard';
 import { CreateRoomType } from '../../components/create-room/types';
+import * as css from './createRoom.css';
 
-type CreateRoomModalProps = {
-  state: CreateRoomModalState;
-};
-function CreateRoomModal({ state }: CreateRoomModalProps) {
-  const { spaceId, type } = state;
+function CreateRoomModal({ state }: { state: CreateRoomModalState }) {
+  const [type, setType] = useState(state.type ?? CreateRoomType.TextRoom);
   const closeDialog = useCloseCreateRoomModal();
+  const navigate = useNavigate();
+  const { navigateRoom } = useRoomNavigate();
+  const getRoom = useGetRoom(useAllJoinedRoomsSet());
+  const space = state.spaceId ? getRoom(state.spaceId) : undefined;
 
-  const allJoinedRooms = useAllJoinedRoomsSet();
-  const getRoom = useGetRoom(allJoinedRooms);
-  const space = spaceId ? getRoom(spaceId) : undefined;
+  const handleCreate = (roomId: string) => {
+    closeDialog();
+    // The new room's parent may not have arrived in sync yet.
+    if (space) navigate(getSpaceRoomPath(space.roomId, roomId));
+    else navigateRoom(roomId);
+  };
 
+  const formProps = { type, onTypeChange: setType, onCreate: handleCreate, onCancel: closeDialog };
   return (
     <SpaceProvider value={space ?? null}>
-      <Overlay open backdrop={<OverlayBackdrop />}>
-        <OverlayCenter>
-          <FocusTrap
-            focusTrapOptions={{
-              initialFocus: false,
-              clickOutsideDeactivates: true,
-              onDeactivate: closeDialog,
-              escapeDeactivates: stopPropagation,
-            }}
-          >
-            <Modal size="300" flexHeight>
-              <Box direction="Column">
-                <Header
-                  size="500"
-                  style={{
-                    padding: config.space.S200,
-                    paddingLeft: config.space.S400,
-                  }}
-                >
-                  <Box grow="Yes">
-                    <Text size="H4">
-                      {type === CreateRoomType.VoiceRoom ? 'New Voice Room' : 'New Chat Room'}
-                    </Text>
-                  </Box>
-                  <Box shrink="No">
-                    <IconButton size="300" radii="300" onClick={closeDialog}>
-                      <Icon src={Icons.Cross} />
-                    </IconButton>
-                  </Box>
-                </Header>
-                <Scroll size="300" hideTrack>
-                  <Box
-                    style={{
-                      padding: config.space.S400,
-                      paddingRight: config.space.S200,
-                    }}
-                    direction="Column"
-                    gap="500"
-                  >
-                    {space ? (
-                      <SpaceRoomForm space={space} onCreate={closeDialog} defaultType={type} />
-                    ) : (
-                      <CreateRoomForm onCreate={closeDialog} defaultType={type} />
-                    )}
-                  </Box>
-                </Scroll>
-              </Box>
-            </Modal>
-          </FocusTrap>
-        </OverlayCenter>
-      </Overlay>
+      <ForgeDialog
+        title={
+          <>
+            {newRoomTitle(type)}
+            {space && (
+              <span className={css.Space} title={space.name}>
+                {' '}
+                {tr('create_room.in_space', 'in {{space}}', { space: space.name })}
+              </span>
+            )}
+          </>
+        }
+        onClose={closeDialog}
+        classNames={space ? { panel: css.Panel } : undefined}
+        size="md"
+      >
+        {space ? <SpaceRoomForm space={space} {...formProps} /> : <CreateRoomForm {...formProps} />}
+      </ForgeDialog>
     </SpaceProvider>
   );
 }

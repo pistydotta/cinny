@@ -302,6 +302,16 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
 - A space's public rooms work like Discord channels: `space-autojoin` joins everyone to them, and
   `isAlwaysJoinedRoom` hides Leave, so only private rooms can be left. It runs from `SpaceProvider`,
   not the sidebar, because a phone opening a room's link has no sidebar.
+- `features/server-roles` is the client side of `../docs/server-roles.md`. A superadmin's membership may
+  carry `br.com.blazeroom.hidden`: use `visibleMembers`/`visibleMemberCount` for any list or count of
+  who's in a room, and `hidesMembershipLine` for timeline lines. While you are the hidden one, read
+  receipts go out private and typing isn't sent. Rooms are created by the hidden role bot (the owner is a
+  co-creator), so show `shownCreator(room)`, never the create event's sender; power still comes from
+  `useRoomCreators`.
+  Roles are Admin/Mod/Membro on the server only: `useRoleServer` tells whether a room takes its roles from
+  one, and `visibleRole` whether a person's role shows. 150 is reserved for superadmins, so no picker offers
+  it. When saving power levels, send the whole `users` map back, including people the screen hides.
+  `settings/admin/Servers` is the superadmins' list; it and the space settings share `ServerControls`.
 - `features/pinned-chats` keeps pinned chats on top of the Direct Messages list
   (`br.com.blazeroom.pinned_chats` in account data).
 - Everyone has a chat with themselves, created on load by `SelfChatKeeper` (`features/self-chat`). It's

@@ -1,4 +1,5 @@
 import { MatrixClient, ReceiptType } from 'matrix-js-sdk';
+import { isMeHidden } from '../features/server-roles/hiddenMember';
 
 export async function markAsRead(mx: MatrixClient, roomId: string, privateReceipt: boolean) {
   const room = mx.getRoom(roomId);
@@ -21,6 +22,6 @@ export async function markAsRead(mx: MatrixClient, roomId: string, privateReceip
 
   await mx.sendReadReceipt(
     latestEvent,
-    privateReceipt ? ReceiptType.ReadPrivate : ReceiptType.Read
+    privateReceipt || isMeHidden(room) ? ReceiptType.ReadPrivate : ReceiptType.Read
   );
 }

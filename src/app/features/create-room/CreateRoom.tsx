@@ -1,19 +1,6 @@
 import React, { FormEventHandler, useCallback, useEffect, useState } from 'react';
 import { MatrixError, Room, JoinRule } from 'matrix-js-sdk';
-import {
-  Box,
-  Button,
-  Chip,
-  color,
-  config,
-  Icon,
-  Icons,
-  Input,
-  Spinner,
-  Switch,
-  Text,
-  TextArea,
-} from 'folds';
+import { Box, Chip, color, config, Icon, Icons, Input, Switch, Text, TextArea } from 'folds';
 import { SettingTile } from '../../components/setting-tile';
 import { SequenceCard } from '../../components/sequence-card';
 import {
@@ -42,6 +29,7 @@ import {
 import { RoomType } from '../../../types/matrix/room';
 import { CreateRoomTypeSelector } from '../../components/create-room/CreateRoomTypeSelector';
 import { getRoomIconSrc } from '../../utils/room';
+import { RoomFormActions } from './RoomFormActions';
 
 const getCreateRoomAccessToIcon = (access: CreateRoomAccess, type?: CreateRoomType) => {
   const isVoiceRoom = type === CreateRoomType.VoiceRoom;
@@ -60,13 +48,17 @@ const getCreateRoomTypeToIcon = (type: CreateRoomType) => {
 
 type CreateRoomFormProps = {
   defaultAccess?: CreateRoomAccess;
-  defaultType?: CreateRoomType;
+  type: CreateRoomType;
+  onTypeChange: (type: CreateRoomType) => void;
+  onCancel: () => void;
   space?: Room;
   onCreate?: (roomId: string) => void;
 };
 export function CreateRoomForm({
   defaultAccess,
-  defaultType,
+  type,
+  onTypeChange,
+  onCancel,
   space,
   onCreate,
 }: CreateRoomFormProps) {
@@ -83,7 +75,6 @@ export function CreateRoomForm({
 
   const allowRestricted = space && restrictedSupported(selectedRoomVersion);
 
-  const [type, setType] = useState(defaultType ?? CreateRoomType.TextRoom);
   const [access, setAccess] = useState(
     defaultAccess ?? (allowRestricted ? CreateRoomAccess.Restricted : CreateRoomAccess.Private)
   );
@@ -165,7 +156,7 @@ export function CreateRoomForm({
           <Text size="L400">Type</Text>
           <CreateRoomTypeSelector
             value={type}
-            onSelect={setType}
+            onSelect={onTypeChange}
             disabled={disabled}
             getIcon={getCreateRoomTypeToIcon}
           />
@@ -324,18 +315,7 @@ export function CreateRoomForm({
           </Text>
         </Box>
       )}
-      <Box shrink="No" direction="Column" gap="200">
-        <Button
-          type="submit"
-          size="500"
-          variant="Primary"
-          radii="400"
-          disabled={disabled}
-          before={loading && <Spinner variant="Primary" fill="Solid" size="200" />}
-        >
-          <Text size="B500">Create</Text>
-        </Button>
-      </Box>
+      <RoomFormActions onCancel={onCancel} loading={loading} />
     </Box>
   );
 }

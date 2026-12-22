@@ -1,5 +1,6 @@
 import { Room, RoomEvent, RoomEventHandlerMap } from 'matrix-js-sdk';
 import { useEffect, useState } from 'react';
+import { isHiddenMember } from '../features/server-roles/hiddenMember';
 
 const getEventReaders = (room: Room, evtId?: string) => {
   if (!evtId) return [];
@@ -52,5 +53,6 @@ export const useRoomEventReaders = (room: Room, eventId?: string): string[] => {
     };
   }, [room, eventId]);
 
-  return readers;
+  // Checked on every render: the members may load after the receipts.
+  return readers.filter((userId) => !isHiddenMember(room.getMember(userId)));
 };

@@ -1,9 +1,10 @@
-import React, { KeyboardEvent, useRef } from 'react';
+import React, { KeyboardEvent, ReactNode, useRef } from 'react';
 import * as css from './segmented.css';
 
 type SegmentedProps<T extends string> = {
   label: string;
-  options: { value: T; name: string }[];
+  options: { value: T; name: ReactNode }[];
+  disabled?: boolean;
   value: T;
   onChange: (value: T) => void;
 };
@@ -14,6 +15,7 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  disabled,
 }: SegmentedProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -37,6 +39,7 @@ export function Segmented<T extends string>({
               refs.current[index] = el;
             }}
             type="button"
+            disabled={disabled}
             role="radio"
             aria-checked={checked}
             tabIndex={checked ? 0 : -1}

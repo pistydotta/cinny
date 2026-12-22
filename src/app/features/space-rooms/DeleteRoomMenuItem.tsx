@@ -20,8 +20,9 @@ import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { createApiRequest } from '../../utils/blazeroomApi';
 import { StateEvent } from '../../../types/matrix/room';
 import { tr } from '../translation/tr';
-import { isSpaceOwner } from './spaceOwner';
+import { canDeleteRooms } from './deleteRoomAccess';
 import { deleteServerRoom } from './roomDeletion';
+import { useAdminRole } from '../admin/useAdminApi';
 
 export function DeleteRoomMenuItem({
   spaceId,
@@ -38,20 +39,24 @@ export function DeleteRoomMenuItem({
   const [confirmation, setConfirmation] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  // Superadmins may delete rooms in any server too (docs/server-roles.md); the API checks again.
+  const { superadmin } = useAdminRole();
   const space = spaceId ? mx.getRoom(spaceId) : undefined;
   const create = space?.currentState.getStateEvents(StateEvent.RoomCreate, '');
   const room = mx.getRoom(roomId);
   const name = room?.name || roomId;
-  const owner = isSpaceOwner(
+  const allowed = canDeleteRooms(
     create
       ? {
           sender: create.getSender(),
           content: create.getContent(),
         }
       : undefined,
-    mx.getSafeUserId()
+    space?.currentState.getStateEvents(StateEvent.RoomPowerLevels, '')?.getContent(),
+    mx.getSafeUserId(),
+    superadmin
   );
-  if (!space || !owner || room?.isSpaceRoom()) return null;
+  if (!space || !allowed || room?.isSpaceRoom()) return null;
 
   const remove = async () => {
     if (busy || confirmation !== name) return;

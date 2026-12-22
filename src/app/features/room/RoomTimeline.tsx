@@ -122,6 +122,7 @@ import {
   MemberRunItem,
 } from '../member-runs/memberRun';
 import { MemberRunLine } from '../member-runs/MemberRunLine';
+import { hidesMembershipLine } from '../server-roles/membershipLine';
 import { useIgnoredUsers } from '../../hooks/useIgnoredUsers';
 import { useImagePackRooms } from '../../hooks/useImagePackRooms';
 import { useIsDirectRoom } from '../../hooks/useRoom';
@@ -555,6 +556,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
     const evId = ev?.getId();
     if (!ev || !evId || ev.getType() !== StateEvent.RoomMember) return undefined;
     if (ev.isRedacted() || !isMembershipChanged(ev)) return undefined;
+    if (hidesMembershipLine(room, ev)) return undefined;
     const sender = ev.getSender();
     if (sender && ignoredUsersSet.has(sender)) return undefined;
     const userId = ev.getStateKey() ?? '';
@@ -1335,6 +1337,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
         const membershipChanged = isMembershipChanged(mEvent);
         if (membershipChanged && hideMembershipEvents) return null;
         if (!membershipChanged && hideNickAvatarEvents) return null;
+        if (hidesMembershipLine(room, mEvent)) return null;
 
         const highlighted = focusItem?.index === item && focusItem.highlight;
         const memberRun = membershipChanged

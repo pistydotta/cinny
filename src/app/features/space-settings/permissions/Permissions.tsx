@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Box, Icon, IconButton, Icons, Scroll, Text } from 'folds';
 import { Page, PageContent, PageHeader } from '../../../components/page';
+import { tr } from '../../translation/tr';
+import { SpaceControls } from '../../server-roles/ServerControls';
 import { useRoom } from '../../../hooks/useRoom';
 import { usePowerLevels } from '../../../hooks/usePowerLevels';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -41,7 +43,7 @@ export function Permissions({ requestClose }: PermissionsProps) {
         <Box grow="Yes" gap="200">
           <Box grow="Yes" alignItems="Center" gap="200">
             <Text size="H3" truncate>
-              Permissions
+              {tr('server_roles.title', 'Roles and permissions')}
             </Text>
           </Box>
           <Box shrink="No">
@@ -55,6 +57,11 @@ export function Permissions({ requestClose }: PermissionsProps) {
         <Scroll hideTrack visibility="Hover">
           <PageContent>
             <Box direction="Column" gap="700">
+              <SpaceControls
+                levels={powerLevels}
+                canEdit={canEditPermissions}
+                creator={creators.has(mx.getSafeUserId())}
+              />
               <Powers
                 powerLevels={powerLevels}
                 onEdit={canEditPowers ? handleEditPowers : undefined}

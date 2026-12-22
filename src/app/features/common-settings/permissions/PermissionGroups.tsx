@@ -19,17 +19,20 @@ import { StateEvent } from '../../../../types/matrix/room';
 import { PowerSwitcher } from '../../../components/power';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useAlive } from '../../../hooks/useAlive';
+import { ROLES } from '../../server-roles/roles';
 
 const USER_DEFAULT_LOCATION: PermissionLocation = {
   user: true,
 };
 
 type PermissionGroupsProps = {
+  inherited?: boolean;
   canEdit: boolean;
   powerLevels: IPowerLevels;
   permissionGroups: PermissionGroup[];
 };
 export function PermissionGroups({
+  inherited,
   powerLevels,
   permissionGroups,
   canEdit,
@@ -38,7 +41,7 @@ export function PermissionGroups({
   const room = useRoom();
   const alive = useAlive();
 
-  const powerLevelTags = usePowerLevelTags(room, powerLevels);
+  const powerLevelTags = usePowerLevelTags(room, powerLevels, inherited);
   const maxPower = useMemo(() => Math.max(...getPowers(powerLevelTags)), [powerLevelTags]);
 
   const [permissionUpdate, setPermissionUpdate] = useState<Map<PermissionLocation, number>>(
@@ -105,6 +108,9 @@ export function PermissionGroups({
   const hasChanges = permissionUpdate.size > 0;
 
   const renderUserGroup = () => {
+    const choices = room.isSpaceRoom()
+      ? Object.fromEntries(Object.values(ROLES).map((power) => [power, powerLevelTags[power]]))
+      : powerLevelTags;
     const power = getPermissionPower(powerLevels, USER_DEFAULT_LOCATION);
     const powerUpdate = permissionUpdate.get(USER_DEFAULT_LOCATION);
     const value = powerUpdate ?? power;
@@ -126,7 +132,7 @@ export function PermissionGroups({
             description="Default power level for all users."
             after={
               <PowerSwitcher
-                powerLevelTags={powerLevelTags}
+                powerLevelTags={choices}
                 value={value}
                 onChange={(v) => handleChangePermission(USER_DEFAULT_LOCATION, v, power)}
               >
@@ -165,7 +171,7 @@ export function PermissionGroups({
 
   return (
     <>
-      {renderUserGroup()}
+      {!inherited && renderUserGroup()}
       {permissionGroups.map((group, groupIndex) => (
         <Box key={groupIndex} direction="Column" gap="100">
           <Text size="L400">{group.name}</Text>

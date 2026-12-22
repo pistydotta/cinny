@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { forgeColor } from '../../forge-theme/forgeColor.css';
+import { foldsClasses } from '../../forge-theme/foldsClasses';
 import {
   forgeInset,
   forgeMotion,
@@ -39,13 +40,39 @@ globalStyle(`${Sections} [role=radiogroup]`, {
     },
   },
 });
-globalStyle(`${Sections} [role=radio]`, {
+globalStyle(`${Layout} ${Sections} [role=radiogroup] [role=radio]`, {
   minHeight: toRem(36),
   paddingInline: forgeSpace.S400,
   flexGrow: 1,
+  '@media': {
+    '(max-width:700px)': { minHeight: toRem(44), height: 'auto', paddingInline: forgeSpace.S200 },
+  },
 });
+globalStyle(`${Sections} [role=radio]:last-child:nth-child(odd)`, { gridColumn: '1 / -1' });
 
 export const Frame = style({ containerType: 'inline-size' });
+
+export const ServerIdentity = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: forgeSpace.S200,
+  minWidth: 0,
+  flex: '1 1 8.5rem',
+});
+
+export const ServerSections = style({ minWidth: 0 });
+globalStyle(`${ServerSections} [role=radiogroup]`, { flexWrap: 'wrap', maxWidth: '100%' });
+globalStyle(`${Layout} ${ServerSections} [role=radiogroup] [role=radio]`, {
+  flexGrow: 1,
+  minHeight: toRem(36),
+  '@media': { '(max-width:700px)': { minHeight: toRem(44) } },
+  '@container': { '(max-width: 370px)': { paddingInline: forgeSpace.S100, minWidth: 0 } },
+});
+export const ServerDetails = style({});
+globalStyle(`${ServerDetails} > *`, { flexShrink: 0 });
+globalStyle(`${ServerDetails} .${foldsClasses.Button.base}, ${ServerDetails} select`, {
+  '@media': { '(max-width:700px)': { minHeight: toRem(44) } },
+});
 
 export const Panel = style({
   display: 'grid',

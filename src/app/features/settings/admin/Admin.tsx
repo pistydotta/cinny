@@ -4,6 +4,7 @@ import { Segmented } from '../../forge-theme/Segmented';
 import * as css from './accounts.css';
 import { Page, PageContent, PageHeader } from '../../../components/page';
 import { UsersList } from './UsersList';
+import { Servers } from './Servers';
 import { FeedbackList } from './FeedbackList';
 import { Webhooks } from './Webhooks';
 import { PokerCoach } from './PokerCoach';
@@ -18,6 +19,7 @@ export function Admin({ requestClose, role }: AdminProps) {
   const [section, setSection] = useState('accounts');
   const options = [
     { value: 'accounts', name: tr('settings.section.accounts', 'Accounts') },
+    ...(role.superadmin ? [{ value: 'servers', name: tr('servers.title', 'Servers') }] : []),
     { value: 'feedback', name: tr('admin.feedback', 'Feedback') },
     ...(role.superadmin
       ? [
@@ -64,6 +66,7 @@ export function Admin({ requestClose, role }: AdminProps) {
                 />
               </div>
               {section === 'accounts' && <UsersList role={role} />}
+              {role.superadmin && section === 'servers' && <Servers />}
               {section === 'feedback' && <FeedbackList />}
               {role.superadmin && section === 'webhooks' && <Webhooks />}
               {role.superadmin && section === 'coach' && <PokerCoach />}

@@ -246,14 +246,15 @@ function RootSpaceProfile({ closed, categoryId, handleClose }: RootSpaceProfileP
 function AddRoomButton({ item }: { item: HierarchyItem }) {
   const [cords, setCords] = useState<RectCords>();
   const openCreateRoomModal = useOpenCreateRoomModal();
+  const pendingType = useRef<CreateRoomType>();
   const [addExisting, setAddExisting] = useState(false);
 
   const handleAddRoom: MouseEventHandler<HTMLButtonElement> = (evt) => {
     setCords(evt.currentTarget.getBoundingClientRect());
   };
 
-  const handleCreateRoom = (type?: CreateRoomType) => {
-    openCreateRoomModal(item.roomId, type);
+  const handleCreateRoom = (type: CreateRoomType) => {
+    pendingType.current = type;
     setCords(undefined);
   };
 
@@ -272,6 +273,11 @@ function AddRoomButton({ item }: { item: HierarchyItem }) {
           focusTrapOptions={{
             initialFocus: false,
             onDeactivate: () => setCords(undefined),
+            // Let the menu restore focus before the dialog focuses the name field.
+            onPostDeactivate: () => {
+              if (pendingType.current) openCreateRoomModal(item.roomId, pendingType.current);
+              pendingType.current = undefined;
+            },
             clickOutsideDeactivates: true,
             isKeyForward: (evt: KeyboardEvent) => evt.key === 'ArrowDown',
             isKeyBackward: (evt: KeyboardEvent) => evt.key === 'ArrowUp',

@@ -77,20 +77,21 @@ const LobbyMenu = forwardRef<HTMLDivElement, LobbyMenuProps>(
           />
         )}
         <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-          <MenuItem
-            onClick={handleInvite}
-            variant="Primary"
-            fill="None"
-            size="300"
-            after={<Icon size="100" src={Icons.UserPlus} />}
-            radii="300"
-            aria-pressed={invitePrompt}
-            disabled={!canInvite}
-          >
-            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              {tr('menu.invite', 'Invite')}
-            </Text>
-          </MenuItem>
+          {canInvite && (
+            <MenuItem
+              onClick={handleInvite}
+              variant="Primary"
+              fill="None"
+              size="300"
+              after={<Icon size="100" src={Icons.UserPlus} />}
+              radii="300"
+              aria-pressed={invitePrompt}
+            >
+              <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                {tr('menu.invite', 'Invite')}
+              </Text>
+            </MenuItem>
+          )}
           <MenuItem
             onClick={handleRoomSettings}
             size="300"

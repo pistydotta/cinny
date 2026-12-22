@@ -61,6 +61,7 @@ import { useFlattenPowerTagMembers, useGetMemberPowerTag } from '../../hooks/use
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { TipIconButton } from '../tooltips/TipIconButton';
 import { tr } from '../translation/tr';
+import { visibleMemberCount } from '../server-roles/hiddenMember';
 
 type MemberDrawerHeaderProps = {
   room: Room;
@@ -73,11 +74,11 @@ function MemberDrawerHeader({ room }: MemberDrawerHeaderProps) {
       <Box grow="Yes" alignItems="Center" gap="200">
         <Box grow="Yes" alignItems="Center" gap="200">
           <Text
-            title={tr('members.n_members', '{{n}} Members', { n: room.getJoinedMemberCount() })}
+            title={tr('members.n_members', '{{n}} Members', { n: visibleMemberCount(room) })}
             size="H5"
             truncate
           >
-            {tr('members.n_members', '{{n}} Members', { n: millify(room.getJoinedMemberCount()) })}
+            {tr('members.n_members', '{{n}} Members', { n: millify(visibleMemberCount(room)) })}
           </Text>
         </Box>
         <Box shrink="No" alignItems="Center">
@@ -193,7 +194,7 @@ export function MembersDrawer({ room, members }: MembersDrawerProps) {
   const getPowerTag = useGetMemberPowerTag(room, creators, powerLevels);
   const getPowerLevel = useGetMemberPowerLevel(powerLevels);
 
-  const fetchingMembers = members.length < room.getJoinedMemberCount();
+  const fetchingMembers = members.length < visibleMemberCount(room);
   const openUserRoomProfile = useOpenUserRoomProfile();
   const space = useSpaceOptionally();
   const openProfileUserId = useUserRoomProfileState()?.userId;

@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Box, Icon, Icons, Scroll, IconButton } from 'folds';
+import { getHomePath } from '../../pathUtils';
 import {
   Page,
   PageContent,
@@ -11,10 +13,14 @@ import {
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { BackRouteHandler } from '../../../components/BackRouteHandler';
 import { CreateRoomForm } from '../../../features/create-room';
+import { CreateRoomType } from '../../../components/create-room/types';
+import { newRoomTitle } from '../../../features/create-room/RoomFormActions';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
 
 export function HomeCreateRoom() {
   const screenSize = useScreenSizeContext();
+  const [type, setType] = useState(CreateRoomType.TextRoom);
+  const navigate = useNavigate();
 
   const { navigateRoom } = useRoomNavigate();
 
@@ -41,10 +47,15 @@ export function HomeCreateRoom() {
                 <Box direction="Column" gap="700">
                   <PageHero
                     icon={<Icon size="600" src={Icons.Hash} />}
-                    title="Create Room"
+                    title={newRoomTitle(type)}
                     subTitle="Build a Room for Real-Time Conversations."
                   />
-                  <CreateRoomForm onCreate={navigateRoom} />
+                  <CreateRoomForm
+                    type={type}
+                    onTypeChange={setType}
+                    onCancel={() => navigate(getHomePath())}
+                    onCreate={navigateRoom}
+                  />
                 </Box>
               </PageHeroSection>
             </PageContentCenter>

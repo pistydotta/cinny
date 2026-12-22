@@ -4,6 +4,7 @@ import { IPowerLevels } from './usePowerLevels';
 import { useStateEvent } from './useStateEvent';
 import { MemberPowerTag, StateEvent } from '../../types/matrix/room';
 import { tr } from '../features/translation/tr';
+import { ROLES } from '../features/server-roles/roles';
 
 export type PowerLevelTags = Record<number, MemberPowerTag>;
 
@@ -89,14 +90,20 @@ const generateFallbackTag = (powerLevelTags: PowerLevelTags, power: number): Mem
   };
 };
 
-export const usePowerLevelTags = (room: Room, powerLevels: IPowerLevels): PowerLevelTags => {
+export const usePowerLevelTags = (
+  room: Room,
+  powerLevels: IPowerLevels,
+  inherited = false
+): PowerLevelTags => {
   const tagsEvent = useStateEvent(room, StateEvent.PowerLevelTags);
 
   const powerLevelTags: PowerLevelTags = useMemo(() => {
     const content = tagsEvent?.getContent<PowerLevelTags>();
     const powerToTags: PowerLevelTags = { ...content };
 
-    const powers = getUsedPowers(powerLevels);
+    // The reserved level 150 can occur solely because of a non-member or an invite rule.
+    const powers =
+      room.isSpaceRoom() || inherited ? Object.values(ROLES) : getUsedPowers(powerLevels);
     const defaults = defaultTags();
     Array.from(powers).forEach((power) => {
       if (powerToTags[power]?.name === undefined) {
@@ -105,7 +112,7 @@ export const usePowerLevelTags = (room: Room, powerLevels: IPowerLevels): PowerL
     });
 
     return powerToTags;
-  }, [powerLevels, tagsEvent]);
+  }, [powerLevels, tagsEvent, room, inherited]);
 
   return powerLevelTags;
 };

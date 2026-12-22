@@ -55,6 +55,7 @@ import {
 import { useSpaceOptionally } from '../../../hooks/useSpace';
 import { useFlattenPowerTagMembers, useGetMemberPowerTag } from '../../../hooks/useMemberPowerTag';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
+import { visibleMemberCount } from '../../server-roles/hiddenMember';
 import { getMouseEventCords } from '../../../utils/dom';
 import { TipIconButton } from '../../tooltips/TipIconButton';
 import { tr } from '../../translation/tr';
@@ -81,7 +82,7 @@ export function Members({ requestClose }: MembersProps) {
   const useAuthentication = useMediaAuthentication();
   const room = useRoom();
   const members = useRoomMembers(mx, room.roomId);
-  const fetchingMembers = members.length < room.getJoinedMemberCount();
+  const fetchingMembers = members.length < visibleMemberCount(room);
   const openProfile = useOpenUserRoomProfile();
   const profileUser = useUserRoomProfileState();
   const space = useSpaceOptionally();
@@ -159,7 +160,7 @@ export function Members({ requestClose }: MembersProps) {
         <Box grow="Yes" gap="200">
           <Box grow="Yes" alignItems="Center" gap="200">
             <Text size="H3" truncate>
-              {room.getJoinedMemberCount()} Members
+              {visibleMemberCount(room)} Members
             </Text>
           </Box>
           <Box shrink="No">

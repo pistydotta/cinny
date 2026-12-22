@@ -2,6 +2,7 @@ import React, { ReactNode, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import FocusTrap from 'focus-trap-react';
 import { Icon, Icons } from 'folds';
+import { TipIconButton } from '../tooltips/TipIconButton';
 import { tr } from '../translation/tr';
 import * as css from './forgeDialog.css';
 
@@ -21,7 +22,7 @@ export function ForgeDialog({
   classNames,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   onClose: () => void;
   size?: 'sm' | 'md' | 'lg';
   classNames?: ForgeDialogClassNames;
@@ -32,7 +33,8 @@ export function ForgeDialog({
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const previous = document.activeElement;
-    close.current?.focus();
+    const initial = panel.current?.querySelector<HTMLElement>('[data-initial-focus]');
+    (initial ?? close.current)?.focus();
     return () => {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
@@ -85,15 +87,17 @@ export function ForgeDialog({
             <h2 id={titleId} className={css.Title}>
               {title}
             </h2>
-            <button
+            <TipIconButton
               ref={close}
               type="button"
+              size="300"
+              fill="None"
               className={classNames?.close ?? css.Close}
               onClick={onClose}
-              aria-label={tr('common.close', 'Close')}
+              label={tr('common.close', 'Close')}
             >
               <Icon size="100" src={Icons.Cross} />
-            </button>
+            </TipIconButton>
           </div>
           {children}
         </div>

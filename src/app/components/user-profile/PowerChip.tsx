@@ -43,6 +43,10 @@ import { getPowerTagIconSrc, useGetMemberPowerTag } from '../../hooks/useMemberP
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useMemberPowerCompare } from '../../hooks/useMemberPowerCompare';
+import { useRoleServer } from '../../features/server-roles/useRoleServer';
+import { ConfirmDemotion } from '../../features/server-roles/ConfirmDemotion';
+import { removedRole, ROLES } from '../../features/server-roles/roles';
+import { tr } from '../../features/translation/tr';
 
 type SelfDemoteAlertProps = {
   power: number;
@@ -163,7 +167,10 @@ export function PowerChip({ userId }: { userId: string }) {
   const getMemberPowerTag = useGetMemberPowerTag(room, creators, powerLevels);
 
   const myUserId = mx.getSafeUserId();
+  const serverId = useRoleServer();
+  const choices = room.isSpaceRoom() ? Object.values(ROLES) : getPowers(powerLevelTags);
   const canChangePowers =
+    !serverId &&
     permissions.stateEvent(StateEvent.RoomPowerLevels, myUserId) &&
     (myUserId === userId ? true : hasMorePower(myUserId, userId));
 
@@ -178,7 +185,7 @@ export function PowerChip({ userId }: { userId: string }) {
 
   const close = () => setCords(undefined);
 
-  const [powerState, changePower] = useAsyncCallback<undefined, Error, [number]>(
+  const [powerState, changePower] = useAsyncCallback<void, Error, [number]>(
     useCallback(
       async (power: number) => {
         await mx.setPowerLevel(room.roomId, userId, power);
@@ -190,11 +197,18 @@ export function PowerChip({ userId }: { userId: string }) {
   const error = powerState.status === AsyncStatus.Error;
   const [selfDemote, setSelfDemote] = useState<number>();
   const [sharedPower, setSharedPower] = useState<number>();
+  const [demotion, setDemotion] = useState<{ role: 'admin' | 'mod'; power: number }>();
 
   const handlePowerSelect = (power: number): void => {
     close();
     if (!canChangePowers) return;
     if (power === getMemberPowerLevel(userId)) return;
+
+    const role = removedRole(getMemberPowerLevel(userId), power);
+    if (room.isSpaceRoom() && role) {
+      setDemotion({ role, power });
+      return;
+    }
 
     if (userId === mx.getSafeUserId()) {
       setSelfDemote(power);
@@ -249,7 +263,7 @@ export function PowerChip({ userId }: { userId: string }) {
                     </Text>
                   </CutoutCard>
                 )}
-                {getPowers(powerLevelTags).map((power) => {
+                {(serverId ? [] : choices).map((power) => {
                   const powerTag = powerLevelTags[power];
                   const powerTagIconSrc =
                     powerTag.icon && getPowerTagIconSrc(mx, useAuthentication, powerTag.icon);
@@ -285,7 +299,7 @@ export function PowerChip({ userId }: { userId: string }) {
                   );
                 })}
               </Box>
-              <Line size="300" />
+              {!serverId && <Line size="300" />}
               <div style={{ padding: config.space.S100 }}>
                 <MenuItem
                   variant="Surface"
@@ -293,7 +307,9 @@ export function PowerChip({ userId }: { userId: string }) {
                   size="300"
                   radii="300"
                   onClick={() => {
-                    if (room.isSpaceRoom()) {
+                    if (serverId) {
+                      openSpaceSettings(serverId, undefined, SpaceSettingsPage.PermissionsPage);
+                    } else if (room.isSpaceRoom()) {
                       openSpaceSettings(
                         room.roomId,
                         space?.roomId,
@@ -309,7 +325,11 @@ export function PowerChip({ userId }: { userId: string }) {
                     close();
                   }}
                 >
-                  <Text size="B300">Manage Powers</Text>
+                  <Text size="B300">
+                    {serverId
+                      ? tr('server_roles.open', 'Open server roles')
+                      : tr('server_roles.title', 'Roles and permissions')}
+                  </Text>
                 </MenuItem>
               </div>
             </Menu>
@@ -338,6 +358,14 @@ export function PowerChip({ userId }: { userId: string }) {
           </Text>
         </Chip>
       </PopOut>
+      {demotion && (
+        <ConfirmDemotion
+          userId={userId}
+          role={demotion.role}
+          onCancel={() => setDemotion(undefined)}
+          onConfirm={() => changePower(demotion.power)}
+        />
+      )}
       {typeof selfDemote === 'number' ? (
         <SelfDemoteAlert
           power={selfDemote}

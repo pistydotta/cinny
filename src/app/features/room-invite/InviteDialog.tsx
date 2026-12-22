@@ -37,6 +37,7 @@ import {
   resolveInviteUserId,
 } from '../../components/invite-user-prompt/inviteUserId';
 import { tr } from '../translation/tr';
+import { visibleMembers } from '../server-roles/hiddenMember';
 import { InviteRow, InviteState, Person, inviteRows, inviteState } from './inviteRows';
 import { RoomCodePanel } from './RoomCodePanel';
 
@@ -212,7 +213,7 @@ export function InviteDialog({ room, requestClose }: InviteDialogProps) {
     const ids = new Set<string>([...directUsers, ...(spaceMembers ?? [])]);
     mx.getRooms()
       .filter((r) => r.getMyMembership() === 'join')
-      .forEach((r) => r.getJoinedMembers().forEach((m) => ids.add(m.userId)));
+      .forEach((r) => visibleMembers(r.getJoinedMembers()).forEach((m) => ids.add(m.userId)));
     return [...ids].map(toPerson);
   }, [mx, directUsers, spaceMembers, toPerson]);
 

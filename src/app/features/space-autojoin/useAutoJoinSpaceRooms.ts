@@ -4,6 +4,7 @@ import { Room, RoomEvent, RoomStateEvent } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { Membership, StateEvent } from '../../../types/matrix/room';
 import { getSpaceChildren } from '../../utils/room';
+import { hiddenJoin, isMeHidden } from '../server-roles/hiddenMember';
 import { AutoJoinState, HierarchyRoom, roomsToAutoJoin, shouldSkipAutoJoin } from './spaceAutoJoin';
 
 const PAGE_SIZE = 100;
@@ -79,7 +80,16 @@ export const useAutoJoinSpaceRooms = (space: Room): void => {
           previous.then(async () => {
             if (!alive) return;
             attempted.add(roomId);
-            await mx.joinRoom(roomId, { viaServers: via }).catch((e: unknown) => {
+            // A superadmin hidden in the space stays hidden in the rooms made after they came in.
+            const joining: Promise<unknown> = isMeHidden(space)
+              ? mx.sendStateEvent(
+                  roomId,
+                  StateEvent.RoomMember as any,
+                  hiddenJoin(),
+                  mx.getSafeUserId()
+                )
+              : mx.joinRoom(roomId, { viaServers: via });
+            await joining.catch((e: unknown) => {
               // eslint-disable-next-line no-console
               console.warn(`Couldn't auto-join ${roomId}`, e);
               gaveUp(roomId);
@@ -96,5 +106,5 @@ export const useAutoJoinSpaceRooms = (space: Room): void => {
     return () => {
       alive = false;
     };
-  }, [mx, setState, space.roomId, childrenChanged]);
+  }, [mx, setState, space, childrenChanged]);
 };

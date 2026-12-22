@@ -1,6 +1,7 @@
 import { GuestAccess, HistoryVisibility, JoinRule, Room } from 'matrix-js-sdk';
 import { getStateEvent } from '../utils/room';
 import { StateEvent } from '../../types/matrix/room';
+import { visibleMemberCount } from '../features/server-roles/hiddenMember';
 
 export type LocalRoomSummary = {
   roomId: string;
@@ -37,7 +38,7 @@ export const useLocalRoomSummary = (room: Room): LocalRoomSummary => {
     canonicalAlias: room.getCanonicalAlias() ?? undefined,
     worldReadable,
     guestCanJoin,
-    memberCount: room.getJoinedMemberCount(),
+    memberCount: visibleMemberCount(room),
     roomType: room.getType(),
     joinRule: room.getJoinRule(),
   };

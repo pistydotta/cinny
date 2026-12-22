@@ -23,6 +23,9 @@ import { CallBadges, PersonBadge, SelfCallRows, VoiceRows } from './PersonCall';
 import { PersonModeration, usePersonPowers } from './PersonModeration';
 import { PersonMore } from './PersonMore';
 import * as css from './personCard.css';
+import { useStateEvent } from '../../hooks/useStateEvent';
+import { StateEvent } from '../../../types/matrix/room';
+import { visibleRole } from '../server-roles/roles';
 
 export type PersonCardMode = 'profile' | 'call';
 
@@ -44,6 +47,7 @@ export function PersonCard({ userId, mode, onClose }: PersonCardProps) {
   const self = userId === mx.getSafeUserId();
   const ignored = useIgnoredUsers().includes(userId);
   const { creator } = usePersonPowers(room, userId);
+  const membership = useStateEvent(room, StateEvent.RoomMember, userId)?.getContent();
 
   const call = useAtomValue(callEmbedAtom);
   const joined = useCallJoined(call);
@@ -67,7 +71,9 @@ export function PersonCard({ userId, mode, onClose }: PersonCardProps) {
             </PersonBadge>
           )}
           {mode === 'call' && <CallBadges room={room} userId={userId} call={myCall} />}
-          {mode === 'profile' && (creator ? <CreatorChip /> : <PowerChip userId={userId} />)}
+          {mode === 'profile' &&
+            visibleRole(membership?.membership, membership) &&
+            (creator ? <CreatorChip /> : <PowerChip userId={userId} />)}
           {mode === 'profile' && !self && <MutualRoomsChip userId={userId} />}
         </Box>
       </Box>

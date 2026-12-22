@@ -5,6 +5,7 @@ import { settingsAtom } from '../state/settings';
 import { useSetting } from '../state/hooks/settings';
 import { MessageEvent, StateEvent } from '../../types/matrix/room';
 import { isMembershipChanged, reactionOrEditEvent } from '../utils/room';
+import { hidesMembershipLine } from '../features/server-roles/membershipLine';
 
 export const useRoomLatestRenderedEvent = (room: Room) => {
   const [hideMembershipEvents] = useSetting(settingsAtom, 'hideMembershipEvents');
@@ -24,6 +25,7 @@ export const useRoomLatestRenderedEvent = (room: Room) => {
           const membershipChanged = isMembershipChanged(evt);
           if (membershipChanged && hideMembershipEvents) continue;
           if (!membershipChanged && hideNickAvatarEvents) continue;
+          if (hidesMembershipLine(room, evt)) continue;
           return evt;
         }
 

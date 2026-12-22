@@ -73,6 +73,11 @@ export const useFlattenPowerTagMembers = (
     let prevTag: MemberPowerTag | undefined;
     const tagOrMember: Array<MemberPowerTag | RoomMember> = [];
     members.forEach((member) => {
+      if (member.membership !== 'join') {
+        // Keep invite and ban management, without grouping non-members under roles.
+        tagOrMember.push(member);
+        return;
+      }
       const tag = getTag(member.userId);
       if (tag !== prevTag) {
         prevTag = tag;

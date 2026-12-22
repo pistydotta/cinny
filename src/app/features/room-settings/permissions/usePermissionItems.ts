@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { MessageEvent, StateEvent } from '../../../../types/matrix/room';
 import { PermissionGroup } from '../../common-settings/permissions';
 
-export const usePermissionGroups = (): PermissionGroup[] => {
+export const usePermissionGroups = (inherited: boolean): PermissionGroup[] => {
   const groups: PermissionGroup[] = useMemo(() => {
     const messagesGroup: PermissionGroup = {
       name: 'Messages',
@@ -214,6 +214,11 @@ export const usePermissionGroups = (): PermissionGroup[] => {
       ],
     };
 
+    if (inherited) {
+      moderationGroup.items = moderationGroup.items.filter(
+        (item) => item.location.key !== 'invite'
+      );
+    }
     return [
       messagesGroup,
       callSettingsGroup,
@@ -222,7 +227,7 @@ export const usePermissionGroups = (): PermissionGroup[] => {
       roomSettingsGroup,
       otherSettingsGroup,
     ];
-  }, []);
+  }, [inherited]);
 
   return groups;
 };
