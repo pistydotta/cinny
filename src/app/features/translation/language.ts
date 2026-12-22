@@ -2,7 +2,7 @@ export type Language = 'pt' | 'en';
 
 const LANGUAGE_KEY = 'blazeroom_language';
 
-// The app's language, chosen in Settings > General and saved per browser. Portuguese unless
+// The app's language, chosen in Settings > Appearance and saved per browser. Portuguese unless
 // someone picked English.
 export const getLanguage = (): Language => {
   try {

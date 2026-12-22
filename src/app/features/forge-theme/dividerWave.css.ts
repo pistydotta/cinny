@@ -10,6 +10,9 @@ export const Divider = style({
   pointerEvents: 'none',
   // Clip at the call bar, leaving room to spread sideways.
   clipPath: `inset(0 -${WAVE_CLIP}px)`,
+  // The clip only hides: without this the spark still makes the page taller than the window,
+  // and a click or focus can scroll everything up.
+  overflowY: 'clip',
 });
 
 const impact = `${LANDING}%`;

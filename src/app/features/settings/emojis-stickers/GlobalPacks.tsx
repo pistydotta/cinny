@@ -45,7 +45,7 @@ import { stopPropagation } from '../../../utils/keyboard';
 import { TipIconButton } from '../../tooltips/TipIconButton';
 import { SaveBar } from '../../settings-shell';
 import { tr } from '../../translation/tr';
-import { SectionTitle } from '../SettingsPage';
+import { SettingsRow } from '../SettingsSection';
 
 function GlobalPackSelector({
   packs,
@@ -361,13 +361,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
     const removed = !!removedPacks.find((addr) => packAddressEqual(addr, address));
 
     return (
-      <SequenceCard
-        key={pack.id}
-        className={SequenceCardStyle}
-        variant={removed ? 'Critical' : 'SurfaceVariant'}
-        direction="Column"
-        gap="400"
-      >
+      <SettingsRow key={pack.id} danger={removed}>
         <SettingTile
           title={
             <span style={{ textDecoration: removed ? 'line-through' : undefined }}>
@@ -426,83 +420,73 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
             )
           }
         />
-      </SequenceCard>
+      </SettingsRow>
     );
   };
 
   return (
     <>
-      <Box direction="Column" gap="100">
-        <SectionTitle
-          title={tr('settings.section.favorite_packs', 'Favorite packs')}
+      <SettingsRow>
+        <SettingTile
+          title={tr('settings.pack_rooms', 'Room packs')}
           description={tr(
-            'settings.about_section.favorite_packs',
-            'Room packs you want to use everywhere.'
+            'settings.pack_rooms_hint',
+            'Choose packs from your rooms to use in every chat.'
           )}
-        />
-        <SequenceCard
-          className={SequenceCardStyle}
-          variant="SurfaceVariant"
-          direction="Column"
-          gap="400"
-        >
-          <SettingTile
-            title={tr('settings.pack_rooms', 'Room packs')}
-            after={
-              <>
-                <Button
-                  onClick={handleSelectMenu}
-                  variant="Secondary"
-                  fill="Soft"
-                  size="300"
-                  radii="300"
-                  outlined
-                >
-                  <Text size="B300">{tr('settings.pack_select', 'Select')}</Text>
-                </Button>
-                <PopOut
-                  anchor={menuCords}
-                  position="Bottom"
-                  align="End"
-                  content={
-                    <FocusTrap
-                      focusTrapOptions={{
-                        initialFocus: false,
-                        onDeactivate: () => setMenuCords(undefined),
-                        clickOutsideDeactivates: true,
-                        isKeyForward: (evt: KeyboardEvent) =>
-                          evt.key === 'ArrowDown' || evt.key === 'ArrowRight',
-                        isKeyBackward: (evt: KeyboardEvent) =>
-                          evt.key === 'ArrowUp' || evt.key === 'ArrowLeft',
-                        escapeDeactivates: stopPropagation,
+          after={
+            <>
+              <Button
+                onClick={handleSelectMenu}
+                variant="Secondary"
+                fill="Soft"
+                size="300"
+                radii="300"
+                outlined
+              >
+                <Text size="B300">{tr('settings.pack_select', 'Select')}</Text>
+              </Button>
+              <PopOut
+                anchor={menuCords}
+                position="Bottom"
+                align="End"
+                content={
+                  <FocusTrap
+                    focusTrapOptions={{
+                      initialFocus: false,
+                      onDeactivate: () => setMenuCords(undefined),
+                      clickOutsideDeactivates: true,
+                      isKeyForward: (evt: KeyboardEvent) =>
+                        evt.key === 'ArrowDown' || evt.key === 'ArrowRight',
+                      isKeyBackward: (evt: KeyboardEvent) =>
+                        evt.key === 'ArrowUp' || evt.key === 'ArrowLeft',
+                      escapeDeactivates: stopPropagation,
+                    }}
+                  >
+                    <Menu
+                      style={{
+                        display: 'flex',
+                        maxWidth: toRem(400),
+                        width: '100vw',
+                        maxHeight: toRem(500),
                       }}
                     >
-                      <Menu
-                        style={{
-                          display: 'flex',
-                          maxWidth: toRem(400),
-                          width: '100vw',
-                          maxHeight: toRem(500),
-                        }}
-                      >
-                        <GlobalPackSelector
-                          packs={unselectedGlobalPacks}
-                          useAuthentication={useAuthentication}
-                          onSelect={handleSelected}
-                        />
-                      </Menu>
-                    </FocusTrap>
-                  }
-                />
-              </>
-            }
-          />
-        </SequenceCard>
-        {globalPacks.map(renderPack)}
-        {nonGlobalPacks
-          .filter((pack) => !!selectedPacks.find((addr) => packAddressEqual(pack.address, addr)))
-          .map(renderPack)}
-      </Box>
+                      <GlobalPackSelector
+                        packs={unselectedGlobalPacks}
+                        useAuthentication={useAuthentication}
+                        onSelect={handleSelected}
+                      />
+                    </Menu>
+                  </FocusTrap>
+                }
+              />
+            </>
+          }
+        />
+      </SettingsRow>
+      {globalPacks.map(renderPack)}
+      {nonGlobalPacks
+        .filter((pack) => !!selectedPacks.find((addr) => packAddressEqual(pack.address, addr)))
+        .map(renderPack)}
       {hasChanges && (
         <SaveBar
           saving={applyingChanges}

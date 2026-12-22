@@ -19,7 +19,6 @@ import {
   color,
   config,
 } from 'folds';
-import { SequenceCard } from '../../components/sequence-card';
 import { SettingTile } from '../../components/setting-tile';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useAccountData } from '../../hooks/useAccountData';
@@ -27,11 +26,10 @@ import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { useSelectedRoom } from '../../hooks/router/useSelectedRoom';
 import { getHomePath } from '../../pages/pathUtils';
 import { stopPropagation } from '../../utils/keyboard';
-import { SequenceCardStyle } from '../settings/styles.css';
 import { tr } from '../translation/tr';
 import { SELF_CHAT_SETTINGS, parseSelfChatHidden } from './selfChat';
 import { isSelfChatRoom } from './selfChatRoom';
-import { SectionTitle } from '../settings/SettingsPage';
+import { SettingsRow, SettingsSection } from '../settings/SettingsSection';
 
 export const useSelfChatHidden = (): boolean =>
   parseSelfChatHidden(useAccountData(SELF_CHAT_SETTINGS)?.getContent());
@@ -92,7 +90,7 @@ function HideSelfChatPrompt({ onDone, onCancel }: { onDone: () => void; onCancel
                 <Text priority="400">
                   {tr(
                     'self_chat.hide_body',
-                    'This chat leaves your list, but nothing is deleted. To bring it back, open Settings > Account.'
+                    'This chat leaves your list, but nothing is deleted. To bring it back, open Settings > Chats & emojis.'
                   )}
                 </Text>
                 {state.status === AsyncStatus.Error && (
@@ -148,28 +146,17 @@ export function LeaveOrHideSelfChat({ roomId, onDone, children }: LeaveOrHidePro
   );
 }
 
-// The way back after hiding. It belongs at the bottom of Account: few people will ever need it.
+// The way back after hiding. It's last in Chats & emojis: few people will ever need it.
 export function SelfChatSetting() {
   const hidden = useSelfChatHidden();
   const [state, setHidden] = useSetSelfChatHidden();
 
   return (
-    <Box direction="Column" gap="100">
-      <SectionTitle
-        title={tr('self_chat.setting_section', 'Chat with yourself')}
-        description={tr(
-          'settings.about_section.self_chat',
-          'A chat just for you, for notes and links.'
-        )}
-      />
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
-      >
+    <SettingsSection title={tr('self_chat.setting_section', 'Chat with yourself')}>
+      <SettingsRow>
         <SettingTile
           title={tr('self_chat.setting_title', 'Show in my chat list')}
+          description={tr('self_chat.setting_hint', 'A chat just for you, for notes and links.')}
           after={
             <Switch
               variant="Primary"
@@ -180,7 +167,7 @@ export function SelfChatSetting() {
             />
           }
         />
-      </SequenceCard>
-    </Box>
+      </SettingsRow>
+    </SettingsSection>
   );
 }

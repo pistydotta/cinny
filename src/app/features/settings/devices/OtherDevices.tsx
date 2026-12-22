@@ -1,8 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { Box, Button, config, Menu, Spinner, Text } from 'folds';
+import { Box, Button, Spinner, Text } from 'folds';
 import { AuthDict, IMyDevice, MatrixError } from 'matrix-js-sdk';
-import { SequenceCard } from '../../../components/sequence-card';
-import { SequenceCardStyle } from '../styles.css';
 import { ActionUIA, ActionUIAFlowsLoader } from '../../../components/ActionUIA';
 import { DeviceDeleteBtn, DeviceTile } from './DeviceTile';
 import { AsyncState, AsyncStatus, useAsync } from '../../../hooks/useAsyncCallback';
@@ -15,7 +13,9 @@ import { useAuthMetadata } from '../../../hooks/useAuthMetadata';
 import { withSearchParam } from '../../../pages/pathUtils';
 import { useAccountManagementActions } from '../../../hooks/useAccountManagement';
 import { SettingTile } from '../../../components/setting-tile';
-import { SectionTitle } from '../SettingsPage';
+import { SettingsRow } from '../SettingsSection';
+import { splitDevices } from './recentDevices';
+import * as shell from '../../settings-shell/settingsShell.css';
 import { tr } from '../../translation/tr';
 
 type OtherDevicesProps = {
@@ -103,160 +103,155 @@ export function OtherDevices({ devices, refreshDeviceList, showVerification }: O
     setDeleteState({ status: AsyncStatus.Idle });
   }, []);
 
+  const [showOlder, setShowOlder] = useState(false);
+  const { recent, older } = splitDevices(devices, Date.now());
+  const shown = showOlder ? [...recent, ...older] : recent;
+
   return devices.length > 0 ? (
     <>
-      <Box direction="Column" gap="100">
-        <SectionTitle
-          title={tr('settings.section.other_devices', 'Other devices')}
-          description={tr(
-            'settings.about_section.other_devices',
-            "Where else you're signed in. Sign out anything you don't recognize."
-          )}
-        />
-        {authMetadata && (
-          <SequenceCard
-            className={SequenceCardStyle}
-            variant="SurfaceVariant"
-            direction="Column"
-            gap="400"
-          >
-            <SettingTile
-              title="Device Dashboard"
-              description="Manage your devices on OIDC dashboard."
-              after={
-                <Button
-                  size="300"
-                  variant="Secondary"
-                  fill="Soft"
-                  radii="300"
-                  outlined
-                  onClick={handleDashboardOIDC}
-                >
-                  <Text size="B300">Open</Text>
-                </Button>
-              }
-            />
-          </SequenceCard>
-        )}
-        {devices
-          .sort((d1, d2) => {
-            if (!d1.last_seen_ts || !d2.last_seen_ts) return 0;
-            return d1.last_seen_ts < d2.last_seen_ts ? 1 : -1;
-          })
-          .map((device) => (
-            <SequenceCard
-              key={device.device_id}
-              className={SequenceCardStyle}
-              variant={deleted.has(device.device_id) ? 'Critical' : 'SurfaceVariant'}
-              direction="Column"
-              gap="400"
-            >
-              <DeviceTile
-                device={device}
-                deleted={deleted.has(device.device_id)}
-                refreshDeviceList={refreshDeviceList}
-                disabled={deleting}
-                options={
-                  authMetadata ? (
-                    <DeviceDeleteBtn
-                      deviceId={device.device_id}
-                      deleted={false}
-                      onDeleteToggle={handleDeleteOIDC}
-                    />
-                  ) : (
-                    <DeviceDeleteBtn
-                      deviceId={device.device_id}
-                      deleted={deleted.has(device.device_id)}
-                      onDeleteToggle={handleToggleDelete}
-                      disabled={deleting}
-                    />
-                  )
-                }
+      {authMetadata && (
+        <SettingsRow>
+          <SettingTile
+            title={tr('settings.device_dashboard', 'Device dashboard')}
+            description={tr('settings.device_dashboard_hint', 'Manage your devices on its site.')}
+            after={
+              <Button
+                size="300"
+                variant="Secondary"
+                fill="Soft"
+                radii="300"
+                outlined
+                onClick={handleDashboardOIDC}
+              >
+                <Text size="B300">{tr('settings.open', 'Open')}</Text>
+              </Button>
+            }
+          />
+        </SettingsRow>
+      )}
+      {shown.map((device) => (
+        <SettingsRow key={device.device_id} danger={deleted.has(device.device_id)}>
+          <DeviceTile
+            device={device}
+            deleted={deleted.has(device.device_id)}
+            refreshDeviceList={refreshDeviceList}
+            disabled={deleting}
+            options={
+              <DeviceDeleteBtn
+                deviceId={device.device_id}
+                deleted={!authMetadata && deleted.has(device.device_id)}
+                onDeleteToggle={authMetadata ? handleDeleteOIDC : handleToggleDelete}
+                disabled={!authMetadata && deleting}
               />
-              {showVerification && crypto && (
-                <DeviceVerificationStatus
-                  crypto={crypto}
-                  userId={mx.getSafeUserId()}
-                  deviceId={device.device_id}
-                >
-                  {(status) =>
-                    status === VerificationStatus.Unverified && (
-                      <VerifyOtherDeviceTile crypto={crypto} deviceId={device.device_id} />
-                    )
-                  }
-                </DeviceVerificationStatus>
-              )}
-            </SequenceCard>
-          ))}
-      </Box>
+            }
+          />
+          {showVerification && crypto && (
+            <DeviceVerificationStatus
+              crypto={crypto}
+              userId={mx.getSafeUserId()}
+              deviceId={device.device_id}
+            >
+              {(status) =>
+                status === VerificationStatus.Unverified && (
+                  <VerifyOtherDeviceTile crypto={crypto} deviceId={device.device_id} />
+                )
+              }
+            </DeviceVerificationStatus>
+          )}
+        </SettingsRow>
+      ))}
+      {older.length > 0 && (
+        <SettingsRow>
+          <SettingTile
+            title={tr('settings.older_devices', 'Older devices: {{count}}', {
+              count: older.length,
+            })}
+            description={tr('settings.older_devices_hint', 'The ones you used least recently.')}
+            after={
+              <Button
+                size="300"
+                variant="Secondary"
+                fill="Soft"
+                radii="300"
+                outlined
+                aria-expanded={showOlder}
+                onClick={() => setShowOlder(!showOlder)}
+              >
+                <Text size="B300">
+                  {showOlder
+                    ? tr('settings.collapse', 'Hide')
+                    : tr('settings.show_all', 'Show all')}
+                </Text>
+              </Button>
+            }
+          />
+        </SettingsRow>
+      )}
       {deleted.size > 0 && (
-        <Menu
-          style={{
-            position: 'sticky',
-            padding: config.space.S200,
-            paddingLeft: config.space.S400,
-            bottom: config.space.S400,
-            left: config.space.S400,
-            right: 0,
-            zIndex: 1,
-          }}
-          variant="Critical"
-        >
-          <Box alignItems="Center" gap="400">
-            <Box grow="Yes" direction="Column">
-              {deleteError ? (
-                <Text size="T200">
-                  <b>Failed to logout devices! Please try again. {deleteError.message}</b>
-                </Text>
-              ) : (
-                <Text size="T200">
-                  <b>Logout from selected devices. ({deleted.size} selected)</b>
-                </Text>
-              )}
-              {authData && (
-                <ActionUIAFlowsLoader
-                  authData={authData}
-                  unsupported={() => (
-                    <Text size="T200">
-                      Authentication steps to perform this action are not supported by client.
-                    </Text>
-                  )}
-                >
-                  {(ongoingFlow) => (
-                    <ActionUIA
-                      authData={authData}
-                      ongoingFlow={ongoingFlow}
-                      action={deleteDevices}
-                      onCancel={handleCancelAuth}
-                    />
-                  )}
-                </ActionUIAFlowsLoader>
-              )}
-            </Box>
-            <Box shrink="No" gap="200">
-              <Button
-                size="300"
-                variant="Critical"
-                fill="None"
-                radii="300"
-                disabled={deleting}
-                onClick={handleCancelDelete}
+        <div className={shell.SaveBar}>
+          <Box grow="Yes" direction="Column">
+            {deleteError ? (
+              <Text size="T200">
+                <b>
+                  {tr('settings.sign_out_failed', "Couldn't sign them out. Try again.")}{' '}
+                  {deleteError.message}
+                </b>
+              </Text>
+            ) : (
+              <Text size="T200">
+                <b>
+                  {tr('settings.sign_out_selected', 'Devices to sign out: {{count}}', {
+                    count: deleted.size,
+                  })}
+                </b>
+              </Text>
+            )}
+            {authData && (
+              <ActionUIAFlowsLoader
+                authData={authData}
+                unsupported={() => (
+                  <Text size="T200">
+                    {tr(
+                      'settings.sign_out_unsupported',
+                      'This app cannot confirm it is you the way the server asks.'
+                    )}
+                  </Text>
+                )}
               >
-                <Text size="B300">Cancel</Text>
-              </Button>
-              <Button
-                size="300"
-                variant="Critical"
-                radii="300"
-                disabled={deleting}
-                before={deleting && <Spinner variant="Critical" fill="Solid" size="100" />}
-                onClick={() => deleteDevices()}
-              >
-                <Text size="B300">Logout</Text>
-              </Button>
-            </Box>
+                {(ongoingFlow) => (
+                  <ActionUIA
+                    authData={authData}
+                    ongoingFlow={ongoingFlow}
+                    action={deleteDevices}
+                    onCancel={handleCancelAuth}
+                  />
+                )}
+              </ActionUIAFlowsLoader>
+            )}
           </Box>
-        </Menu>
+          <div className={shell.SaveBarActions}>
+            <Button
+              size="300"
+              variant="Secondary"
+              fill="Soft"
+              radii="300"
+              disabled={deleting}
+              onClick={handleCancelDelete}
+            >
+              <Text size="B300">{tr('common.cancel', 'Cancel')}</Text>
+            </Button>
+            <Button
+              size="300"
+              variant="Critical"
+              radii="300"
+              disabled={deleting}
+              before={deleting && <Spinner variant="Critical" fill="Solid" size="100" />}
+              onClick={() => deleteDevices()}
+            >
+              <Text size="B300">{tr('settings.sign_out', 'Sign out')}</Text>
+            </Button>
+          </div>
+        </div>
       )}
     </>
   ) : null;

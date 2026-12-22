@@ -1,5 +1,5 @@
 import React from 'react';
-import { TextArea, Text } from 'folds';
+import { TextArea } from 'folds';
 import { SettingTile } from '../../components/setting-tile';
 import { tr } from '../translation/tr';
 import { Field } from '../settings-shell/settingsShell.css';
@@ -11,11 +11,7 @@ export function DescriptionField({ draft }: { draft: ProfileDraft }) {
   const label = tr('profile_description.title', 'Description');
   return (
     <SettingTile
-      title={
-        <Text as="span" size="L400">
-          {label}
-        </Text>
-      }
+      title={label}
       description={`${draft.description.length}/${MAX_DESCRIPTION_LENGTH}`}
       after={
         <TextArea

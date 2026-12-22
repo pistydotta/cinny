@@ -1,31 +1,16 @@
 import React, { FormEventHandler, ReactNode, useCallback, useEffect, useState } from 'react';
-import {
-  Box,
-  Text,
-  Icon,
-  Icons,
-  Chip,
-  Input,
-  Button,
-  color,
-  Spinner,
-  toRem,
-  Overlay,
-  OverlayBackdrop,
-  OverlayCenter,
-} from 'folds';
+import { Box, Text, Input, Button, color, Spinner } from 'folds';
+import { ChevronDown, ChevronUp, Monitor, Pencil, Smartphone } from 'lucide-react';
 import { CryptoApi } from 'matrix-js-sdk/lib/crypto-api';
-import FocusTrap from 'focus-trap-react';
 import { IMyDevice, MatrixError } from 'matrix-js-sdk';
 import { SettingTile } from '../../../components/setting-tile';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { timeDayMonYear, timeHourMinute, today, yesterday } from '../../../utils/time';
 import { BreakWord } from '../../../styles/Text.css';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
-import { SequenceCard } from '../../../components/sequence-card';
-import { SequenceCardStyle } from '../styles.css';
-import { LogoutDialog } from '../../../components/LogoutDialog';
-import { stopPropagation } from '../../../utils/keyboard';
+import { SettingsRow } from '../SettingsSection';
+import { looksLikePhone } from './recentDevices';
+import * as css from './devices.css';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
 import { TipIconButton } from '../../tooltips/TipIconButton';
@@ -33,13 +18,12 @@ import { tr } from '../../translation/tr';
 
 export function DeviceTilePlaceholder() {
   return (
-    <SequenceCard
-      className={SequenceCardStyle}
-      style={{ height: toRem(66) }}
-      variant="SurfaceVariant"
-      direction="Column"
-      gap="400"
-    />
+    <SettingsRow>
+      <SettingTile
+        title={<span className={css.Loading} />}
+        description={tr('settings.loading_devices', 'Loading devices…')}
+      />
+    </SettingsRow>
   );
 }
 
@@ -48,17 +32,12 @@ function DeviceActiveTime({ ts }: { ts: number }) {
   const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
 
   return (
-    <Text className={BreakWord} size="T200">
-      <Text size="Inherit" as="span" priority="300">
-        {tr('settings.last_activity', 'Last activity')}{' '}
-      </Text>
-      <>
-        {today(ts) && tr('settings.today', 'today')}
-        {yesterday(ts) && tr('settings.yesterday', 'yesterday')}
-        {!today(ts) && !yesterday(ts) && timeDayMonYear(ts, dateFormatString)}{' '}
-        {timeHourMinute(ts, hour24Clock)}
-      </>
-    </Text>
+    <>
+      {tr('settings.last_activity', 'Last used')} {today(ts) && tr('settings.today', 'today')}
+      {yesterday(ts) && tr('settings.yesterday', 'yesterday')}
+      {!today(ts) && !yesterday(ts) && timeDayMonYear(ts, dateFormatString)}{' '}
+      {timeHourMinute(ts, hour24Clock)}
+    </>
   );
 }
 
@@ -67,12 +46,12 @@ function DeviceDetails({ device }: { device: IMyDevice }) {
     <>
       {typeof device.device_id === 'string' && (
         <Text className={BreakWord} size="T200" priority="300">
-          Device ID: <i>{device.device_id}</i>
+          {tr('settings.device_id', 'Device ID')}: <i>{device.device_id}</i>
         </Text>
       )}
       {typeof device.last_seen_ip === 'string' && (
         <Text className={BreakWord} size="T200" priority="300">
-          IP Address: <i>{device.last_seen_ip}</i>
+          {tr('settings.device_ip', 'IP address')}: <i>{device.last_seen_ip}</i>
         </Text>
       )}
     </>
@@ -98,8 +77,8 @@ export function DeviceKeyDetails({ crypto }: DeviceKeyDetailsProps) {
 
   return (
     <Text className={BreakWord} size="T200" priority="300">
-      Device Key:{' '}
-      <i>{keysState.status === AsyncStatus.Success ? keysState.data.ed25519 : 'loading...'}</i>
+      {tr('settings.device_key', 'Device key')}:{' '}
+      <i>{keysState.status === AsyncStatus.Success ? keysState.data.ed25519 : '…'}</i>
     </Text>
   );
 }
@@ -146,11 +125,11 @@ function DeviceRename({ device, onCancel, onRename, refreshDeviceList }: DeviceR
 
   return (
     <Box as="form" onSubmit={handleSubmit} direction="Column" gap="100">
-      <Text size="L400">Device Name</Text>
       <Box gap="200">
         <Box grow="Yes" direction="Column">
           <Input
             name="nameInput"
+            aria-label={tr('settings.device_name', 'Device name')}
             size="300"
             variant="Secondary"
             radii="300"
@@ -164,11 +143,11 @@ function DeviceRename({ device, onCancel, onRename, refreshDeviceList }: DeviceR
           <Button
             type="submit"
             size="300"
-            variant="Success"
+            variant="Primary"
             radii="300"
             fill="Solid"
             disabled={renaming}
-            before={renaming && <Spinner size="100" variant="Success" fill="Solid" />}
+            before={renaming && <Spinner size="100" variant="Primary" fill="Solid" />}
           >
             <Text size="B300">{tr('account_settings.save', 'Save')}</Text>
           </Button>
@@ -190,38 +169,30 @@ function DeviceRename({ device, onCancel, onRename, refreshDeviceList }: DeviceR
           {renameState.error.message}
         </Text>
       ) : (
-        <Text size="T200">Device names are visible to public.</Text>
+        <Text size="T200">
+          {tr('settings.device_name_public', 'Anyone on the network can see device names.')}
+        </Text>
       )}
     </Box>
   );
 }
 
-export function DeviceLogoutBtn() {
-  const [prompt, setPrompt] = useState(false);
-
-  const handleClose = () => setPrompt(false);
-
+type SignOutButtonProps = {
+  onClick: () => void;
+  disabled?: boolean;
+};
+export function SignOutButton({ onClick, disabled }: SignOutButtonProps) {
   return (
-    <>
-      <Chip variant="Secondary" fill="Soft" radii="Pill" onClick={() => setPrompt(true)}>
-        <Text size="B300">{tr('settings.logout', 'Log out')}</Text>
-      </Chip>
-      {prompt && (
-        <Overlay open backdrop={<OverlayBackdrop />}>
-          <OverlayCenter>
-            <FocusTrap
-              focusTrapOptions={{
-                onDeactivate: handleClose,
-                clickOutsideDeactivates: true,
-                escapeDeactivates: stopPropagation,
-              }}
-            >
-              <LogoutDialog handleClose={handleClose} />
-            </FocusTrap>
-          </OverlayCenter>
-        </Overlay>
-      )}
-    </>
+    <Button
+      size="300"
+      variant="Secondary"
+      fill="None"
+      radii="300"
+      onClick={onClick}
+      disabled={disabled}
+    >
+      <Text size="B300">{tr('settings.sign_out', 'Sign out')}</Text>
+    </Button>
   );
 }
 
@@ -237,31 +208,25 @@ export function DeviceDeleteBtn({
   onDeleteToggle,
   disabled,
 }: DeviceDeleteBtnProps) {
-  return deleted ? (
-    <Chip
+  if (!deleted)
+    return <SignOutButton onClick={() => onDeleteToggle(deviceId)} disabled={disabled} />;
+  return (
+    <Button
+      size="300"
       variant="Critical"
       fill="None"
-      radii="Pill"
+      radii="300"
       onClick={() => onDeleteToggle(deviceId)}
       disabled={disabled}
     >
       <Text size="B300">{tr('settings.save_bar.undo', 'Undo')}</Text>
-    </Chip>
-  ) : (
-    <Chip
-      variant="Secondary"
-      fill="None"
-      radii="Pill"
-      onClick={() => onDeleteToggle(deviceId)}
-      disabled={disabled}
-    >
-      <Icon size="50" src={Icons.Delete} />
-    </Chip>
+    </Button>
   );
 }
 
 type DeviceTileProps = {
   device: IMyDevice;
+  current?: boolean;
   deleted?: boolean;
   refreshDeviceList: () => Promise<void>;
   disabled?: boolean;
@@ -270,6 +235,7 @@ type DeviceTileProps = {
 };
 export function DeviceTile({
   device,
+  current,
   deleted,
   refreshDeviceList,
   disabled,
@@ -284,51 +250,67 @@ export function DeviceTile({
     setEdit(false);
   }, []);
 
+  const Symbol = looksLikePhone(device.display_name) ? Smartphone : Monitor;
   return (
     <>
       <SettingTile
-        before={
-          <TipIconButton
-            label={
-              details ? tr('tips.hide_details', 'Hide details') : tr('tips.details', 'Show details')
-            }
-            variant={deleted ? 'Critical' : 'Secondary'}
-            outlined={deleted}
-            radii="300"
-            onClick={() => setDetails(!details)}
-          >
-            <Icon size="50" src={details ? Icons.ChevronBottom : Icons.ChevronRight} />
-          </TipIconButton>
+        before={<Symbol className={css.Symbol} size={20} strokeWidth={1.8} aria-hidden />}
+        title={device.display_name ?? device.device_id}
+        description={
+          <>
+            {current && (
+              <span className={css.ThisDevice}>{tr('settings.this_device', 'This device')}</span>
+            )}
+            {typeof activeTs === 'number' && <DeviceActiveTime ts={activeTs} />}
+          </>
         }
         after={
           !edit && (
-            <Box shrink="No" alignItems="Center" gap="200">
+            <Box shrink="No" alignItems="Center">
               {options}
-              {!deleted && (
-                <Chip
-                  variant="Secondary"
-                  radii="Pill"
-                  onClick={() => setEdit(true)}
-                  disabled={disabled}
-                >
-                  <Text size="B300">{tr('settings.edit', 'Edit')}</Text>
-                </Chip>
-              )}
+              <TipIconButton
+                label={
+                  details
+                    ? tr('tips.hide_details', 'Hide details')
+                    : tr('tips.details', 'Show details')
+                }
+                size="300"
+                radii="300"
+                variant="Surface"
+                aria-expanded={details}
+                onClick={() => setDetails(!details)}
+              >
+                {details ? (
+                  <ChevronUp size={16} aria-hidden />
+                ) : (
+                  <ChevronDown size={16} aria-hidden />
+                )}
+              </TipIconButton>
             </Box>
           )
         }
-      >
-        <Text size="T300">{device.display_name ?? device.device_id}</Text>
-        <Box direction="Column">
-          {typeof activeTs === 'number' && <DeviceActiveTime ts={activeTs} />}
-          {details && (
-            <>
-              <DeviceDetails device={device} />
-              {children}
-            </>
+      />
+      {details && (
+        <div className={css.Details}>
+          <DeviceDetails device={device} />
+          {children}
+          {!deleted && !edit && (
+            <Button
+              className={css.Rename}
+              size="300"
+              variant="Secondary"
+              fill="Soft"
+              outlined
+              radii="300"
+              onClick={() => setEdit(true)}
+              disabled={disabled}
+              before={<Pencil size={14} aria-hidden />}
+            >
+              <Text size="B300">{tr('settings.rename_device', 'Rename')}</Text>
+            </Button>
           )}
-        </Box>
-      </SettingTile>
+        </div>
+      )}
       {edit && (
         <DeviceRename
           device={device}

@@ -78,7 +78,8 @@ export const Panel = style({
   display: 'grid',
   gridTemplateColumns: `minmax(${toRem(296)}, 2fr) minmax(0, 3fr)`,
   gridTemplateRows: 'minmax(0,1fr)',
-  height: `clamp(${toRem(384)}, calc(91dvh - 17.5rem), ${toRem(670)})`,
+  // What the settings window leaves under its bar and this page's own controls.
+  height: `max(${toRem(384)}, calc(min(${toRem(760)}, 91dvh) - ${toRem(256)}))`,
   borderRadius: forgeRadius.card,
   backgroundColor: color.Surface.Container,
   boxShadow: forgeInset(color.Surface.ContainerLine),
@@ -129,7 +130,7 @@ export const Filter = style({
 globalStyle(`${Filter} select`, {
   ...forgeType.bodySm,
   fontWeight: 600,
-  borderRadius: forgeRadius.settings,
+  borderRadius: forgeRadius.control,
   padding: forgeSpace.S200,
   backgroundColor: color.Surface.Container,
   border: `1px solid ${color.SurfaceVariant.ContainerLine}`,

@@ -1,11 +1,8 @@
 import React from 'react';
-import { Box } from 'folds';
-import { SequenceCard } from '../../components/sequence-card';
 import { SettingTile } from '../../components/setting-tile';
-import { SequenceCardStyle } from '../settings/styles.css';
 import { getLanguage, Language, saveLanguage } from './language';
 import { tr } from './tr';
-import { SectionTitle } from '../settings/SettingsPage';
+import { SettingsRow } from '../settings/SettingsSection';
 import { Segmented } from '../forge-theme/Segmented';
 
 const LANGUAGES: { value: Language; name: string }[] = [
@@ -25,31 +22,22 @@ export function LanguageSetting() {
   };
 
   return (
-    <Box direction="Column" gap="100">
-      <SectionTitle
+    <SettingsRow>
+      <SettingTile
         title={tr('settings.language', 'Language')}
         description={tr(
-          'settings.about_section.language',
-          "The language of the app's menus and text."
+          'settings.language_description',
+          'Some less-used screens are only in English.'
         )}
+        after={
+          <Segmented
+            label={tr('settings.language', 'Language')}
+            options={LANGUAGES}
+            value={current}
+            onChange={handleSelect}
+          />
+        }
       />
-      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
-        <SettingTile
-          title={tr('settings.language_title', 'App Language')}
-          description={tr(
-            'settings.language_description',
-            'Some less-used screens are only in English.'
-          )}
-          after={
-            <Segmented
-              label={tr('settings.language_title', 'App Language')}
-              options={LANGUAGES}
-              value={current}
-              onChange={handleSelect}
-            />
-          }
-        />
-      </SequenceCard>
-    </Box>
+    </SettingsRow>
   );
 }

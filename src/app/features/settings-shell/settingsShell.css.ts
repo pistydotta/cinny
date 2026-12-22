@@ -1,21 +1,26 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
-import { PageContent, PageContentCenter, PageHeader } from '../../components/page/style.css';
-import { SequenceCard } from '../../components/sequence-card/style.css';
 import { forgeColor } from '../forge-theme/forgeColor.css';
-import { SectionHeading } from '../settings/styles.css';
 import { foldsClasses } from '../forge-theme/foldsClasses';
-import { forgeInset, forgeRadius, forgeSpace, forgeType } from '../forge-theme/tokens';
+import {
+  forgeInset,
+  forgeMotion,
+  forgeRadius,
+  forgeSpace,
+  forgeType,
+  forgeZ,
+} from '../forge-theme/tokens';
+import { narrowQuery as narrow } from './narrow';
 
-// The settings dialog (docs/design-direction.md, "Settings"): tabs across the top, and each tab
-// made of titled groups with hairlines between rows. The tabs are
-// upstream pages, so the groups are drawn from their markup here instead of in each page.
+// The settings window (docs/design-direction.md, "Settings"): a bar of sections drawn as an icon
+// over its name, the open one pressed in, and one column of titled groups with hairlines between
+// rows. On a phone the bar becomes a list and each section its own page.
 
 const ember = forgeColor.Ember.Main;
 const hairline = `1px solid ${color.Surface.ContainerLine}`;
-
-const phone = '(max-width: 640px)';
-const gutter = 'clamp(16px, 3vw, 48px)';
+const gutter = forgeSpace.S700;
+const phoneGutter = forgeSpace.S400;
+const touch = toRem(44);
 
 export const Shell = style({
   display: 'flex',
@@ -27,54 +32,57 @@ export const Shell = style({
   color: color.Surface.OnContainer,
 });
 
-export const Bar = style({
-  flexShrink: 0,
-  borderBottom: hairline,
-  padding: `0 ${gutter}`,
+globalStyle(`*:has(> ${Shell})`, {
+  width: `min(${toRem(1000)}, 94.5vw)`,
+  maxWidth: 'none',
+  height: `min(${toRem(760)}, 91dvh)`,
+  maxHeight: 'none',
+  borderRadius: forgeRadius.card,
+  '@media': {
+    [narrow]: { width: '100vw', height: '100dvh', borderRadius: 0 },
+  },
 });
+
+export const Bar = style({ flexShrink: 0, borderBottom: hairline });
 
 export const BarTop = style({
   display: 'flex',
   alignItems: 'center',
   flexWrap: 'wrap',
-  gap: config.space.S200,
-  paddingTop: 'clamp(16px, 3.2vh, 32px)',
-  paddingBottom: forgeSpace.S400,
-  '@media': { [phone]: { paddingTop: forgeSpace.S200, paddingBottom: forgeSpace.S100 } },
+  gap: forgeSpace.S300,
+  padding: `${forgeSpace.S400} ${forgeSpace.S400} ${forgeSpace.S300} ${gutter}`,
+  '@media': {
+    [narrow]: {
+      gap: forgeSpace.S200,
+      padding: `${forgeSpace.S200} ${forgeSpace.S200} ${forgeSpace.S200} ${phoneGutter}`,
+      selectors: { '&:has(> button:first-child)': { paddingLeft: forgeSpace.S200 } },
+    },
+  },
 });
+
+export const Title = style({ flex: '1 1 0', minWidth: 0, ...forgeType.title });
 
 export const Search = style({
   display: 'flex',
   alignItems: 'center',
-  gap: config.space.S200,
-  marginRight: forgeSpace.S500,
-  width: toRem(408),
-  maxWidth: '45%',
-  height: 'clamp(40px, 5vh, 52px)',
-  padding: `0 ${config.space.S300}`,
+  gap: forgeSpace.S200,
+  width: toRem(260),
+  height: toRem(34),
+  padding: `0 ${forgeSpace.S300}`,
   borderRadius: forgeRadius.control,
-  border: hairline,
   backgroundColor: color.SurfaceVariant.Container,
+  boxShadow: forgeInset(color.Secondary.ContainerLine),
   color: forgeColor.Text.Secondary,
   selectors: {
-    '&:focus-within': { borderColor: ember, color: color.Surface.OnContainer },
+    '&:hover': { boxShadow: forgeInset(forgeColor.Text.Faint) },
+    '&:focus-within': { boxShadow: forgeInset(ember, 2), color: color.Surface.OnContainer },
   },
   '@media': {
-    [phone]: { order: 1, width: '100%', maxWidth: 'none', margin: 0 },
+    [narrow]: { order: 1, width: '100%', height: touch, marginRight: forgeSpace.S200 },
   },
 });
 
-export const Title = style({
-  flexGrow: 1,
-  ...forgeType.display,
-  fontSize: 'clamp(1.75rem, 2.75vw, 2.5rem)',
-  lineHeight: 1.2,
-  letterSpacing: '-0.01em',
-  fontWeight: 750,
-  '@media': { [phone]: { ...forgeType.title } },
-});
-
-// The box around it shows focus instead (Search's ember border).
+// The box around it shows focus instead (Search's ember ring).
 export const SearchInput = style({
   flexGrow: 1,
   minWidth: 0,
@@ -84,280 +92,239 @@ export const SearchInput = style({
   color: color.Surface.OnContainer,
   font: 'inherit',
   ...forgeType.body,
-  fontSize: 'clamp(0.9375rem, 1.32vw, 1.1875rem)',
-  lineHeight: 1.4,
   selectors: {
     '&::placeholder': { color: forgeColor.Text.Secondary },
+    // The browser draws its clear button blue.
+    '&::-webkit-search-cancel-button': { filter: 'grayscale(1)', cursor: 'pointer' },
     '&:focus-visible': { outline: 'none' },
   },
 });
 
-export const TabBar = style({
-  display: 'flex',
-  alignItems: 'center',
-});
-
-export const Arrows = style({
-  display: 'flex',
-  flexShrink: 0,
-  borderLeft: hairline,
-  paddingLeft: forgeSpace.S100,
-});
-
-export const Arrow = style({
+// Every section shows at once. Only a big page zoom in a small window makes the bar scroll.
+export const Sections = style({
   display: 'grid',
-  placeItems: 'center',
-  width: toRem(36),
-  height: toRem(36),
-  border: 0,
-  borderRadius: forgeRadius.control,
-  background: 'transparent',
-  color: 'inherit',
-  cursor: 'pointer',
-  selectors: {
-    '&:hover:not(:disabled)': { backgroundColor: color.Surface.ContainerHover },
-    '&:disabled': { opacity: config.opacity.P300, cursor: 'default' },
-  },
-});
-
-export const Tabs = style({
-  display: 'flex',
-  flex: '1 1 0',
-  minWidth: 0,
-  gap: forgeSpace.S100,
-  justifyContent: 'space-between',
+  gridAutoFlow: 'column',
+  gridAutoColumns: 'minmax(max-content, 1fr)',
+  gap: toRem(2),
   overflowX: 'auto',
-  overscrollBehaviorX: 'contain',
-  scrollbarWidth: 'none',
-  '@media': { '(pointer: fine)': { selectors: { '&:has(+ div)': { scrollbarWidth: 'thin' } } } },
+  scrollbarWidth: 'thin',
   scrollbarColor: `${color.SurfaceVariant.ContainerLine} transparent`,
+  padding: `0 ${forgeSpace.S500} ${toRem(10)}`,
 });
 
-export const Tab = style({
-  flexShrink: 0,
+export const Section = style({
   display: 'flex',
-  gap: forgeSpace.S200,
+  flexDirection: 'column',
   alignItems: 'center',
-  padding: 'clamp(12px, 1.8vh, 20px) clamp(8px, calc(1.5vw - 7px), 16px)',
+  gap: toRem(6),
+  padding: `${toRem(10)} ${toRem(2)} ${forgeSpace.S200}`,
   outlineOffset: -2,
-  border: 'none',
-  borderBottom: '3px solid transparent',
+  border: '1px solid transparent',
+  borderRadius: forgeRadius.control,
   background: 'transparent',
   color: forgeColor.Text.Secondary,
   font: 'inherit',
-  ...forgeType.body,
-  fontSize: 'clamp(0.9375rem, 1.24vw, 1.125rem)',
-  lineHeight: 1.4,
-  fontWeight: config.fontWeight.W600,
+  ...forgeType.caption,
+  fontWeight: 600,
+  whiteSpace: 'nowrap',
   cursor: 'pointer',
-  transition: 'color 120ms ease',
+  transition: `background-color ${forgeMotion.fast} ${forgeMotion.easeOut}`,
   selectors: {
-    '&:hover': { color: color.Surface.OnContainer },
+    '&:hover': {
+      backgroundColor: color.Surface.ContainerHover,
+      color: color.Surface.OnContainer,
+    },
     '&[aria-selected=true]': {
-      color: ember,
-      borderBottomColor: ember,
+      backgroundColor: color.Background.Container,
+      borderColor: color.Secondary.ContainerLine,
+      color: color.Surface.OnContainer,
     },
   },
   '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
+globalStyle(`${Section}[aria-selected=true] > svg`, { color: ember });
 
-export const Body = style({
-  minWidth: 0,
+export const List = style({ display: 'flex', flexDirection: 'column' });
+globalStyle(`${List} > ul`, {
+  listStyle: 'none',
+  margin: 0,
+  padding: `${forgeSpace.S200} 0`,
+});
+globalStyle(`${List} > ul + ul`, { borderTop: hairline });
+globalStyle(`${List} button`, {
   display: 'flex',
+  alignItems: 'center',
+  gap: forgeSpace.S400,
+  width: '100%',
+  minHeight: toRem(48),
+  padding: `0 ${forgeSpace.S100}`,
+  border: 0,
+  borderRadius: forgeRadius.control,
+  background: 'transparent',
+  color: 'inherit',
+  font: 'inherit',
+  ...forgeType.body,
+  fontWeight: 600,
+  textAlign: 'left',
+  cursor: 'pointer',
+});
+globalStyle(`${List} button:hover`, { backgroundColor: color.Surface.ContainerHover });
+globalStyle(`${List} button > span`, { flexGrow: 1 });
+globalStyle(`${List} button > svg`, { flexShrink: 0, color: forgeColor.Text.Secondary });
+export const ListLogout = style({});
+globalStyle(`${List} .${ListLogout}, ${List} .${ListLogout} > svg`, {
+  color: color.Critical.Main,
+});
+
+export const Main = style({
+  position: 'relative',
   flexGrow: 1,
   minHeight: 0,
+  display: 'flex',
+});
+
+export const Body = style({
+  flex: '1 1 0',
+  minWidth: 0,
+  overflowY: 'auto',
+  scrollbarWidth: 'thin',
+  scrollbarColor: `${color.SurfaceVariant.ContainerLine} transparent`,
+  padding: `${forgeSpace.S600} ${gutter} ${forgeSpace.S700}`,
+  '@media': {
+    [narrow]: { padding: `${forgeSpace.S300} ${phoneGutter} ${forgeSpace.S600}` },
+  },
+});
+
+export const SubView = style({
+  position: 'absolute',
+  inset: 0,
+  display: 'flex',
+  backgroundColor: color.Surface.Container,
+});
+
+export const Page = style({ display: 'flex', flexDirection: 'column', gap: forgeSpace.S600 });
+export const PageName = style({ ...forgeType.title, margin: 0 });
+globalStyle(`${Body}[data-searching=true] > section:not([data-search-hidden]) ~ section`, {
+  marginTop: forgeSpace.S800,
 });
 
 export const Empty = style({
-  padding: config.space.S700,
+  padding: forgeSpace.S700,
   textAlign: 'center',
   color: forgeColor.Text.Secondary,
 });
 
-// The bar a tab with typed fields shows at its foot while something isn't saved yet.
+export const Group = style({ display: 'flex', flexDirection: 'column', minWidth: 0 });
+export const GroupTitle = style({
+  ...forgeType.heading,
+  margin: `0 0 ${forgeSpace.S100}`,
+});
+export const GroupHint = style({
+  ...forgeType.bodySm,
+  margin: 0,
+  color: forgeColor.Text.Secondary,
+});
+
+// A setting: its name and a line about it on the left, its control on the right.
+export const Row = style({
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'center',
+  gap: forgeSpace.S300,
+  minWidth: 0,
+  minHeight: toRem(52),
+  padding: `${forgeSpace.S300} 0`,
+  selectors: {
+    '&:not([data-search-hidden]) ~ &': { borderTop: hairline },
+    // Marked to be removed, until it's saved or undone.
+    '&[data-tone=danger]': { color: color.Critical.Main },
+  },
+});
+globalStyle(`${Shell} [data-search-hidden]`, { display: 'none !important' });
+
+globalStyle(`${Row} > div:has(> div)`, { columnGap: forgeSpace.S500 });
+globalStyle(`${Row} > div > div:has(> p)`, { flex: '1 1 0', minWidth: 0, gap: toRem(2) });
+globalStyle(`${Row} > div > div > p:first-child`, { ...forgeType.body, fontWeight: 600 });
+globalStyle(`${Row} > div > div > p + p`, {
+  ...forgeType.bodySm,
+  color: forgeColor.Text.Secondary,
+  opacity: 1,
+});
+
+// A text field as a row's control: on the right beside its label, the whole row on a phone.
+export const Field = style({
+  width: toRem(300),
+  maxWidth: '100%',
+  '@media': { [narrow]: { width: '100%' } },
+});
+
+// A field with its button (add a word, block someone).
+export const FieldForm = style([Field, { display: 'flex', gap: forgeSpace.S200 }]);
+globalStyle(`${FieldForm} > :first-child`, { flex: '1 1 0', minWidth: 0 });
+
+// Two buttons side by side as a row's control.
+export const Actions = style({ display: 'flex', flexWrap: 'wrap', gap: forgeSpace.S200 });
+
+globalStyle(`${Shell} textarea`, { resize: 'vertical' });
+
+// Controls that need more room than half a phone go under their label.
+const wide = `:is(.${Field}, .${FieldForm}, .${Actions}, [role=radiogroup])`;
+globalStyle(`${Row} > div:has(> div ${wide}), ${Row} > div:has(> div > ${wide})`, {
+  '@media': { [narrow]: { flexWrap: 'wrap', rowGap: forgeSpace.S200 } },
+});
+globalStyle(`${Row} > div > div:last-child:has(${wide})`, {
+  '@media': { [narrow]: { flexBasis: '100%' } },
+});
+globalStyle(`${Row} > div:has(> div ${wide}) > div:has(> p)`, {
+  '@media': { [narrow]: { flexBasis: '60%' } },
+});
+globalStyle(`${Row} input[type=range]`, { '@media': { [narrow]: { minHeight: touch } } });
+globalStyle(`${Row} [role=radiogroup]`, { '@media': { [narrow]: { width: '100%' } } });
+globalStyle(`${Row} [role=radio]`, {
+  '@media': { [narrow]: { flexGrow: 1, height: touch } },
+});
+globalStyle(
+  `${Shell} :is(.${foldsClasses.Button.base}, .${foldsClasses.IconButton.base}, .${foldsClasses.Input.base})`,
+  { '@media': { [narrow]: { minHeight: touch } } }
+);
+globalStyle(`${Shell} .${foldsClasses.IconButton.base}`, {
+  '@media': { [narrow]: { minWidth: touch } },
+});
+// The switch keeps its size; its tap area grows to 44px.
+globalStyle(`${Row} [role=switch]`, { position: 'relative' });
+globalStyle(`${Row} [role=switch]::before`, {
+  content: '""',
+  position: 'absolute',
+  inset: `calc((100% - ${touch}) / 2) calc((100% - ${touch}) / 2)`,
+});
+
+// The bar shown at the foot of the window while something typed isn't saved yet.
 export const SaveBar = style({
   display: 'flex',
   alignItems: 'center',
   flexWrap: 'wrap',
   gap: config.space.S200,
   flexShrink: 0,
-  padding: `${config.space.S300} ${gutter}`,
+  padding: `${forgeSpace.S300} ${gutter}`,
   borderTop: hairline,
   backgroundColor: color.Background.Container,
-  '@media': {
-    '(max-width: 760px)': { padding: `${config.space.S300} ${config.space.S400}` },
-  },
+  '@media': { [narrow]: { padding: `${forgeSpace.S300} ${phoneGutter}` } },
 });
 
-export const SaveBarText = style({
-  flexGrow: 1,
-  color: forgeColor.Text.Secondary,
+// A section with choices of its own to apply keeps the bar in view while it's on screen.
+globalStyle(`${Body} .${SaveBar}`, {
+  position: 'sticky',
+  bottom: 0,
+  zIndex: forgeZ.sticky,
+  padding: forgeSpace.S300,
+  border: hairline,
+  borderRadius: forgeRadius.card,
 });
+
+export const SaveBarText = style({ flexGrow: 1, color: forgeColor.Text.Secondary });
 
 export const SaveBarActions = style({
   display: 'flex',
   gap: config.space.S200,
   marginLeft: 'auto',
-});
-
-// A text field as a row's control: on the right beside its label, the whole row on a phone.
-export const Field = style({
-  width: `clamp(${toRem(200)}, 25vw, ${toRem(328)})`,
-  maxWidth: '100%',
-  '@media': {
-    '(max-width: 760px)': { width: '100%' },
-  },
-});
-
-// The pages bring their own header (title and close), which the bar above already shows. An
-// image pack opened from Emojis keeps its header, since its back button lives there; it is the
-// only one with the `balance` variant.
-const balanced = PageHeader({ balance: true, outlined: false })
-  .split(' ')
-  .filter((name) => !PageHeader({ outlined: false }).split(' ').includes(name))
-  .map((name) => `.${name}`)
-  .join('');
-globalStyle(`${Body} > div > header:not(${balanced})`, { display: 'none' });
-
-globalStyle(`${Body} .${PageContent}`, {
-  padding: `clamp(20px, 3.6vh, 40px) ${gutter} ${forgeSpace.S600}`,
-});
-// Pages centre their content in a 964px column; the modal is the column here, so fill it.
-globalStyle(`${Body} .${PageContentCenter}`, { maxWidth: 'none' });
-
-// The recipe's first class is its base, shared by every row whatever its variants.
-export const rowSelector = `.${SequenceCard().split(' ')[0]}`;
-const seq = rowSelector;
-
-// A group: its title (and a line on what it's for), then its rows. PageContent is a composed
-// class ("own reset"); the stylesheet resolves that, the DOM query in the shell needs the
-// page's own class alone.
-export const sectionSelector = `.${
-  PageContent.split(' ')[0]
-} div:has(> ${seq}):has(.${SectionHeading})`;
-const section = `${Body} ${sectionSelector}`;
-const title = `${section} > :first-child:not(${seq})`;
-
-globalStyle(section, { gap: 0 });
-
-globalStyle(title, {
-  marginBottom: forgeSpace.S200,
-  color: color.Surface.OnContainer,
-});
-// Some titles come in a box with a badge beside them, which stays on the right.
-globalStyle(`${section} > div:first-child:has(> .${SectionHeading})`, { alignItems: 'flex-end' });
-
-// Sections use the page surface, with a single rule between adjacent visible rows.
-const row = `${section} > ${seq}`;
-globalStyle(row, {
-  backgroundColor: 'transparent',
-  border: 0,
-  borderRadius: 0,
-  padding: 'clamp(16px, 2vh, 22px) 0',
-});
-globalStyle(`${row}:not([data-search-hidden]) ~ ${seq}`, { borderTop: hairline });
-// Rows inside rows (a device's details, a pack's emojis) are part of their row.
-globalStyle(`${Body} ${seq} ${seq}`, {
-  backgroundColor: 'transparent',
-  border: 'none',
-  borderRadius: 0,
-  padding: 0,
-});
-
-globalStyle(`${Body} [data-search-hidden]`, { display: 'none !important' });
-
-// Only the tab strip scrolls sideways. Narrow groups stack controls that need more room.
-export const narrow = '(max-width: 760px)';
-globalStyle(`${row} > div:has(> div + div)`, {
-  flexWrap: 'wrap',
-  alignItems: 'center',
-});
-globalStyle(`${row} > div > div:last-child`, { maxWidth: '100%', overflowWrap: 'anywhere' });
-globalStyle(`${row} > div > div:has(> p):not(:last-child)`, {
-  flexBasis: 'min(130px, 34%)',
-  overflowWrap: 'anywhere',
-});
-globalStyle(`${row} > div > div:last-child:has(.${Field})`, {
-  '@media': { [narrow]: { flexBasis: '100%' } },
-});
-globalStyle(`${row} > div > div:not(:last-child) > p:first-of-type`, {
-  ...forgeType.body,
-  fontWeight: 600,
-  '@media': { '(min-width: 1100px)': { ...forgeType.heading, fontWeight: 600 } },
-});
-globalStyle(`${row} > div > div > p + p`, {
-  ...forgeType.bodySm,
-  color: forgeColor.Text.Secondary,
-  opacity: 1,
-  '@media': { '(min-width: 1100px)': { ...forgeType.body } },
-});
-globalStyle(`${Body} .${PageContent}`, {
-  '@media': { [narrow]: { padding: forgeSpace.S400 } },
-});
-
-export const Columns = style({
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr)',
-  alignItems: 'start',
-  gap: forgeSpace.S600,
-  '@media': {
-    '(min-width: 1000px)': {
-      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-      columnGap: 'clamp(40px, 5vw, 80px)',
-    },
-  },
-});
-
-export const Column = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: forgeSpace.S600,
-  minWidth: 0,
-});
-globalStyle(`${Column}:not(:has(> :not([data-search-hidden])))`, { display: 'none' });
-globalStyle(`${Columns} > *`, { minWidth: 0 });
-globalStyle(`${Columns} > .${SaveBar}`, { gridColumn: '1 / -1', position: 'sticky', bottom: 0 });
-
-globalStyle(`${Body} [role=radiogroup]`, { borderRadius: forgeRadius.settings });
-globalStyle(`${Body} [role=radiogroup] [role=radio]`, {
-  borderRadius: forgeRadius.card,
-  minHeight: toRem(32),
-});
-globalStyle(`${row} > div > div:last-child:has(a + a)`, {
-  '@media': { '(max-width: 1199px)': { flexBasis: '100%' } },
-});
-globalStyle(`${row} > div > div:last-child:has([role=radiogroup])`, {
-  '@media': { [phone]: { flexBasis: '100%' } },
-});
-// The 8px radius applies only to controls in Settings.
-globalStyle(`${Shell} :is(.${foldsClasses.Button.base}, .${foldsClasses.IconButton.base})`, {
-  borderRadius: forgeRadius.settings,
-});
-const fields = `${Shell} :is(.${Bar}, .${Body}) :is(.${foldsClasses.Input.base}, .${foldsClasses.TextArea.base}, .${Search})`;
-globalStyle(fields, {
-  borderRadius: forgeRadius.settings,
-  backgroundColor: color.SurfaceVariant.Container,
-  boxShadow: forgeInset(color.Secondary.ContainerLine),
-});
-globalStyle(`${Shell} .${Bar} .${Search}`, {
-  border: 0,
-});
-globalStyle(`${Shell} textarea`, { resize: 'vertical' });
-globalStyle(`${Body} .${Field}:has(textarea), ${Body} textarea.${Field}`, {
-  minHeight: toRem(92),
-  resize: 'none',
-});
-globalStyle(`${Body} .${Field} textarea`, { resize: 'none' });
-globalStyle(`${fields}:hover`, { boxShadow: forgeInset(forgeColor.Text.Faint) });
-globalStyle(`${fields}:focus-within`, { boxShadow: forgeInset(ember, 2) });
-
-globalStyle(`*:has(> ${Shell})`, {
-  width: `min(${toRem(1440)}, 94.5vw)`,
-  maxWidth: 'none',
-  height: `min(${toRem(1024)}, 91dvh)`,
-  maxHeight: 'none',
-  borderRadius: forgeRadius.settings,
-  '@media': {
-    [narrow]: { width: '100vw', height: '100dvh', borderRadius: 0 },
-  },
 });

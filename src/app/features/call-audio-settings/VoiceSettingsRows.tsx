@@ -8,7 +8,7 @@ import { settingsAtom } from '../../state/settings';
 import { stopPropagation } from '../../utils/keyboard';
 import { MAX_INPUT_GAIN, MAX_OUTPUT_VOLUME } from '../../../element-call/audioSettings';
 import { SettingTile } from '../../components/setting-tile';
-import { SettingsRow, SettingsSection } from '../settings/SettingsPage';
+import { SettingsRow, SettingsSection } from '../settings/SettingsSection';
 import { tr } from '../translation/tr';
 import {
   setInputDevice,
@@ -131,7 +131,7 @@ function Volume({ label, value, max, onChange }: VolumeProps) {
   );
 }
 
-// Settings > Voz e vídeo: the call's mic and sound as rows like every other tab.
+// Settings > Voice & video: the call's mic and sound as rows like every other section.
 export function VoiceSettingsRows() {
   const embed = useAtomValue(callEmbedAtom);
   const audio = useCallAudio();
@@ -224,13 +224,7 @@ export function VoiceSettingsRows() {
           />
         </SettingsRow>
       </SettingsSection>
-      <SettingsSection
-        title={tr('call_audio.output', 'Sound')}
-        description={tr(
-          'call_audio.output_hint',
-          'Choose where you hear calls and test the volume.'
-        )}
-      >
+      <SettingsSection title={tr('call_audio.output', 'Sound')}>
         <SettingsRow>
           <SettingTile
             title={outputLabel}

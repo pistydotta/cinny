@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Spinner, Switch, Text, color } from 'folds';
 import { IPusherRequest, MatrixClient } from 'matrix-js-sdk';
-import { SequenceCard } from '../../components/sequence-card';
-import { SequenceCardStyle } from '../settings/styles.css';
+import { SettingsRow } from '../settings/SettingsSection';
 import { SettingTile } from '../../components/setting-tile';
 import { useClientConfig } from '../../hooks/useClientConfig';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
@@ -145,59 +144,63 @@ export function AndroidPushTile() {
   if (!gatewayUrl) return null;
 
   return (
-    <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
-      <SettingTile
-        title={tr('push.title', 'Notifications with the app closed')}
-        description={tr(
-          'android_app.push_body',
-          'Get notified on this phone even when the app is closed. Encrypted messages show who wrote, not the text.'
-        )}
-        after={
-          <Box direction="Column" gap="100" alignItems="End">
-            {state === 'loading' ? (
-              <Spinner size="200" variant="Secondary" />
-            ) : (
-              <Switch
-                value={state === 'on'}
-                onChange={(value) => (value ? turnOn() : turnOff()).catch(() => undefined)}
-              />
-            )}
-            {state === 'denied' && (
-              <Text size="T200" style={{ color: color.Critical.Main }}>
-                <b>
-                  {tr(
-                    'android_app.push_denied',
-                    "Notifications are blocked. Turn them on in Android's settings for Blazeroom."
-                  )}
-                </b>
-              </Text>
-            )}
-            {state === 'failed' && (
-              <Text size="T200" style={{ color: color.Critical.Main }}>
-                <b>{tr('push.failed', "Couldn't change this. Try again.")}</b>
-              </Text>
-            )}
-          </Box>
-        }
-      />
-      <SettingTile
-        title={tr('android_app.calls_title', 'Calls on the locked phone')}
-        description={tr(
-          'android_app.calls_body',
-          "For a call to light up the screen, Android needs a setting turned on for Blazeroom. On Xiaomi phones there's a second one: Show on Lock screen."
-        )}
-        after={
-          <Button
-            size="300"
-            variant="Secondary"
-            fill="Soft"
-            radii="300"
-            onClick={() => androidBridge.send({ type: 'openCallSettings' })}
-          >
-            <Text size="B300">{tr('android_app.calls_open', 'Open')}</Text>
-          </Button>
-        }
-      />
-    </SequenceCard>
+    <>
+      <SettingsRow>
+        <SettingTile
+          title={tr('push.title', 'Notifications with the app closed')}
+          description={tr(
+            'android_app.push_body',
+            'Get notified on this phone even when the app is closed. Encrypted messages show who wrote, not the text.'
+          )}
+          after={
+            <Box direction="Column" gap="100" alignItems="End">
+              {state === 'loading' ? (
+                <Spinner size="200" variant="Secondary" />
+              ) : (
+                <Switch
+                  value={state === 'on'}
+                  onChange={(value) => (value ? turnOn() : turnOff()).catch(() => undefined)}
+                />
+              )}
+              {state === 'denied' && (
+                <Text size="T200" style={{ color: color.Critical.Main }}>
+                  <b>
+                    {tr(
+                      'android_app.push_denied',
+                      "Notifications are blocked. Turn them on in Android's settings for Blazeroom."
+                    )}
+                  </b>
+                </Text>
+              )}
+              {state === 'failed' && (
+                <Text size="T200" style={{ color: color.Critical.Main }}>
+                  <b>{tr('push.failed', "Couldn't change this. Try again.")}</b>
+                </Text>
+              )}
+            </Box>
+          }
+        />
+      </SettingsRow>
+      <SettingsRow>
+        <SettingTile
+          title={tr('android_app.calls_title', 'Calls on the locked phone')}
+          description={tr(
+            'android_app.calls_body',
+            "For a call to light up the screen, Android needs a setting turned on for Blazeroom. On Xiaomi phones there's a second one: Show on Lock screen."
+          )}
+          after={
+            <Button
+              size="300"
+              variant="Secondary"
+              fill="Soft"
+              radii="300"
+              onClick={() => androidBridge.send({ type: 'openCallSettings' })}
+            >
+              <Text size="B300">{tr('android_app.calls_open', 'Open')}</Text>
+            </Button>
+          }
+        />
+      </SettingsRow>
+    </>
   );
 }

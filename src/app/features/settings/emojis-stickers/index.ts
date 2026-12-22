@@ -1,1 +1,1 @@
-export * from './EmojisStickers';
+export * from './EmojiPacks';

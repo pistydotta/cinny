@@ -5,7 +5,8 @@ type SegmentedProps<T extends string> = {
   label: string;
   options: { value: T; name: ReactNode }[];
   disabled?: boolean;
-  value: T;
+  // Undefined while none of them is the current one.
+  value: T | undefined;
   onChange: (value: T) => void;
 };
 
@@ -17,6 +18,7 @@ export function Segmented<T extends string>({
   onChange,
   disabled,
 }: SegmentedProps<T>) {
+  const none = !options.some((option) => option.value === value);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const handleKeyDown = (event: KeyboardEvent, index: number) => {
@@ -42,7 +44,7 @@ export function Segmented<T extends string>({
             disabled={disabled}
             role="radio"
             aria-checked={checked}
-            tabIndex={checked ? 0 : -1}
+            tabIndex={checked || (none && index === 0) ? 0 : -1}
             className={css.Segment}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}

@@ -39,6 +39,7 @@ import { DescriptionField } from '../../profile-description/DescriptionField';
 import { ProfileDraft } from '../../profile-description/useProfileDraft';
 import { Field as FieldStyle } from '../../settings-shell/settingsShell.css';
 import { tr } from '../../translation/tr';
+import { SettingsRow, SettingsSection } from '../SettingsSection';
 
 type ProfileProps = {
   profile: UserProfile;
@@ -96,11 +97,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
 
   return (
     <SettingTile
-      title={
-        <Text as="span" size="L400">
-          {tr('account_settings.avatar', 'Avatar')}
-        </Text>
-      }
+      title={tr('account_settings.avatar', 'Avatar')}
       before={
         <Avatar size="500" radii="300">
           <UserAvatar
@@ -229,22 +226,18 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
 
 type DraftProps = { draft: ProfileDraft };
 
-function ProfileDisplayName({ draft }: DraftProps) {
+function ProfileDisplayName({ draft, focus }: DraftProps & { focus: boolean }) {
   const capabilities = useCapabilities();
   const disableSetDisplayname = capabilities['m.set_displayname']?.enabled === false;
   const nameField = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    nameField.current?.focus();
-  }, []);
-  const label = tr('account_settings.display_name', 'Display Name');
+    if (focus) nameField.current?.focus();
+  }, [focus]);
+  const label = tr('account_settings.display_name', 'Display name');
 
   return (
     <SettingTile
-      title={
-        <Text as="span" size="L400">
-          {label}
-        </Text>
-      }
+      title={label}
       after={
         <Input
           ref={nameField}
@@ -272,6 +265,9 @@ export function Profile({ draft }: DraftProps) {
   const useAuthentication = useMediaAuthentication();
 
   const [editing, setEditing] = useState(draft.changed);
+  // Only opening the editor moves the focus into it, never coming back to an unsaved draft: a
+  // search shows this section too, and typing in it must not end up in the name.
+  const [opened, setOpened] = useState(false);
   const wasSaving = useRef(false);
   useEffect(() => {
     if (wasSaving.current && !draft.saving && !draft.failed) setEditing(false);
@@ -279,7 +275,7 @@ export function Profile({ draft }: DraftProps) {
   }, [draft.saving, draft.failed]);
 
   const avatarUrl = profile.avatarUrl
-    ? mxcUrlToHttp(mx, profile.avatarUrl, useAuthentication, 384, 384, 'crop') ?? undefined
+    ? mxcUrlToHttp(mx, profile.avatarUrl, useAuthentication, 192, 192, 'crop') ?? undefined
     : undefined;
   const keywords = [
     tr('account_settings.edit', 'Edit profile'),
@@ -292,45 +288,67 @@ export function Profile({ draft }: DraftProps) {
     userId,
   ].join(' ');
 
-  return (
-    <section className={css.Profile} data-settings-row={keywords}>
-      {editing ? (
-        <div className={css.Editor}>
+  if (editing)
+    return (
+      <SettingsSection>
+        <SettingsRow keywords={keywords}>
           <ProfileAvatar userId={userId} profile={profile} />
-          <ProfileDisplayName draft={draft} />
+        </SettingsRow>
+        <SettingsRow keywords={keywords}>
+          <ProfileDisplayName draft={draft} focus={opened} />
+        </SettingsRow>
+        <SettingsRow keywords={keywords}>
           <DescriptionField draft={draft} />
-          {!draft.changed && (
-            <button type="button" className={css.Outline} onClick={() => setEditing(false)}>
-              {tr('account_settings.done', 'Done')}
-            </button>
-          )}
-        </div>
-      ) : (
-        <>
-          <Avatar size="500" className={css.Picture}>
-            <UserAvatar
-              userId={userId}
-              src={avatarUrl}
-              renderFallback={() => (
-                <span className={css.Initials}>{nameInitials(draft.name)}</span>
-              )}
-            />
-          </Avatar>
-          <div className={css.Identity}>
-            <h2 className={css.Name} dir="auto">
-              {draft.name}
-            </h2>
-            <MatrixId userId={userId} />
-            <p className={css.Bio} dir="auto">
-              {draft.description || tr('account_settings.no_description', 'No description')}
-            </p>
-          </div>
-          <button type="button" className={css.Edit} onClick={() => setEditing(true)}>
-            <Pencil size="1.15em" aria-hidden />
-            {tr('account_settings.edit', 'Edit profile')}
-          </button>
-        </>
-      )}
-    </section>
+        </SettingsRow>
+        {!draft.changed && (
+          <Box justifyContent="End">
+            <Button
+              size="300"
+              variant="Secondary"
+              fill="Soft"
+              outlined
+              radii="300"
+              onClick={() => setEditing(false)}
+            >
+              <Text size="B300">{tr('account_settings.done', 'Done')}</Text>
+            </Button>
+          </Box>
+        )}
+      </SettingsSection>
+    );
+
+  return (
+    <div className={css.Profile} data-settings-row={keywords}>
+      <Avatar size="500" className={css.Picture}>
+        <UserAvatar
+          userId={userId}
+          src={avatarUrl}
+          renderFallback={() => <span className={css.Initials}>{nameInitials(draft.name)}</span>}
+        />
+      </Avatar>
+      <div className={css.Identity}>
+        <h2 className={css.Name} dir="auto">
+          {draft.name}
+        </h2>
+        <MatrixId userId={userId} />
+        <p className={css.Bio} dir="auto">
+          {draft.description || tr('account_settings.no_description', 'No description')}
+        </p>
+      </div>
+      <Button
+        className={css.Edit}
+        size="300"
+        variant="Primary"
+        fill="Solid"
+        radii="300"
+        before={<Pencil size={16} aria-hidden />}
+        onClick={() => {
+          setOpened(true);
+          setEditing(true);
+        }}
+      >
+        <Text size="B300">{tr('account_settings.edit', 'Edit profile')}</Text>
+      </Button>
+    </div>
   );
 }

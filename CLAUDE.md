@@ -270,7 +270,7 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   only line endings changed.
 - `WORD_SWAPS` word pairs are inside jokes about real people: never in code, tests or
   commits here (the repo is public). Use neutral examples like `hello=tchau`.
-- The app is in Portuguese unless someone picks English in Settings > General (saved per
+- The app is in Portuguese unless someone picks English in Settings > Appearance (saved per
   browser, `features/translation/language.ts`, read once in `src/app/i18n.ts`). Text you add
   goes through `tr('key', 'English text')` from `features/translation/tr.ts`, with the Portuguese in
   `features/translation/pt.json`. Upstream screens are only partly translated: the sidebar,
@@ -318,8 +318,12 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   a DM listed under your own user in `m.direct`: `getDMRoomFor` with your own ID answers with any DM
   you're in, so use `findSelfChat`. The client's `m.direct` can be stale from the last visit, so check
   the server before creating or writing it, or two devices make two rooms and DMs get lost. It can't be
-  left in this app, only hidden (`br.com.blazeroom.self_chat` in account data), and Settings > Account
+  left in this app, only hidden (`br.com.blazeroom.self_chat` in account data), and Settings > Chats & emojis
   brings it back.
+- Settings (`features/settings-shell`) search by what's on screen: a row is `SettingsRow` inside a
+  `SettingsSection`, and `keywords` adds words it should also be found by. A search mounts every
+  searchable section at once, so a section that asks for something on mount (the microphone) or can't be
+  searched sets `searchable: false`.
 - Icon buttons with no text use `TipIconButton` (`features/tooltips`), so they say what they do on
   hover. Obvious close and back buttons in settings dialogs are left as they are.
 - The profile description is a custom field on the Matrix profile (`features/profile-description`).

@@ -1,9 +1,7 @@
 import React, { FormEventHandler, useCallback, useEffect, useState } from 'react';
 import { Box, Button, color, Icon, Icons, Spinner, Text, toRem } from 'folds';
 import FileSaver from 'file-saver';
-import { SequenceCard } from '../../../components/sequence-card';
 import { SettingTile } from '../../../components/setting-tile';
-import { SequenceCardStyle } from '../styles.css';
 import { PasswordInput } from '../../../components/password-input';
 import { ConfirmPasswordMatch } from '../../../components/ConfirmPasswordMatch';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -11,7 +9,7 @@ import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { decryptMegolmKeyFile, encryptMegolmKeyFile } from '../../../../util/cryptE2ERoomKeys';
 import { useAlive } from '../../../hooks/useAlive';
 import { useFilePicker } from '../../../hooks/useFilePicker';
-import { SectionTitle } from '../SettingsPage';
+import { SettingsRow } from '../SettingsSection';
 import { tr } from '../../translation/tr';
 
 function ExportKeys() {
@@ -68,7 +66,7 @@ function ExportKeys() {
             {(match, doMatch, passRef, confPassRef) => (
               <>
                 <Box grow="Yes" direction="Column" gap="100">
-                  <Text size="L400">{tr('account_settings.new_password', 'New Password')}</Text>
+                  <Text size="L400">{tr('settings.file_password', 'File password')}</Text>
                   <PasswordInput
                     ref={passRef}
                     name="passwordInput"
@@ -82,9 +80,7 @@ function ExportKeys() {
                   />
                 </Box>
                 <Box grow="Yes" direction="Column" gap="100">
-                  <Text size="L400">
-                    {tr('account_settings.confirm_password', 'Confirm New Password')}
-                  </Text>
+                  <Text size="L400">{tr('settings.file_password_again', 'Type it again')}</Text>
                   <PasswordInput
                     ref={confPassRef}
                     style={{ color: match ? undefined : color.Critical.Main }}
@@ -131,8 +127,11 @@ function ExportKeysTile() {
   return (
     <>
       <SettingTile
-        title={tr('settings.export_keys', 'Export keys')}
-        description={tr('settings.export_hint', 'Protect the file with a password.')}
+        title={tr('settings.export_keys', 'Save keys to a file')}
+        description={tr(
+          'settings.export_hint',
+          'To read old messages later. A password protects the file.'
+        )}
         after={
           <Box>
             <Button
@@ -143,12 +142,10 @@ function ExportKeysTile() {
               fill="Soft"
               outlined
               radii="300"
-              before={
-                <Icon size="100" src={expand ? Icons.ChevronTop : Icons.ChevronBottom} filled />
-              }
+              aria-expanded={expand}
             >
               <Text as="span" size="B300" truncate>
-                {expand ? tr('settings.collapse', 'Collapse') : tr('settings.expand', 'Expand')}
+                {expand ? tr('common.cancel', 'Cancel') : tr('settings.export', 'Export')}
               </Text>
             </Button>
           </Box>
@@ -260,8 +257,11 @@ function ImportKeysTile() {
   return (
     <>
       <SettingTile
-        title={tr('settings.import_keys', 'Import keys')}
-        description={tr('settings.import_hint', 'Choose a backup file from this device.')}
+        title={tr('settings.import_keys', 'Load keys from a file')}
+        description={tr(
+          'settings.import_hint',
+          'A file you saved before, on this or another device.'
+        )}
         after={
           <Box>
             {file ? (
@@ -289,7 +289,6 @@ function ImportKeysTile() {
                 fill="Soft"
                 outlined
                 radii="300"
-                before={<Icon size="100" src={Icons.ArrowRight} />}
               >
                 <Text as="span" size="B300">
                   {tr('settings.import', 'Import')}
@@ -306,30 +305,13 @@ function ImportKeysTile() {
 
 export function LocalBackup() {
   return (
-    <Box direction="Column" gap="100">
-      <SectionTitle
-        title={tr('settings.section.local_backup', 'Local backup')}
-        description={tr(
-          'settings.about_section.local_backup',
-          'Save your keys to a file to read old messages later.'
-        )}
-      />
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
-      >
+    <>
+      <SettingsRow>
         <ExportKeysTile />
-      </SequenceCard>
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
-      >
+      </SettingsRow>
+      <SettingsRow>
         <ImportKeysTile />
-      </SequenceCard>
-    </Box>
+      </SettingsRow>
+    </>
   );
 }

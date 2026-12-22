@@ -1,7 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { config, toRem } from 'folds';
 
-// Settings > Voz e vídeo: controls sized like the other tabs' dropdowns and fields.
+// Settings > Voice & video: controls sized like the other sections' dropdowns and fields.
 
 export const DeviceSelect = style({
   maxWidth: toRem(280),

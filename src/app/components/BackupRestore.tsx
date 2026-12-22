@@ -44,7 +44,7 @@ function BackupStatus({ enabled }: BackupStatusProps) {
         size="L400"
         style={{ color: enabled ? color.Success.Main : color.Critical.Main }}
       >
-        {enabled ? 'Connected' : 'Disconnected'}
+        {enabled ? tr('settings.backup_on', 'On') : tr('settings.backup_off', 'Off')}
       </Text>
     </Box>
   );
@@ -169,7 +169,11 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
   return (
     <InfoCard
       variant="Surface"
-      title="Encryption Backup"
+      title={tr('settings.backup_title', 'Backup on the server')}
+      description={tr(
+        'settings.backup_hint',
+        'Your keys, locked with your recovery key, so a new device can read old messages.'
+      )}
       after={
         <Box alignItems="Center" gap="200">
           {remainingSession === 0 ? (
@@ -214,7 +218,7 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
                     <Box direction="Column" gap="200">
                       <InfoCard
                         variant="SurfaceVariant"
-                        title="Backup Details"
+                        title={tr('settings.backup_details', 'Backup details')}
                         description={
                           <>
                             <span>Version: {backupInfo?.version ?? 'NIL'}</span>
@@ -226,7 +230,7 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
                     </Box>
                     <Button
                       size="300"
-                      variant="Success"
+                      variant="Primary"
                       radii="300"
                       aria-disabled={restoreState.status === AsyncStatus.Loading || restoring}
                       onClick={
@@ -236,7 +240,7 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
                       }
                       before={<Icon size="100" src={Icons.Download} />}
                     >
-                      <Text size="B300">Restore Backup</Text>
+                      <Text size="B300">{tr('settings.backup_restore', 'Restore backup')}</Text>
                     </Button>
                   </Box>
                 </Menu>
@@ -253,7 +257,7 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
       )}
       {!backupEnabled && backupInfo === null && (
         <Text size="T200" style={{ color: color.Critical.Main }}>
-          <b>No backup present on server!</b>
+          <b>{tr('settings.backup_none', 'There is no backup on the server.')}</b>
         </Text>
       )}
       {!syncFailure && !backupEnabled && backupInfo && (

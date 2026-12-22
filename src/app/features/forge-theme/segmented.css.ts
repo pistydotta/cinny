@@ -21,6 +21,7 @@ export const Segment = style({
   background: 'transparent',
   color: color.SurfaceVariant.OnContainer,
   font: 'inherit',
+  textAlign: 'center',
   ...forgeType.bodySm,
   fontWeight: 600,
   cursor: 'pointer',

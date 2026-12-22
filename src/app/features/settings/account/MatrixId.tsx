@@ -32,6 +32,7 @@ export function MatrixId({ userId }: { userId: string }) {
         {userId.slice(userId.indexOf(':') + 1)}
       </span>
       <TipIconButton
+        size="300"
         variant="Surface"
         onClick={copy}
         label={
@@ -40,7 +41,7 @@ export function MatrixId({ userId }: { userId: string }) {
             : tr('account_settings.copy_id', 'Copy Matrix ID')
         }
       >
-        {copied ? <Check aria-hidden size={20} /> : <Copy aria-hidden size={20} />}
+        {copied ? <Check aria-hidden size={16} /> : <Copy aria-hidden size={16} />}
       </TipIconButton>
     </div>
   );

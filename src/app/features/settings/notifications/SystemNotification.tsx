@@ -1,8 +1,6 @@
 import React, { useCallback } from 'react';
-import { Box, Text, Switch, Button, color, Spinner } from 'folds';
+import { Text, Switch, Button, color, Spinner } from 'folds';
 import { IPusherRequest } from 'matrix-js-sdk';
-import { SequenceCard } from '../../../components/sequence-card';
-import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
@@ -12,7 +10,7 @@ import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { PushNotificationsTile } from '../../push/PushNotifications';
 import { AndroidPushTile } from '../../android-app/AndroidPush';
-import { SectionTitle } from '../SettingsPage';
+import { SettingsRow, SettingsSection } from '../SettingsSection';
 import { tr } from '../../translation/tr';
 
 function EmailNotification() {
@@ -57,33 +55,24 @@ function EmailNotification() {
 
   return (
     <SettingTile
-      title={tr('notification_settings.email', 'Email Notification')}
+      title={tr('notification_settings.email', 'Email')}
       description={
         <>
-          {result && !result.email && (
-            <Text as="span" size="T200">
-              {tr(
-                'notification_settings.email_missing',
-                'Your account does not have any email attached.'
-              )}
-            </Text>
-          )}
+          {result &&
+            !result.email &&
+            tr('notification_settings.email_missing', 'Add an email to your account to use this.')}
           {result &&
             result.email &&
-            tr(
-              'notification_settings.email_desc_with',
-              'Send notification to your email. ("{{email}}")',
-              {
-                email: result.email,
-              }
-            )}
+            tr('notification_settings.email_desc_with', 'Send alerts to {{email}}.', {
+              email: result.email,
+            })}
           {result === null && (
             <Text as="span" style={{ color: color.Critical.Main }} size="T200">
-              {tr('notification_settings.email_error', 'Unexpected Error!')}
+              {tr('notification_settings.email_error', 'Something went wrong.')}
             </Text>
           )}
           {result === undefined &&
-            tr('notification_settings.email_desc', 'Send notification to your email.')}
+            tr('notification_settings.email_desc', 'Send alerts to your email.')}
         </>
       }
       after={
@@ -92,7 +81,7 @@ function EmailNotification() {
             typeof result === 'object' &&
             result?.email && (
               <Switch
-                aria-label={tr('notification_settings.email', 'Email Notification')}
+                aria-label={tr('notification_settings.email', 'Email')}
                 value={result.enabled}
                 onChange={handleChange}
               />
@@ -119,21 +108,12 @@ export function SystemNotification() {
   };
 
   return (
-    <Box direction="Column" gap="100">
-      <SectionTitle
-        title={tr('settings.section.system', 'System')}
-        description={tr('settings.about_section.system', 'Browser alerts, sound and email.')}
-      />
+    <SettingsSection>
       <PushNotificationsTile />
       <AndroidPushTile />
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
-      >
+      <SettingsRow>
         <SettingTile
-          title={tr('notification_settings.desktop', 'Desktop Notifications')}
+          title={tr('notification_settings.desktop', 'Desktop notifications')}
           description={
             notifPermission === 'denied' ? (
               <Text as="span" style={{ color: color.Critical.Main }} size="T200">
@@ -149,10 +129,7 @@ export function SystemNotification() {
               </Text>
             ) : (
               <span>
-                {tr(
-                  'notification_settings.desktop_desc',
-                  'Show desktop notifications when message arrive.'
-                )}
+                {tr('notification_settings.desktop_desc', 'Show an alert when a message arrives.')}
               </span>
             )
           }
@@ -163,7 +140,7 @@ export function SystemNotification() {
               </Button>
             ) : (
               <Switch
-                aria-label={tr('notification_settings.desktop', 'Desktop Notifications')}
+                aria-label={tr('notification_settings.desktop', 'Desktop notifications')}
                 disabled={notifPermission !== 'granted'}
                 value={showNotifications}
                 onChange={setShowNotifications}
@@ -171,36 +148,26 @@ export function SystemNotification() {
             )
           }
         />
-      </SequenceCard>
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
-      >
+      </SettingsRow>
+      <SettingsRow>
         <SettingTile
-          title={tr('notification_settings.sound', 'Notification Sound')}
+          title={tr('notification_settings.sound', 'Sound')}
           description={tr(
             'notification_settings.sound_desc',
-            'Play sound when new message arrive.'
+            'Play a sound when a message arrives.'
           )}
           after={
             <Switch
-              aria-label={tr('notification_settings.sound', 'Notification Sound')}
+              aria-label={tr('notification_settings.sound', 'Sound')}
               value={isNotificationSounds}
               onChange={setIsNotificationSounds}
             />
           }
         />
-      </SequenceCard>
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
-      >
+      </SettingsRow>
+      <SettingsRow>
         <EmailNotification />
-      </SequenceCard>
-    </Box>
+      </SettingsRow>
+    </SettingsSection>
   );
 }

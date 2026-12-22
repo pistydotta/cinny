@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { Spinner } from 'folds';
-import { Mail } from 'lucide-react';
-import * as css from './account.css';
+import { SettingTile } from '../../../components/setting-tile';
+import { SettingsRow } from '../SettingsSection';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { tr } from '../../translation/tr';
@@ -23,19 +23,20 @@ export function ContactInformation() {
   }, [loadThreePIds]);
 
   return (
-    <div className={css.AccessRow} data-settings-row="email">
-      <Mail className={css.Symbol} aria-hidden strokeWidth={1.6} />
-      <div className={css.Detail}>
-        <h3>{tr('account_settings.email', 'Email')}</h3>
-        <div>
-          {threePIdsState.status === AsyncStatus.Error &&
-            tr('notification_settings.email_error', 'Unexpected error')}
-          {!emailIds && threePIdsState.status !== AsyncStatus.Error && <Spinner size="200" />}
-          {emailIds &&
-            (emailIds.map((email) => email.address).join(', ') ||
-              tr('account_settings.no_email', 'No email added'))}
-        </div>
-      </div>
-    </div>
+    <SettingsRow>
+      <SettingTile
+        title={tr('account_settings.email', 'Email')}
+        description={
+          <>
+            {threePIdsState.status === AsyncStatus.Error &&
+              tr('notification_settings.email_error', 'Something went wrong.')}
+            {!emailIds && threePIdsState.status !== AsyncStatus.Error && <Spinner size="200" />}
+            {emailIds &&
+              (emailIds.map((email) => email.address).join(', ') ||
+                tr('account_settings.no_email', 'No email added'))}
+          </>
+        }
+      />
+    </SettingsRow>
   );
 }

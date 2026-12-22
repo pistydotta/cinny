@@ -6,7 +6,7 @@ import pt from './features/translation/pt.json';
 import { getLanguage } from './features/translation/language';
 
 // blazeroom: almost everyone here is Brazilian, so the app is in Portuguese unless someone
-// picks English in Settings > General. pt.json is bundled instead of fetched, so it's there on
+// picks English in Settings > Appearance. pt.json is bundled instead of fetched, so it's there on
 // the first render. A string missing from it shows the English text written next to its key
 // (see features/translation/tr.ts).
 const language = getLanguage();

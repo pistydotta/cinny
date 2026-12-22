@@ -1,3 +1,4 @@
 export { SettingsShell } from './SettingsShell';
-export type { SettingsTabItem } from './SettingsShell';
+export type { SettingsSectionItem } from './SettingsShell';
 export { SaveBar } from './SaveBar';
+export { SubView, useLeaveSearch } from './SubView';

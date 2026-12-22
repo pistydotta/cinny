@@ -1,12 +1,11 @@
 import React from 'react';
 import { Box } from 'folds';
-import { SequenceCard } from '../../../components/sequence-card';
-import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
 import { useDeviceIds, useDeviceList, useSplitCurrentDevice } from '../../../hooks/useDeviceList';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { DeviceLogoutBtn, DeviceKeyDetails, DeviceTile, DeviceTilePlaceholder } from './DeviceTile';
+import { DeviceKeyDetails, DeviceTile, DeviceTilePlaceholder, SignOutButton } from './DeviceTile';
 import { OtherDevices } from './OtherDevices';
+import { LocalBackup } from './LocalBackup';
 import {
   DeviceVerificationOptions,
   EnableVerification,
@@ -25,19 +24,10 @@ import {
 import { useCrossSigningActive } from '../../../hooks/useCrossSigning';
 import { BackupRestoreTile } from '../../../components/BackupRestore';
 import { tr } from '../../translation/tr';
-import { SectionTitle } from '../SettingsPage';
+import { SettingsRow, SettingsSection } from '../SettingsSection';
 
-function DevicesPlaceholder() {
-  return (
-    <Box direction="Column" gap="100">
-      <DeviceTilePlaceholder />
-      <DeviceTilePlaceholder />
-    </Box>
-  );
-}
-
-// Verification, sessions and key backup; shown on the Privacy & security tab.
-export function DeviceSections() {
+// Verification, where the account is signed in and the message keys.
+export function Devices({ onLogout }: { onLogout: () => void }) {
   const mx = useMatrixClient();
   const crypto = mx.getCrypto();
   const crossSigningActive = useCrossSigningActive();
@@ -64,22 +54,14 @@ export function DeviceSections() {
 
   return (
     <>
-      <Box direction="Column" gap="100">
-        <SectionTitle
-          title={tr('settings.section.encryption', 'Encryption')}
-          description={tr(
-            'settings.about_section.encryption',
-            'Prove this device is yours to read encrypted messages.'
-          )}
-        />
-        <SequenceCard
-          className={SequenceCardStyle}
-          variant="SurfaceVariant"
-          direction="Column"
-          gap="400"
-        >
+      <SettingsSection>
+        <SettingsRow>
           <SettingTile
             title={tr('settings.verify', 'Device verification')}
+            description={tr(
+              'settings.verify_hint',
+              'Proves this device is yours, so it can read encrypted messages.'
+            )}
             after={
               <>
                 <EnableVerification visible={!crossSigningActive} />
@@ -95,57 +77,59 @@ export function DeviceSections() {
               </>
             }
           />
-        </SequenceCard>
-      </Box>
-      <Box direction="Column" gap="100">
-        <SectionTitle
-          title={tr('settings.section.this_device', 'This device')}
-          description={tr(
-            'settings.about_section.this_device',
-            "The session you're using right now."
-          )}
-        />
+          {crossSigningActive &&
+            verificationStatus === VerificationStatus.Unverified &&
+            defaultSecretStorageKeyId &&
+            defaultSecretStorageKeyContent && (
+              <VerifyCurrentDeviceTile
+                secretStorageKeyId={defaultSecretStorageKeyId}
+                secretStorageKeyContent={defaultSecretStorageKeyContent}
+              />
+            )}
+        </SettingsRow>
+      </SettingsSection>
+      <SettingsSection
+        title={tr('settings.section.signed_in', 'Where you are signed in')}
+        description={tr('settings.signed_in_hint', 'Sign out anything you do not recognize.')}
+      >
         {currentDevice ? (
-          <SequenceCard
-            className={SequenceCardStyle}
-            variant="SurfaceVariant"
-            direction="Column"
-            gap="400"
-          >
+          <SettingsRow keywords={tr('settings.this_device', 'This device')}>
             <DeviceTile
               device={currentDevice}
+              current
               refreshDeviceList={refreshDeviceList}
-              options={<DeviceLogoutBtn />}
+              options={<SignOutButton onClick={onLogout} />}
             >
               {crypto && <DeviceKeyDetails crypto={crypto} />}
             </DeviceTile>
-            {crossSigningActive &&
-              verificationStatus === VerificationStatus.Unverified &&
-              defaultSecretStorageKeyId &&
-              defaultSecretStorageKeyContent && (
-                <VerifyCurrentDeviceTile
-                  secretStorageKeyId={defaultSecretStorageKeyId}
-                  secretStorageKeyContent={defaultSecretStorageKeyContent}
-                />
-              )}
-            {crypto && verificationStatus === VerificationStatus.Verified && (
-              <BackupRestoreTile crypto={crypto} />
-            )}
-          </SequenceCard>
+          </SettingsRow>
         ) : (
           <DeviceTilePlaceholder />
         )}
-      </Box>
-      {devices === undefined && <DevicesPlaceholder />}
-      {otherDevices && (
-        <OtherDevices
-          devices={otherDevices}
-          refreshDeviceList={refreshDeviceList}
-          showVerification={
-            crossSigningActive && verificationStatus === VerificationStatus.Verified
-          }
-        />
-      )}
+        {devices === undefined && (
+          <>
+            <DeviceTilePlaceholder />
+            <DeviceTilePlaceholder />
+          </>
+        )}
+        {otherDevices && (
+          <OtherDevices
+            devices={otherDevices}
+            refreshDeviceList={refreshDeviceList}
+            showVerification={
+              crossSigningActive && verificationStatus === VerificationStatus.Verified
+            }
+          />
+        )}
+      </SettingsSection>
+      <SettingsSection title={tr('settings.section.message_keys', 'Message keys')}>
+        {crypto && crossSigningActive && verificationStatus === VerificationStatus.Verified && (
+          <SettingsRow>
+            <BackupRestoreTile crypto={crypto} />
+          </SettingsRow>
+        )}
+        <LocalBackup />
+      </SettingsSection>
     </>
   );
 }

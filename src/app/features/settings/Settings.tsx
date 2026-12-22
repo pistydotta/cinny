@@ -1,137 +1,158 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Overlay, OverlayBackdrop, OverlayCenter } from 'folds';
 import FocusTrap from 'focus-trap-react';
-import { AppearanceSettings, ChatSettings, VoiceSettings } from './general';
+import {
+  Bell,
+  CircleHelp,
+  EyeOff,
+  MessageSquare,
+  Mic,
+  MonitorSmartphone,
+  Palette,
+  Shield,
+  User,
+  Wrench,
+} from 'lucide-react';
+import { AppearanceSettings, ChatSettings } from './general';
 import { Account } from './account';
+import { Devices } from './devices';
 import { Notifications } from './notifications';
 import { Privacy } from './privacy';
-import { EmojisStickers } from './emojis-stickers';
 import { DeveloperTools } from './developer-tools';
 import { About } from './about';
 import { Admin } from './admin';
+import { VoiceSettingsRows } from '../call-audio-settings';
 import { tr } from '../translation/tr';
 import { useAdminRole } from '../admin/useAdminApi';
-import { AdminRole } from '../admin/adminApi';
 import { stopPropagation } from '../../utils/keyboard';
 import { LogoutDialog } from '../../components/LogoutDialog';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useProfileDraft } from '../profile-description/useProfileDraft';
-import { SettingsShell } from '../settings-shell';
+import { SaveBar, SettingsSectionItem, SettingsShell } from '../settings-shell';
 
 export enum SettingsPages {
   AccountPage,
+  DevicesPage,
+  PrivacyPage,
   AppearancePage,
   ChatsPage,
   NotificationPage,
   VoicePage,
-  PrivacyPage,
-  EmojisStickersPage,
-  AdvancedPage,
   AdminPage,
+  AdvancedPage,
   AboutPage,
 }
-
-type SettingsMenuItem = {
-  page: SettingsPages;
-  name: string;
-};
-
-const useSettingsMenuItems = (adminRole: AdminRole): SettingsMenuItem[] => {
-  const isServerAdmin = adminRole.admin;
-  return useMemo(
-    () => [
-      {
-        page: SettingsPages.AccountPage,
-        name: tr('settings.tab.account', 'Account'),
-      },
-      {
-        page: SettingsPages.AppearancePage,
-        name: tr('settings.tab.appearance', 'Appearance'),
-      },
-      {
-        page: SettingsPages.ChatsPage,
-        name: tr('settings.tab.chats', 'Chats'),
-      },
-      {
-        page: SettingsPages.NotificationPage,
-        name: tr('settings.tab.notifications', 'Notifications'),
-      },
-      {
-        page: SettingsPages.VoicePage,
-        name: tr('settings.tab.voice', 'Voice & video'),
-      },
-      {
-        page: SettingsPages.PrivacyPage,
-        name: tr('settings.tab.privacy', 'Privacy & security'),
-      },
-      {
-        page: SettingsPages.EmojisStickersPage,
-        name: tr('settings.tab.emojis', 'Emojis & Stickers'),
-      },
-      {
-        page: SettingsPages.AdvancedPage,
-        name: tr('settings.tab.advanced', 'Advanced'),
-      },
-      ...(isServerAdmin
-        ? [
-            {
-              page: SettingsPages.AdminPage,
-              name: tr('settings.tab.admin', 'Admin'),
-            },
-          ]
-        : []),
-      {
-        page: SettingsPages.AboutPage,
-        name: tr('settings.tab.help_about', 'Help & about'),
-      },
-    ],
-    [isServerAdmin]
-  );
-};
 
 type SettingsProps = {
   initialPage?: SettingsPages;
   requestClose: () => void;
 };
 export function Settings({ initialPage, requestClose }: SettingsProps) {
-  const [activePage, setActivePage] = useState<SettingsPages>(
-    initialPage ?? SettingsPages.AccountPage
-  );
+  const [page, setPage] = useState<SettingsPages | undefined>(initialPage);
   const [logout, setLogout] = useState(false);
-  // A visit to another tab shouldn't discard a half-written profile.
+  // A visit to another section shouldn't discard a half-written profile.
   const mx = useMatrixClient();
   const draft = useProfileDraft(mx.getSafeUserId());
   const adminRole = useAdminRole();
-  const menuItems = useSettingsMenuItems(adminRole);
+  const askLogout = () => setLogout(true);
+
+  const sections: SettingsSectionItem<SettingsPages>[] = [
+    {
+      page: SettingsPages.AccountPage,
+      name: tr('settings.tab.account', 'Account'),
+      icon: User,
+      group: 0,
+      element: <Account onLogout={askLogout} draft={draft} />,
+    },
+    {
+      page: SettingsPages.DevicesPage,
+      name: tr('settings.tab.devices', 'Devices & keys'),
+      icon: MonitorSmartphone,
+      group: 0,
+      element: <Devices onLogout={askLogout} />,
+    },
+    {
+      page: SettingsPages.PrivacyPage,
+      name: tr('settings.tab.privacy', 'Privacy'),
+      icon: EyeOff,
+      group: 0,
+      element: <Privacy />,
+    },
+    {
+      page: SettingsPages.AppearancePage,
+      name: tr('settings.tab.appearance', 'Appearance'),
+      icon: Palette,
+      group: 1,
+      element: <AppearanceSettings />,
+    },
+    {
+      page: SettingsPages.ChatsPage,
+      name: tr('settings.tab.chats', 'Chats & emojis'),
+      icon: MessageSquare,
+      group: 1,
+      element: <ChatSettings />,
+    },
+    {
+      page: SettingsPages.NotificationPage,
+      name: tr('settings.tab.notifications', 'Notifications'),
+      icon: Bell,
+      group: 1,
+      element: <Notifications />,
+    },
+    {
+      page: SettingsPages.VoicePage,
+      name: tr('settings.tab.voice', 'Voice & video'),
+      icon: Mic,
+      group: 1,
+      element: <VoiceSettingsRows />,
+    },
+    ...(adminRole.admin
+      ? [
+          {
+            page: SettingsPages.AdminPage,
+            name: tr('settings.tab.admin', 'Admin'),
+            icon: Shield,
+            group: 2,
+            searchable: false,
+            element: <Admin role={adminRole} />,
+          },
+        ]
+      : []),
+    {
+      page: SettingsPages.AdvancedPage,
+      name: tr('settings.tab.advanced', 'Advanced'),
+      icon: Wrench,
+      group: 2,
+      element: <DeveloperTools />,
+    },
+    {
+      page: SettingsPages.AboutPage,
+      name: tr('settings.tab.help_about', 'Help & about'),
+      icon: CircleHelp,
+      group: 2,
+      element: <About />,
+    },
+  ];
 
   return (
     <SettingsShell
-      tabs={menuItems}
-      searchable={activePage !== SettingsPages.AdminPage}
-      activePage={activePage}
-      onSelect={setActivePage}
+      sections={sections}
+      active={page}
+      onSelect={setPage}
+      onLogout={askLogout}
       requestClose={requestClose}
+      footer={
+        draft.changed && (
+          <SaveBar
+            saving={draft.saving}
+            failed={draft.failed}
+            canSave={draft.canSave}
+            onSave={draft.save}
+            onUndo={draft.undo}
+          />
+        )
+      }
     >
-      {activePage === SettingsPages.AccountPage && (
-        <Account onLogout={() => setLogout(true)} draft={draft} />
-      )}
-      {activePage === SettingsPages.AppearancePage && (
-        <AppearanceSettings requestClose={requestClose} />
-      )}
-      {activePage === SettingsPages.ChatsPage && <ChatSettings requestClose={requestClose} />}
-      {activePage === SettingsPages.NotificationPage && (
-        <Notifications requestClose={requestClose} />
-      )}
-      {activePage === SettingsPages.VoicePage && <VoiceSettings requestClose={requestClose} />}
-      {activePage === SettingsPages.PrivacyPage && <Privacy requestClose={requestClose} />}
-      {activePage === SettingsPages.EmojisStickersPage && (
-        <EmojisStickers requestClose={requestClose} />
-      )}
-      {activePage === SettingsPages.AdvancedPage && <DeveloperTools requestClose={requestClose} />}
-      {activePage === SettingsPages.AdminPage && (
-        <Admin requestClose={requestClose} role={adminRole} />
-      )}
-      {activePage === SettingsPages.AboutPage && <About requestClose={requestClose} />}
       {logout && (
         <Overlay open backdrop={<OverlayBackdrop />}>
           <OverlayCenter>

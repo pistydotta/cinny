@@ -37,12 +37,12 @@ import { stopPropagation } from '../../../utils/keyboard';
 import { useMessageLayoutItems } from '../../../hooks/useMessageLayout';
 import { useMessageSpacingItems } from '../../../hooks/useMessageSpacing';
 import { useDateFormatItems } from '../../../hooks/useDateFormat';
-import { SettingsColumn, SettingsPage, SettingsRow, SettingsSection } from '../SettingsPage';
+import { SettingsRow, SettingsSection } from '../SettingsSection';
 import { SelfChatSetting } from '../../self-chat/SelfChatHiding';
 import { LanguageSetting } from '../../translation/LanguageSetting';
 import { TipIconButton } from '../../tooltips/TipIconButton';
 import { tr } from '../../translation/tr';
-import { VoiceSettingsRows } from '../../call-audio-settings';
+import { EmojiPacks } from '../emojis-stickers';
 
 function PageZoomInput() {
   const [pageZoom, setPageZoom] = useSetting(settingsAtom, 'pageZoom');
@@ -73,7 +73,7 @@ function PageZoomInput() {
   return (
     <Input
       style={{ width: toRem(100) }}
-      variant={pageZoom === parseInt(currentZoom, 10) ? 'Secondary' : 'Success'}
+      variant={pageZoom === parseInt(currentZoom, 10) ? 'Secondary' : 'Primary'}
       size="300"
       radii="300"
       type="number"
@@ -89,16 +89,21 @@ function PageZoomInput() {
   );
 }
 
-function Theme() {
+function AppLook() {
   const [monochromeMode, setMonochromeMode] = useSetting(settingsAtom, 'monochromeMode');
 
   return (
-    <SettingsSection
-      title={tr('settings.section.theme', 'Theme')}
-      description={tr('settings.about_section.theme', 'How blazeroom looks to you.')}
-    >
+    <SettingsSection>
+      <LanguageSetting />
       <SettingsRow>
         <ThemeModeSetting />
+      </SettingsRow>
+      <SettingsRow>
+        <SettingTile
+          title={tr('settings.page_zoom', 'Page zoom')}
+          description={tr('settings.page_zoom_hint', 'From 75 to 150. Press Enter to apply.')}
+          after={<PageZoomInput />}
+        />
       </SettingsRow>
       <SettingsRow>
         <DividerMotionSetting />
@@ -115,9 +120,6 @@ function Theme() {
             />
           }
         />
-      </SettingsRow>
-      <SettingsRow>
-        <SettingTile title={tr('settings.page_zoom', 'Page zoom')} after={<PageZoomInput />} />
       </SettingsRow>
     </SettingsSection>
   );
@@ -458,31 +460,21 @@ function SelectDateFormat() {
   );
 }
 
-function DateAndTime() {
+function HourClock() {
   const [hour24Clock, setHour24Clock] = useSetting(settingsAtom, 'hour24Clock');
 
   return (
-    <SettingsSection
-      title={tr('settings.section.date_time', 'Date & time')}
-      description={tr('settings.about_section.date_time', 'How times and dates show in chats.')}
-    >
-      <SettingsRow>
-        <SettingTile
-          title={tr('settings.hour24', '24-hour clock')}
-          after={
-            <Switch
-              aria-label={tr('settings.hour24', '24-hour clock')}
-              variant="Primary"
-              value={hour24Clock}
-              onChange={setHour24Clock}
-            />
-          }
+    <SettingTile
+      title={tr('settings.hour24', '24-hour clock')}
+      after={
+        <Switch
+          aria-label={tr('settings.hour24', '24-hour clock')}
+          variant="Primary"
+          value={hour24Clock}
+          onChange={setHour24Clock}
         />
-      </SettingsRow>
-      <SettingsRow>
-        <SelectDateFormat />
-      </SettingsRow>
-    </SettingsSection>
+      }
+    />
   );
 }
 
@@ -491,10 +483,7 @@ function Editor() {
   const [isMarkdown, setIsMarkdown] = useSetting(settingsAtom, 'isMarkdown');
 
   return (
-    <SettingsSection
-      title={tr('settings.section.editor', 'Editor')}
-      description={tr('settings.about_section.editor', 'How you write and send messages.')}
-    >
+    <SettingsSection title={tr('settings.section.writing', 'Writing')}>
       <SettingsRow>
         <SettingTile
           title={tr('settings.enter_newline', 'Enter for a new line')}
@@ -534,10 +523,7 @@ export function ActivityPrivacy() {
   const [hideActivity, setHideActivity] = useSetting(settingsAtom, 'hideActivity');
 
   return (
-    <SettingsSection
-      title={tr('settings.section.privacy', 'Privacy')}
-      description={tr('settings.about_section.privacy', 'What others see of your activity.')}
-    >
+    <SettingsSection>
       <SettingsRow>
         <SettingTile
           title={tr('settings.hide_activity', 'Hide typing and read receipts')}
@@ -705,10 +691,7 @@ function MessageLook() {
   const [twitterEmoji, setTwitterEmoji] = useSetting(settingsAtom, 'twitterEmoji');
 
   return (
-    <SettingsSection
-      title={tr('settings.section.messages', 'Messages')}
-      description={tr('settings.about_section.messages', 'How messages look in chats.')}
-    >
+    <SettingsSection title={tr('settings.section.messages', 'Messages')}>
       <SettingsRow>
         <SettingTile
           title={tr('settings.message_layout', 'Message layout')}
@@ -720,6 +703,12 @@ function MessageLook() {
           title={tr('settings.message_spacing', 'Message spacing')}
           after={<SelectMessageSpacing />}
         />
+      </SettingsRow>
+      <SettingsRow>
+        <HourClock />
+      </SettingsRow>
+      <SettingsRow>
+        <SelectDateFormat />
       </SettingsRow>
       <SettingsRow>
         <SettingTile
@@ -765,10 +754,7 @@ function Timeline() {
   const [encUrlPreview, setEncUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
 
   return (
-    <SettingsSection
-      title={tr('settings.section.timeline', 'Timeline')}
-      description={tr('settings.about_section.timeline', 'What shows up between messages.')}
-    >
+    <SettingsSection title={tr('settings.section.conversation', 'In the conversation')}>
       <SettingsRow>
         <SettingTile
           title={tr('settings.hide_membership', 'Hide joins and leaves')}
@@ -862,41 +848,22 @@ export function HiddenEventsSetting() {
   );
 }
 
-type PageProps = {
-  requestClose: () => void;
-};
-
-export function AppearanceSettings({ requestClose }: PageProps) {
+export function AppearanceSettings() {
   return (
-    <SettingsPage title={tr('settings.tab.appearance', 'Appearance')} requestClose={requestClose}>
-      <SettingsColumn>
-        <LanguageSetting />
-        <Theme />
-      </SettingsColumn>
-      <SettingsColumn>
-        <DateAndTime />
-        <MessageLook />
-      </SettingsColumn>
-    </SettingsPage>
+    <>
+      <AppLook />
+      <MessageLook />
+    </>
   );
 }
 
-export function ChatSettings({ requestClose }: PageProps) {
+export function ChatSettings() {
   return (
-    <SettingsPage title={tr('settings.tab.chats', 'Chats')} requestClose={requestClose}>
-      <SettingsColumn>
-        <Editor />
-        <SelfChatSetting />
-      </SettingsColumn>
+    <>
+      <Editor />
       <Timeline />
-    </SettingsPage>
-  );
-}
-
-export function VoiceSettings({ requestClose }: PageProps) {
-  return (
-    <SettingsPage title={tr('settings.tab.voice', 'Voice & video')} requestClose={requestClose}>
-      <VoiceSettingsRows />
-    </SettingsPage>
+      <EmojiPacks />
+      <SelfChatSetting />
+    </>
   );
 }

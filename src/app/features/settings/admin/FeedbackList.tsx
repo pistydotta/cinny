@@ -24,7 +24,7 @@ import { FeedbackItem, feedbackErrorMessage, splitFeedback } from '../../feedbac
 import { useFeedbackApi } from '../../feedback/useFeedbackApi';
 import { getLanguage } from '../../translation/language';
 import { tr } from '../../translation/tr';
-import { SectionTitle } from '../SettingsPage';
+import { GroupHint, GroupTitle } from '../../settings-shell/settingsShell.css';
 import { ForgeDialog } from '../../forge-theme/ForgeDialog';
 import * as css from './accounts.css';
 
@@ -212,13 +212,10 @@ export function FeedbackList() {
 
   return (
     <Box direction="Column" gap="100">
-      <SectionTitle
-        title={tr('feedback.title', 'Help & feedback')}
-        description={tr(
-          'settings.about_section.feedback_inbox',
-          'What people sent from the Help tab.'
-        )}
-      />
+      <h2 className={GroupTitle}>{tr('feedback.title', 'Help & feedback')}</h2>
+      <p className={GroupHint}>
+        {tr('settings.feedback_inbox', 'What people sent from Settings > Help & about.')}
+      </p>
       {error && (
         <Text size="T200" style={{ color: color.Critical.Main }}>
           <b>{error}</b>

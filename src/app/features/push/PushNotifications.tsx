@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Spinner, Switch, Text, color } from 'folds';
 import { useNavigate } from 'react-router-dom';
 import { IPusherRequest } from 'matrix-js-sdk';
-import { SequenceCard } from '../../components/sequence-card';
-import { SequenceCardStyle } from '../settings/styles.css';
+import { SettingsRow } from '../settings/SettingsSection';
 import { SettingTile } from '../../components/setting-tile';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { useClientConfig } from '../../hooks/useClientConfig';
@@ -110,7 +109,11 @@ function PushSwitch({ config }: { config: PushConfig }) {
       {busy ? (
         <Spinner size="200" variant="Secondary" />
       ) : (
-        <Switch value={!!on} onChange={(value) => change(value).catch(() => undefined)} />
+        <Switch
+          aria-label={tr('push.title', 'Notifications with the app closed')}
+          value={!!on}
+          onChange={(value) => change(value).catch(() => undefined)}
+        />
       )}
       {changeState.status === AsyncStatus.Error && (
         <Text size="T200" style={{ color: color.Critical.Main }}>
@@ -132,7 +135,7 @@ export function PushNotificationsTile() {
   if (support === 'unavailable') return null;
 
   return (
-    <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+    <SettingsRow>
       <SettingTile
         title={tr('push.title', 'Notifications with the app closed')}
         description={
@@ -148,7 +151,7 @@ export function PushNotificationsTile() {
         }
         after={support === 'available' && push ? <PushSwitch config={push} /> : undefined}
       />
-    </SequenceCard>
+    </SettingsRow>
   );
 }
 

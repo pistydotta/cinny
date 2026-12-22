@@ -17,6 +17,18 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-settings-bar',
+    items: () => [
+      {
+        title: tr('whats_new.settings_bar_title', 'New settings screen'),
+        body: tr(
+          'whats_new.settings_bar_body',
+          'On a computer, every section now shows at once in a bar of icons at the top. On a phone, settings open on a list. The search looks through all of them. Notifications went from a long list to four choices (direct messages, rooms, mentions and @room), and devices show the ones you use first.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-server-roles',
     items: () => [
       {
@@ -189,7 +201,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         title: tr('whats_new.clock24_title', '24-hour clock and translated screens'),
         body: tr(
           'whats_new.clock24_body',
-          'Messages now show 15:07 instead of 03:07 PM, and dates from this year leave the year out. If you prefer the 12-hour clock, switch it back in Settings > Appearance > Date & time. The call join screen and the login footer are in Portuguese too.'
+          'Messages now show 15:07 instead of 03:07 PM, and dates from this year leave the year out. If you prefer the 12-hour clock, switch it back in Settings > Appearance. The call join screen and the login footer are in Portuguese too.'
         ),
       },
     ],

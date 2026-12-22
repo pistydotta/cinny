@@ -1,22 +1,14 @@
 import React from 'react';
-import { Box, Text, IconButton, Icon, Icons, Scroll, Button } from 'folds';
-import { Page, PageContent, PageHeader } from '../../../components/page';
-import { SequenceCard } from '../../../components/sequence-card';
-import { SequenceCardStyle } from '../styles.css';
+import { Text, Icon, Icons, Button } from 'folds';
 import { SettingTile } from '../../../components/setting-tile';
 import { clearCacheAndReload } from '../../../../client/initMatrix';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { sourceUrl } from '../../source/sourceUrl';
-import {
-  SettingsRow,
-  SettingsSection,
-  SectionTitle,
-  SettingsColumn,
-  SettingsColumns,
-} from '../SettingsPage';
+import { SettingsRow, SettingsSection } from '../SettingsSection';
 import { FeedbackSection } from '../../feedback/FeedbackPage';
 import { tr } from '../../translation/tr';
 
+import * as shell from '../../settings-shell/settingsShell.css';
 import * as css from './about.css';
 
 const credits = [
@@ -69,117 +61,72 @@ export function ClearCacheSetting() {
   );
 }
 
-type AboutProps = {
-  requestClose: () => void;
-};
-export function About({ requestClose }: AboutProps) {
+export function About() {
   return (
-    <Page>
-      <PageHeader outlined={false}>
-        <Box grow="Yes" gap="200">
-          <Box grow="Yes" alignItems="Center" gap="200">
-            <Text size="H3" truncate>
-              {tr('settings.tab.help_about', 'Help & about')}
-            </Text>
-          </Box>
-          <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
-              <Icon src={Icons.Cross} />
-            </IconButton>
-          </Box>
-        </Box>
-      </PageHeader>
-      <Box grow="Yes">
-        <Scroll hideTrack visibility="Hover">
-          <PageContent>
-            <SettingsColumns>
-              <FeedbackSection />
-              <SettingsColumn>
-                <SettingsSection
-                  title={tr('settings.section.about', 'About')}
-                  description={tr(
-                    'settings.about_section.about',
-                    'The app and the code behind it.'
-                  )}
+    <>
+      <FeedbackSection />
+      <SettingsSection title={tr('settings.section.about', 'About')}>
+        <SettingsRow>
+          <SettingTile
+            title={tr('settings.about_version', 'blazeroom, built on Cinny v4.12.8')}
+            description={tr(
+              'settings.about_description',
+              'A Matrix client, open source like Cinny.'
+            )}
+            after={
+              <div className={shell.Actions}>
+                <Button
+                  as="a"
+                  href={sourceUrl}
+                  rel="noreferrer noopener"
+                  target="_blank"
+                  variant="Secondary"
+                  fill="Soft"
+                  outlined
+                  size="300"
+                  radii="300"
+                  before={<Icon src={Icons.Code} size="100" filled />}
                 >
-                  <SettingsRow>
-                    <SettingTile
-                      title={tr('settings.about_version', 'blazeroom, built on Cinny v4.12.8')}
-                      description={tr(
-                        'settings.about_description',
-                        'A Matrix client, open source like Cinny.'
-                      )}
-                      after={
-                        <Box gap="200" wrap="Wrap">
-                          <Button
-                            as="a"
-                            href={sourceUrl}
-                            rel="noreferrer noopener"
-                            target="_blank"
-                            variant="Secondary"
-                            fill="Soft"
-                            size="300"
-                            radii="300"
-                            before={<Icon src={Icons.Code} size="100" filled />}
-                          >
-                            <Text size="B300">{tr('settings.source_code', 'Source code')}</Text>
-                          </Button>
-                          <Button
-                            as="a"
-                            href="https://cinny.in/#sponsor"
-                            rel="noreferrer noopener"
-                            target="_blank"
-                            variant="Secondary"
-                            fill="Soft"
-                            size="300"
-                            radii="300"
-                            before={<Icon src={Icons.Heart} size="100" filled />}
-                          >
-                            <Text size="B300">{tr('settings.support_cinny', 'Support Cinny')}</Text>
-                          </Button>
-                        </Box>
-                      }
-                    />
-                  </SettingsRow>
-                </SettingsSection>
-                <Box direction="Column" gap="100">
-                  <SectionTitle
-                    title={tr('settings.section.credits', 'Credits')}
-                    description={tr(
-                      'settings.about_section.credits',
-                      'Open projects blazeroom is built with.'
-                    )}
-                  />
-                  <SequenceCard
-                    className={SequenceCardStyle}
-                    variant="SurfaceVariant"
-                    direction="Column"
-                    gap="400"
-                  >
-                    <ul className={css.Credits}>
-                      {credits.map(([[project, home], [author, site], [license, terms]]) => (
-                        <li key={project}>
-                          <div>
-                            <a href={home} target="_blank" rel="noreferrer noopener">
-                              {project}
-                            </a>
-                            <a href={site} target="_blank" rel="noreferrer noopener">
-                              © {author}
-                            </a>
-                          </div>
-                          <a href={terms} target="_blank" rel="noreferrer noopener">
-                            {license}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </SequenceCard>
-                </Box>
-              </SettingsColumn>
-            </SettingsColumns>
-          </PageContent>
-        </Scroll>
-      </Box>
-    </Page>
+                  <Text size="B300">{tr('settings.source_code', 'Source code')}</Text>
+                </Button>
+                <Button
+                  as="a"
+                  href="https://cinny.in/#sponsor"
+                  rel="noreferrer noopener"
+                  target="_blank"
+                  variant="Secondary"
+                  fill="Soft"
+                  outlined
+                  size="300"
+                  radii="300"
+                  before={<Icon src={Icons.Heart} size="100" filled />}
+                >
+                  <Text size="B300">{tr('settings.support_cinny', 'Support Cinny')}</Text>
+                </Button>
+              </div>
+            }
+          />
+        </SettingsRow>
+      </SettingsSection>
+      <SettingsSection title={tr('settings.section.credits', 'Credits')}>
+        {credits.map(([[project, home], [author, site], [license, terms]]) => (
+          <SettingsRow key={project}>
+            <div className={css.Credit}>
+              <div>
+                <a href={home} target="_blank" rel="noreferrer noopener">
+                  {project}
+                </a>
+                <a href={site} target="_blank" rel="noreferrer noopener">
+                  © {author}
+                </a>
+              </div>
+              <a href={terms} target="_blank" rel="noreferrer noopener">
+                {license}
+              </a>
+            </div>
+          </SettingsRow>
+        ))}
+      </SettingsSection>
+    </>
   );
 }

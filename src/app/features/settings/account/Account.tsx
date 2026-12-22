@@ -1,14 +1,13 @@
 import React from 'react';
-import { Box, Scroll } from 'folds';
+import { Button, Text } from 'folds';
 import { LogOut } from 'lucide-react';
-import { Page, PageContent } from '../../../components/page';
+import { ContactInformation } from './ContactInfo';
 import { Password } from './Password';
 import { Profile } from './Profile';
-import { ContactInformation } from './ContactInfo';
+import { SettingTile } from '../../../components/setting-tile';
 import { tr } from '../../translation/tr';
 import { ProfileDraft } from '../../profile-description/useProfileDraft';
-import { SaveBar } from '../../settings-shell';
-import * as css from './account.css';
+import { SettingsRow, SettingsSection } from '../SettingsSection';
 
 type AccountProps = {
   draft: ProfileDraft;
@@ -16,36 +15,36 @@ type AccountProps = {
 };
 export function Account({ onLogout, draft }: AccountProps) {
   return (
-    <Page>
-      <Box grow="Yes">
-        <Scroll hideTrack visibility="Hover">
-          <PageContent>
-            <section>
-              <Profile draft={draft} />
-              <div className={css.Access}>
-                <h2 className={css.AccessTitle}>
-                  {tr('account_settings.access', 'Account access')}
-                </h2>
-                <ContactInformation />
-                <Password />
-              </div>
-              <button type="button" className={css.Logout} data-settings-row="" onClick={onLogout}>
-                <LogOut aria-hidden size="1.25em" />
-                {tr('account_settings.logout', 'Log out')}
-              </button>
-            </section>
-          </PageContent>
-        </Scroll>
-      </Box>
-      {draft.changed && (
-        <SaveBar
-          saving={draft.saving}
-          failed={draft.failed}
-          canSave={draft.canSave}
-          onSave={draft.save}
-          onUndo={draft.undo}
-        />
-      )}
-    </Page>
+    <>
+      <Profile draft={draft} />
+      <SettingsSection title={tr('account_settings.access', 'Sign-in')}>
+        <ContactInformation />
+        <Password />
+      </SettingsSection>
+      <SettingsSection>
+        <SettingsRow>
+          <SettingTile
+            title={tr('account_settings.logout', 'Log out')}
+            description={tr(
+              'account_settings.logout_hint',
+              'You will need your password to come back.'
+            )}
+            after={
+              <Button
+                size="300"
+                variant="Critical"
+                fill="None"
+                outlined
+                radii="300"
+                before={<LogOut size={16} aria-hidden />}
+                onClick={onLogout}
+              >
+                <Text size="B300">{tr('account_settings.logout', 'Log out')}</Text>
+              </Button>
+            }
+          />
+        </SettingsRow>
+      </SettingsSection>
+    </>
   );
 }
