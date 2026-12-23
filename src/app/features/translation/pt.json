@@ -3452,7 +3452,13 @@
   "app_update": {
     "available": "Saiu uma versão nova do blazeroom.",
     "after_call": "Atualize depois da chamada.",
-    "reload": "Atualizar"
+    "reload": "Atualizar",
+    "app_available": "Saiu uma versão nova do app para {{platform}}.",
+    "app_downloading": "Baixando a atualização… {{percent}}%",
+    "app_installing_windows": "Atualizando. O app já abre de novo.",
+    "app_installing_android": "Confirme a instalação no Android.",
+    "app_failed": "Não deu para atualizar o app.",
+    "app_downloaded": "Abra o arquivo baixado para atualizar."
   },
   "login": {
     "title": "Entrar no blazeroom",
