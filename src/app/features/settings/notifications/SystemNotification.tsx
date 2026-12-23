@@ -53,45 +53,47 @@ function EmailNotification() {
     }
   };
 
+  // No email on the account, and this server can't add one: nothing to turn on.
+  if (result && !result.email) return null;
+
   return (
-    <SettingTile
-      title={tr('notification_settings.email', 'Email')}
-      description={
-        <>
-          {result &&
-            !result.email &&
-            tr('notification_settings.email_missing', 'Add an email to your account to use this.')}
-          {result &&
-            result.email &&
-            tr('notification_settings.email_desc_with', 'Send alerts to {{email}}.', {
-              email: result.email,
-            })}
-          {result === null && (
-            <Text as="span" style={{ color: color.Critical.Main }} size="T200">
-              {tr('notification_settings.email_error', 'Something went wrong.')}
-            </Text>
-          )}
-          {result === undefined &&
-            tr('notification_settings.email_desc', 'Send alerts to your email.')}
-        </>
-      }
-      after={
-        <>
-          {setState.status !== AsyncStatus.Loading &&
-            typeof result === 'object' &&
-            result?.email && (
-              <Switch
-                aria-label={tr('notification_settings.email', 'Email')}
-                value={result.enabled}
-                onChange={handleChange}
-              />
+    <SettingsRow>
+      <SettingTile
+        title={tr('notification_settings.email', 'Email')}
+        description={
+          <>
+            {result &&
+              result.email &&
+              tr('notification_settings.email_desc_with', 'Send alerts to {{email}}.', {
+                email: result.email,
+              })}
+            {result === null && (
+              <Text as="span" style={{ color: color.Critical.Main }} size="T200">
+                {tr('notification_settings.email_error', 'Something went wrong.')}
+              </Text>
             )}
-          {(setState.status === AsyncStatus.Loading || result === undefined) && (
-            <Spinner variant="Secondary" />
-          )}
-        </>
-      }
-    />
+            {result === undefined &&
+              tr('notification_settings.email_desc', 'Send alerts to your email.')}
+          </>
+        }
+        after={
+          <>
+            {setState.status !== AsyncStatus.Loading &&
+              typeof result === 'object' &&
+              result?.email && (
+                <Switch
+                  aria-label={tr('notification_settings.email', 'Email')}
+                  value={result.enabled}
+                  onChange={handleChange}
+                />
+              )}
+            {(setState.status === AsyncStatus.Loading || result === undefined) && (
+              <Spinner variant="Secondary" />
+            )}
+          </>
+        }
+      />
+    </SettingsRow>
   );
 }
 
@@ -165,9 +167,7 @@ export function SystemNotification() {
           }
         />
       </SettingsRow>
-      <SettingsRow>
-        <EmailNotification />
-      </SettingsRow>
+      <EmailNotification />
     </SettingsSection>
   );
 }

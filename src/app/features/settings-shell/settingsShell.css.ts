@@ -275,6 +275,11 @@ globalStyle(`${Row} > div:has(> div ${wide}), ${Row} > div:has(> div > ${wide})`
 globalStyle(`${Row} > div > div:last-child:has(${wide})`, {
   '@media': { [narrow]: { flexBasis: '100%' } },
 });
+// A wrapper between the row and the field (an error line under it) would otherwise take only the
+// width of its content, and a field at 100% of that collapses to a few letters.
+globalStyle(`${Row} > div > div:last-child > :has(${wide})`, {
+  '@media': { [narrow]: { flexGrow: 1, minWidth: 0 } },
+});
 globalStyle(`${Row} > div:has(> div ${wide}) > div:has(> p)`, {
   '@media': { [narrow]: { flexBasis: '60%' } },
 });

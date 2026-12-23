@@ -22,6 +22,9 @@ export function ContactInformation() {
     loadThreePIds();
   }, [loadThreePIds]);
 
+  // This server can't add an email (no mail is set up), so the row would only say "none".
+  if (threePIdsState.status === AsyncStatus.Success && emailIds?.length === 0) return null;
+
   return (
     <SettingsRow>
       <SettingTile
