@@ -314,6 +314,10 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   one, and `visibleRole` whether a person's role shows. 150 is reserved for superadmins, so no picker offers
   it. When saving power levels, send the whole `users` map back, including people the screen hides.
   `settings/admin/Servers` is the superadmins' list; it and the space settings share `ServerControls`.
+- Admin is a page of its own at `/admin/:section/` (`settings/admin/AdminPage.tsx`), opened from the rail's
+  shield (admins only, with the visitors waiting as a badge), never a Settings tab. A section's main action
+  goes in the page header through `AdminAction`. Settings holds personal settings only: Segurança is the old
+  Devices plus Privacy, and Ajuda carries the old Advanced rows.
 - `features/pinned-chats` keeps pinned chats on top of the Direct Messages list
   (`br.com.blazeroom.pinned_chats` in account data).
 - Everyone has a chat with themselves, created on load by `SelfChatKeeper` (`features/self-chat`). It's

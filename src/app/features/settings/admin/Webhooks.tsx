@@ -22,6 +22,7 @@ import { copyToClipboard } from '../../../utils/dom';
 import { ForgeDialog } from '../../forge-theme/ForgeDialog';
 import { Select } from '../../forge-theme/Select';
 import * as css from './accounts.css';
+import { AdminAction } from './AdminAction';
 
 function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
@@ -538,7 +539,7 @@ export function Webhooks() {
 
   return (
     <>
-      {createButton(css.Create)}
+      <AdminAction>{createButton()}</AdminAction>
       <div className={css.Lead}>
         <p className={css.Hint} style={{ margin: 0 }}>
           {tr(

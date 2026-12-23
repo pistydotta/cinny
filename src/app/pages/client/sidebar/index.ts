@@ -8,3 +8,4 @@ export * from './UnverifiedTab';
 export * from './SearchTab';
 export * from './FriendsTab';
 export * from './GamesTab';
+export * from './AdminTab';

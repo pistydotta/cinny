@@ -25,5 +25,8 @@ export const unseenRequests = (
   seen: ReadonlySet<string>
 ): GuestRequest[] => requests.filter((request) => !seen.has(requestTag(request)));
 
-// Settings open on Admin > Guests, from the card or from a tapped notification.
+// Admin > Guests opens, from the card or from a tapped notification.
 export const guestRequestsOpenAtom = atom(false);
+
+// How many are waiting, for the badge on the rail's Admin entry.
+export const pendingGuestCountAtom = atom(0);

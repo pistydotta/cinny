@@ -1,18 +1,7 @@
 import React, { useState } from 'react';
 import { Overlay, OverlayBackdrop, OverlayCenter } from 'folds';
 import FocusTrap from 'focus-trap-react';
-import {
-  Bell,
-  CircleHelp,
-  EyeOff,
-  MessageSquare,
-  Mic,
-  MonitorSmartphone,
-  Palette,
-  Shield,
-  User,
-  Wrench,
-} from 'lucide-react';
+import { Bell, CircleHelp, MessageSquare, Mic, Palette, ShieldCheck, User } from 'lucide-react';
 import { AppearanceSettings, ChatSettings } from './general';
 import { Account } from './account';
 import { Devices } from './devices';
@@ -20,42 +9,36 @@ import { Notifications } from './notifications';
 import { Privacy } from './privacy';
 import { DeveloperTools } from './developer-tools';
 import { About } from './about';
-import { Admin } from './admin';
 import { VoiceSettingsRows } from '../call-audio-settings';
 import { tr } from '../translation/tr';
-import { useAdminRole } from '../admin/useAdminApi';
 import { stopPropagation } from '../../utils/keyboard';
 import { LogoutDialog } from '../../components/LogoutDialog';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useProfileDraft } from '../profile-description/useProfileDraft';
 import { SaveBar, SettingsSectionItem, SettingsShell } from '../settings-shell';
 
+// Personal settings only: Admin is a page of its own (/admin/). Security holds what used to be
+// Devices and Privacy; Help holds what used to be Advanced.
 export enum SettingsPages {
   AccountPage,
-  DevicesPage,
-  PrivacyPage,
+  SecurityPage,
   AppearancePage,
   ChatsPage,
   NotificationPage,
   VoicePage,
-  AdminPage,
-  AdvancedPage,
   AboutPage,
 }
 
 type SettingsProps = {
   initialPage?: SettingsPages;
-  // Where the Admin page starts.
-  adminSection?: string;
   requestClose: () => void;
 };
-export function Settings({ initialPage, adminSection, requestClose }: SettingsProps) {
+export function Settings({ initialPage, requestClose }: SettingsProps) {
   const [page, setPage] = useState<SettingsPages | undefined>(initialPage);
   const [logout, setLogout] = useState(false);
   // A visit to another section shouldn't discard a half-written profile.
   const mx = useMatrixClient();
   const draft = useProfileDraft(mx.getSafeUserId());
-  const adminRole = useAdminRole();
   const askLogout = () => setLogout(true);
 
   const sections: SettingsSectionItem<SettingsPages>[] = [
@@ -67,18 +50,16 @@ export function Settings({ initialPage, adminSection, requestClose }: SettingsPr
       element: <Account onLogout={askLogout} draft={draft} />,
     },
     {
-      page: SettingsPages.DevicesPage,
-      name: tr('settings.tab.devices', 'Devices & keys'),
-      icon: MonitorSmartphone,
+      page: SettingsPages.SecurityPage,
+      name: tr('settings.tab.security', 'Security'),
+      icon: ShieldCheck,
       group: 0,
-      element: <Devices onLogout={askLogout} />,
-    },
-    {
-      page: SettingsPages.PrivacyPage,
-      name: tr('settings.tab.privacy', 'Privacy'),
-      icon: EyeOff,
-      group: 0,
-      element: <Privacy />,
+      element: (
+        <>
+          <Devices onLogout={askLogout} />
+          <Privacy />
+        </>
+      ),
     },
     {
       page: SettingsPages.AppearancePage,
@@ -108,31 +89,17 @@ export function Settings({ initialPage, adminSection, requestClose }: SettingsPr
       group: 1,
       element: <VoiceSettingsRows />,
     },
-    ...(adminRole.admin
-      ? [
-          {
-            page: SettingsPages.AdminPage,
-            name: tr('settings.tab.admin', 'Admin'),
-            icon: Shield,
-            group: 2,
-            searchable: false,
-            element: <Admin role={adminRole} initialSection={adminSection} />,
-          },
-        ]
-      : []),
-    {
-      page: SettingsPages.AdvancedPage,
-      name: tr('settings.tab.advanced', 'Advanced'),
-      icon: Wrench,
-      group: 2,
-      element: <DeveloperTools />,
-    },
     {
       page: SettingsPages.AboutPage,
       name: tr('settings.tab.help_about', 'Help & about'),
       icon: CircleHelp,
       group: 2,
-      element: <About />,
+      element: (
+        <>
+          <About />
+          <DeveloperTools />
+        </>
+      ),
     },
   ];
 

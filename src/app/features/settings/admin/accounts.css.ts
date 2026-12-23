@@ -15,40 +15,26 @@ import {
 // item drawn over it.
 const NARROW = '(max-width: 700px)';
 
-export const Layout = style({
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr) auto',
-  alignItems: 'center',
+// Admin is a page of its own: the header with the sections as tabs, then the open section.
+export const AdminPage = style({
+  width: '100%',
+  maxWidth: toRem(1200),
+  margin: '0 auto',
+  display: 'flex',
+  flexDirection: 'column',
   gap: forgeSpace.S400,
-  '@media': {
-    '(max-width:700px)': { gridTemplateColumns: 'minmax(0, 1fr)', gap: forgeSpace.S300 },
-  },
 });
-export const Create = style({
-  justifySelf: 'end',
-  '@media': { '(max-width:700px)': { justifySelf: 'stretch' } },
+// The header's action spot, filled by the open section (Criar conta, Criar webhook).
+export const ActionSlot = style({ display: 'flex', gap: forgeSpace.S200 });
+globalStyle(`${ActionSlot}:empty`, { display: 'none' });
+
+export const Layout = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: forgeSpace.S400,
+  minWidth: 0,
+  '@media': { '(max-width:700px)': { gap: forgeSpace.S300 } },
 });
-export const Sections = style({ display: 'flex', minWidth: 0, overflowX: 'auto' });
-globalStyle(`${Layout} > div:not(.${Sections})`, { gridColumn: '1 / -1', minWidth: 0 });
-globalStyle(`${Sections} [role=radiogroup]`, {
-  flexWrap: 'wrap',
-  '@media': {
-    '(max-width:700px)': {
-      display: 'grid',
-      gridTemplateColumns: 'repeat(2, minmax(0,1fr))',
-      width: '100%',
-    },
-  },
-});
-globalStyle(`${Layout} ${Sections} [role=radiogroup] [role=radio]`, {
-  minHeight: toRem(36),
-  paddingInline: forgeSpace.S400,
-  flexGrow: 1,
-  '@media': {
-    '(max-width:700px)': { minHeight: toRem(44), height: 'auto', paddingInline: forgeSpace.S200 },
-  },
-});
-globalStyle(`${Sections} [role=radio]:last-child:nth-child(odd)`, { gridColumn: '1 / -1' });
 
 export const Frame = style({ containerType: 'inline-size' });
 
@@ -78,8 +64,8 @@ export const Panel = style({
   display: 'grid',
   gridTemplateColumns: `minmax(${toRem(296)}, 2fr) minmax(0, 3fr)`,
   gridTemplateRows: 'minmax(0,1fr)',
-  // What the settings window leaves under its bar and this page's own controls.
-  height: `max(${toRem(384)}, calc(min(${toRem(760)}, 91dvh) - ${toRem(256)}))`,
+  // What the window leaves under the page's header and this section's own controls.
+  height: `max(${toRem(420)}, calc(100dvh - ${toRem(250)}))`,
   borderRadius: forgeRadius.card,
   backgroundColor: color.Surface.Container,
   boxShadow: forgeInset(color.Surface.ContainerLine),
@@ -187,7 +173,8 @@ export const Rows = style({
   scrollbarWidth: 'thin',
   scrollbarColor: `${forgeColor.Text.Faint} transparent`,
   overflowY: 'auto',
-  '@container': { [NARROW]: { flex: '0 1 auto', maxHeight: 'max(240px, calc(100dvh - 440px))' } },
+  // On a phone the list goes on with the page instead of scrolling in a box of its own.
+  '@container': { [NARROW]: { flex: '0 1 auto', overflowY: 'visible' } },
 });
 
 export const Row = style({
@@ -394,7 +381,7 @@ export const Item = style({
 // A row over the panel (the toolbar, a line of explanation) leaves the panel less height.
 export const Lead = style({});
 globalStyle(`${Lead} + ${Frame} > ${Panel}`, {
-  height: `max(${toRem(384)}, calc(min(${toRem(760)}, 91dvh) - ${toRem(316)}))`,
+  height: `max(${toRem(420)}, calc(100dvh - ${toRem(330)}))`,
 });
 // In a stacked item the label's flex size (meant for rows) would become its height.
 globalStyle(`${Item} > ${RowLabel}`, { flex: 'none' });

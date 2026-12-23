@@ -41,6 +41,8 @@ import {
   GAMES_FOOTBALL_PATH,
   GAMES_FOOTBALL_MATCH_PATH,
   GAMES_FOOTBALL_CUP_PATH,
+  ADMIN_PATH,
+  ADMIN_SECTION_PATH,
 } from './paths';
 import { trimLeadingSlash, trimTrailingSlash } from '../utils/common';
 import { HashRouterConfig } from '../hooks/useClientConfig';
@@ -183,6 +185,9 @@ export const getExploreServerPath = (server: string): string => {
 export const getCreatePath = (): string => CREATE_PATH;
 
 export const getGamesPath = (): string => GAMES_PATH;
+// Admin's own page; a section (accounts, guests, servers…) opens on it.
+export const getAdminPath = (section?: string): string =>
+  section ? generatePath(ADMIN_SECTION_PATH, { section }) : ADMIN_PATH;
 export const getGamesPokerPath = (): string => GAMES_POKER_PATH;
 export const getGamesIdlePath = (): string => GAMES_IDLE_PATH;
 export const getGamesHordePath = (): string => GAMES_HORDE_PATH;

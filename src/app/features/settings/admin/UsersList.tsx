@@ -23,6 +23,7 @@ import { Segmented } from '../../forge-theme/Segmented';
 import { Select } from '../../forge-theme/Select';
 import { CreateAccountDialog } from './CreateAccountDialog';
 import * as css from './accounts.css';
+import { AdminAction } from './AdminAction';
 
 function AccountRow({
   user,
@@ -113,17 +114,18 @@ export function UsersList({ role }: { role: AdminRole }) {
 
   return (
     <>
-      <Button
-        className={css.Create}
-        size="400"
-        variant="Primary"
-        fill="Solid"
-        radii="300"
-        before={<Icon size="100" src={Icons.Plus} />}
-        onClick={() => setCreating(true)}
-      >
-        <Text size="B300">{tr('admin.create.title', 'Create account')}</Text>
-      </Button>
+      <AdminAction>
+        <Button
+          size="400"
+          variant="Primary"
+          fill="Solid"
+          radii="300"
+          before={<Icon size="100" src={Icons.Plus} />}
+          onClick={() => setCreating(true)}
+        >
+          <Text size="B300">{tr('admin.create.title', 'Create account')}</Text>
+        </Button>
+      </AdminAction>
 
       <div className={`${css.Toolbar} ${css.Lead}`}>
         <div className={css.ToolbarSearch}>

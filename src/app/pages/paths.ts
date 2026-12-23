@@ -88,6 +88,8 @@ export const CREATE_PATH = '/create';
 
 export const _POKER_PATH = 'poker/';
 export const GAMES_PATH = '/games/';
+export const ADMIN_PATH = '/admin/';
+export const ADMIN_SECTION_PATH = '/admin/:section/';
 export const GAMES_POKER_PATH = `/games/${_POKER_PATH}`;
 export const GAMES_POKER_PRACTICE_PATH = `/games/${_POKER_PATH}practice/`;
 export const GAMES_POKER_TOURNAMENT_PATH = `/games/${_POKER_PATH}tournament/`;

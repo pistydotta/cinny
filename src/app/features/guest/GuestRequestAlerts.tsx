@@ -1,20 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAtom, useSetAtom } from 'jotai';
 import { Button, Icon, IconButton, Icons, Text } from 'folds';
+import { useNavigate } from 'react-router-dom';
 import LogoSVG from '../../../../public/res/svg/cinny.svg';
 import InviteSound from '../../../../public/sound/invite.ogg';
-import { Modal500 } from '../../components/Modal500';
 import { ToastCard } from '../../components/toast/ToastCard';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { notificationPermission } from '../../utils/dom';
 import { useAdminRole } from '../admin/useAdminApi';
-import { Settings, SettingsPages } from '../settings/Settings';
+import { getAdminPath } from '../../pages/pathUtils';
 import { tr } from '../translation/tr';
 import { GuestRequest, createGuestAdminApi } from './guestAdminApi';
 import {
   guestRequestsOpenAtom,
+  pendingGuestCountAtom,
   requestTag,
   seenRequestsAtom,
   unseenRequests,
@@ -30,6 +31,8 @@ const usePendingRequests = (): GuestRequest[] => {
   const mx = useMatrixClient();
   const api = useMemo(() => createGuestAdminApi(() => mx.getAccessToken()), [mx]);
   const [requests, setRequests] = useState<GuestRequest[]>([]);
+  const setPendingCount = useSetAtom(pendingGuestCountAtom);
+  useEffect(() => setPendingCount(requests.length), [requests, setPendingCount]);
 
   useEffect(() => {
     let current = true;
@@ -160,22 +163,15 @@ function AdminAlerts() {
 // the page that answers it.
 export function GuestRequestAlerts() {
   const role = useAdminRole();
+  const navigate = useNavigate();
   const [open, setOpen] = useAtom(guestRequestsOpenAtom);
-  if (!role.admin) return null;
 
-  const close = () => setOpen(false);
-  return (
-    <>
-      <AdminAlerts />
-      {open && (
-        <Modal500 requestClose={close}>
-          <Settings
-            initialPage={SettingsPages.AdminPage}
-            adminSection="guests"
-            requestClose={close}
-          />
-        </Modal500>
-      )}
-    </>
-  );
+  useEffect(() => {
+    if (!open || !role.admin) return;
+    setOpen(false);
+    navigate(getAdminPath('guests'));
+  }, [open, role.admin, setOpen, navigate]);
+
+  if (!role.admin) return null;
+  return <AdminAlerts />;
 }

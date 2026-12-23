@@ -37,6 +37,8 @@ import {
   _SERVER_PATH,
   CREATE_PATH,
   GAMES_PATH,
+  ADMIN_PATH,
+  ADMIN_SECTION_PATH,
   GAMES_POKER_PATH,
   GAMES_POKER_PRACTICE_PATH,
   GAMES_POKER_TOURNAMENT_PATH,
@@ -109,6 +111,7 @@ import {
 import { CreateSpaceModalRenderer } from '../features/create-space';
 import { TableGamesPage } from '../features/games/table-games/TableGamesPage';
 import { ChessPage } from '../features/games/chess/ChessPage';
+import { AdminPage } from '../features/settings/admin/AdminPage';
 import { playbookRoutes } from '../features/playbook';
 import { SearchModalRenderer } from '../features/search';
 import { getFallbackSession } from '../state/sessions';
@@ -329,6 +332,8 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_SERVER_PATH} element={<PublicRooms />} />
         </Route>
         <Route path={CREATE_PATH} element={<Create />} />
+        <Route path={ADMIN_PATH} element={<AdminPage />} />
+        <Route path={ADMIN_SECTION_PATH} element={<AdminPage />} />
         <Route path={GAMES_PATH} element={<GamesHubPage />} />
         {playbookRoutes}
         <Route path={GAMES_POKER_PATH} element={<PokerLobbyPage />} />

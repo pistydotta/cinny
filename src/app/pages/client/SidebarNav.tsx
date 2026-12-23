@@ -17,6 +17,7 @@ import {
   UnverifiedTab,
   SearchTab,
   GamesTab,
+  AdminTab,
 } from './sidebar';
 import { CreateTab } from './sidebar/CreateTab';
 import { AboutTab } from '../../features/about/AboutTab';
@@ -51,6 +52,7 @@ export function SidebarNav() {
               <SearchTab />
               <UnverifiedTab />
               <InboxTab />
+              <AdminTab />
               <AboutTab />
               <SettingsTab />
             </SidebarStack>
