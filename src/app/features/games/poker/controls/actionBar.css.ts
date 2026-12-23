@@ -1,5 +1,6 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { color } from 'folds';
+import { SHORT_SCREEN } from '../../ui/shortScreen';
 import { game } from '../../ui/gameTheme.css';
 import { tint } from '../../ui/tint';
 import { forgeRadius } from '../../../forge-theme/tokens';
@@ -55,7 +56,20 @@ export const Bar = style({
   color: INK,
   maxHeight: '52%',
   overflowY: 'auto',
-  '@media': { [MOBILE]: { padding: '10px 12px 12px', gap: 10 } },
+  '@media': {
+    [MOBILE]: { padding: '10px 12px 12px', gap: 10 },
+    [SHORT_SCREEN]: {
+      gridArea: '2 / 2',
+      width: 'clamp(278px, 37vw, 340px)',
+      boxSizing: 'border-box',
+      minHeight: 0,
+      maxHeight: 'none',
+      borderTop: 0,
+      borderLeft: `1px solid ${LINE}`,
+      padding: 8,
+      gap: 6,
+    },
+  },
 });
 
 export const Top = style({
@@ -63,21 +77,35 @@ export const Top = style({
   alignItems: 'center',
   gap: 12,
   minWidth: 0,
-  '@media': { [MOBILE]: { flexWrap: 'wrap', rowGap: 8 } },
+  '@media': {
+    [MOBILE]: { flexWrap: 'wrap', rowGap: 8 },
+    [SHORT_SCREEN]: { flexWrap: 'wrap', gap: 6 },
+  },
 });
-export const Who = style({ flex: '1 1 140px', minWidth: 0, lineHeight: 1.3 });
+export const Who = style({
+  '@media': {
+    [SHORT_SCREEN]: { flex: '1 1 32%', selectors: { '&[data-turn="true"]': { flexBasis: 66 } } },
+  },
+  flex: '1 1 140px',
+  minWidth: 0,
+  lineHeight: 1.3,
+});
 export const Name = style({
   fontSize: 14,
   fontWeight: 600,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
+  '@media': {
+    [SHORT_SCREEN]: { selectors: { '&[data-actor="false"]': { whiteSpace: 'normal' } } },
+  },
   selectors: {
     '&[data-tone="win"]': { color: game.Money },
     '&[data-tone="lose"]': { color: MUTED },
   },
 });
 export const Sub = style({
+  '@media': { [SHORT_SCREEN]: { gap: 3 } },
   display: 'flex',
   alignItems: 'center',
   flexWrap: 'wrap',
@@ -108,6 +136,9 @@ const countdown = keyframes({
 });
 
 export const Avatar = style({
+  '@media': {
+    [SHORT_SCREEN]: { width: 28, height: 28, margin: '0 4px', vars: { '--avatar': '28px' } },
+  },
   position: 'relative',
   width: 44,
   height: 44,
@@ -115,6 +146,7 @@ export const Avatar = style({
   vars: { '--avatar': '44px' },
 });
 export const Ring = style({
+  '@media': { [SHORT_SCREEN]: { width: 36, height: 36 } },
   position: 'absolute',
   inset: -4,
   width: 52,
@@ -135,15 +167,36 @@ export const RingFill = style({
 });
 
 export const Hand = style({
+  '@media': {
+    [SHORT_SCREEN]: {
+      position: 'relative',
+      maxWidth: '55%',
+      minHeight: 44,
+      textAlign: 'right',
+      marginLeft: 'auto',
+    },
+  },
   display: 'flex',
   alignItems: 'center',
   gap: 10,
   flexShrink: 0,
   minWidth: 0,
 });
-export const Cards = style({ display: 'flex', gap: 3, vars: { '--card-w': '30px' } });
+export const Cards = style({
+  '@media': { [SHORT_SCREEN]: { display: 'none' } },
+  display: 'flex',
+  gap: 3,
+  vars: { '--card-w': '30px' },
+});
 export const HandText = style({ fontSize: 12, lineHeight: 1.35, minWidth: 0 });
 export const Link = style({
+  '@media': {
+    [SHORT_SCREEN]: {
+      marginLeft: 'auto',
+      // Extend the link across the hand, including the type and rank.
+      '::after': { content: '""', position: 'absolute', inset: 0 },
+    },
+  },
   display: 'block',
   padding: 0,
   border: 'none',
@@ -166,16 +219,28 @@ export const Dock = style({
   display: 'flex',
   flexDirection: 'column',
   gap: 16,
-  '@media': { [MOBILE]: { gap: 14, maxWidth: 'none' } },
+  '@media': {
+    [MOBILE]: { gap: 14, maxWidth: 'none' },
+    [SHORT_SCREEN]: { gap: 8, marginTop: 'auto', flexShrink: 0 },
+  },
 });
 export const Toggles = style({
+  '@media': {
+    [SHORT_SCREEN]: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 },
+  },
   display: 'flex',
   alignItems: 'center',
   flexWrap: 'wrap',
   gap: 8,
   minHeight: CONTROL,
 });
-export const RowLabel = style({ flex: 1, fontSize: 12, color: MUTED, whiteSpace: 'nowrap' });
+export const RowLabel = style({
+  '@media': { [SHORT_SCREEN]: { display: 'none' } },
+  flex: 1,
+  fontSize: 12,
+  color: MUTED,
+  whiteSpace: 'nowrap',
+});
 
 /* Raise sizing: presets | slider | amount, on one centre line. On a phone the presets take
    their own row and the slider and amount share the next. */
@@ -196,11 +261,17 @@ export const Sizing = style({
       columnGap: 12,
       maxWidth: 'none',
     },
+    [SHORT_SCREEN]: {
+      gridTemplateColumns: 'minmax(0, 1fr)',
+      gridTemplateAreas: '"presets" "slider" "amount"',
+      rowGap: 4,
+    },
   },
 });
 
 /* A recessed rail holding a group of segments: presets and the Chips / BB switch. */
 const rail = style({
+  '@media': { [SHORT_SCREEN]: { height: 48, padding: 1 } },
   display: 'flex',
   alignItems: 'stretch',
   gap: 2,
@@ -241,9 +312,33 @@ export const Presets = style([
   rail,
   { gridArea: 'presets', '@media': { [MOBILE]: { width: '100%' } } },
 ]);
-export const Preset = style([segment, { '@media': { [MOBILE]: { flex: 1, padding: '0 4px' } } }]);
+export const Preset = style([
+  segment,
+  {
+    '@media': {
+      [MOBILE]: { flex: 1, padding: '0 4px' },
+      [SHORT_SCREEN]: {
+        flex: 1,
+        padding: 0,
+        whiteSpace: 'normal',
+        lineHeight: 1.1,
+        textAlign: 'center',
+      },
+    },
+  },
+]);
 
 export const Slider = style({
+  // A thin track with the full row as a touch target.
+  '@media': {
+    [SHORT_SCREEN]: {
+      height: 44,
+      borderBlock: '19px solid transparent',
+      boxSizing: 'border-box',
+      backgroundClip: 'padding-box',
+      selectors: focusRing,
+    },
+  },
   gridArea: 'slider',
   width: '100%',
   minWidth: 0,
@@ -280,6 +375,12 @@ export const Amount = style([
   {
     gridArea: 'amount',
     padding: '3px 3px 3px 0',
+    '@media': {
+      [SHORT_SCREEN]: {
+        padding: 1,
+        selectors: { '&:focus-within': { outline: `2px solid ${ACCENT}` } },
+      },
+    },
     selectors: { '&:focus-within': { borderColor: '#4a4f5b' } },
   },
 ]);
@@ -296,7 +397,7 @@ export const AmountInput = style({
   fontVariantNumeric: 'tabular-nums',
   outline: 'none',
   MozAppearance: 'textfield',
-  '@media': { [MOBILE]: { width: 68 } },
+  '@media': { [MOBILE]: { width: 68 }, [SHORT_SCREEN]: { flex: 1, minWidth: 0, fontSize: 16 } },
 });
 globalStyle(
   `${AmountInput}::-webkit-outer-spin-button, ${AmountInput}::-webkit-inner-spin-button`,
@@ -304,9 +405,20 @@ globalStyle(
 );
 
 /* Chips / BB: a segmented switch, standalone in the header or inside the amount field. */
-export const Units = style([rail, { flexShrink: 0 }]);
+export const Units = style([
+  rail,
+  { '@media': { [SHORT_SCREEN]: { gridArea: '3 / 1' } }, flexShrink: 0 },
+]);
 export const UnitsInline = style({ display: 'flex', alignItems: 'stretch', gap: 2 });
-export const Unit = style([segment, { padding: '0 9px', fontSize: 11, letterSpacing: 0.2 }]);
+export const Unit = style([
+  segment,
+  {
+    '@media': { [SHORT_SCREEN]: { flex: 1, minWidth: 44 } },
+    padding: '0 9px',
+    fontSize: 11,
+    letterSpacing: 0.2,
+  },
+]);
 
 /* Fold, check/call and raise: equal columns, centred icon and label. */
 export const Buttons = style({
@@ -321,6 +433,7 @@ export const Buttons = style({
       gap: 6,
       maxWidth: 'none',
     },
+    [SHORT_SCREEN]: { gridTemplateColumns: '0.8fr 1fr 1.25fr', gap: 5 },
   },
 });
 const button = style({
@@ -345,16 +458,26 @@ const button = style({
     '&:disabled': { opacity: 0.4, cursor: 'default' },
     ...focusRing,
   },
-  '@media': { [MOBILE]: { height: 46, padding: '0 8px', gap: 6, fontSize: 13 } },
+  '@media': {
+    [MOBILE]: { height: 46, padding: '0 8px', gap: 6, fontSize: 13 },
+    [SHORT_SCREEN]: { height: 48, padding: '0 5px', fontSize: 13 },
+  },
 });
 export const ButtonLabel = style({
   minWidth: 0,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
-  '@media': { [MOBILE]: { whiteSpace: 'normal', lineHeight: 1.15 } },
+  '@media': {
+    [MOBILE]: { whiteSpace: 'normal', lineHeight: 1.15 },
+    [SHORT_SCREEN]: { whiteSpace: 'normal', lineHeight: 1.15, textWrap: 'balance' },
+  },
 });
-export const ButtonIcon = style({ flexShrink: 0, opacity: 0.9 });
+export const ButtonIcon = style({
+  '@media': { [SHORT_SCREEN]: { display: 'none' } },
+  flexShrink: 0,
+  opacity: 0.9,
+});
 
 export const Fold = style([
   button,
@@ -396,6 +519,7 @@ export const Primary = style([
 ]);
 
 export const Chip = style({
+  '@media': { [SHORT_SCREEN]: { height: 44 } },
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -415,8 +539,14 @@ export const Chip = style({
     ...focusRing,
   },
 });
-export const Separator = style({ width: 1, height: 20, background: LINE });
+export const Separator = style({
+  '@media': { [SHORT_SCREEN]: { display: 'none' } },
+  width: 1,
+  height: 20,
+  background: LINE,
+});
 export const Danger = style({
+  '@media': { [SHORT_SCREEN]: { height: 44, justifyContent: 'center', gridArea: '3 / 2' } },
   display: 'inline-flex',
   alignItems: 'center',
   gap: 6,
@@ -439,6 +569,7 @@ export const Danger = style({
 /* Queued actions are checkboxes, not buttons: a square box and no fill, so they never read
    as the solid action buttons that take their place on the turn. */
 export const Toggle = style({
+  '@media': { [SHORT_SCREEN]: { height: 44, padding: '0 6px', whiteSpace: 'normal', gap: 5 } },
   display: 'inline-flex',
   alignItems: 'center',
   gap: 7,
@@ -491,5 +622,5 @@ export const Slot = style({
   selectors: {
     '&[data-queued="true"]': { borderColor: ACCENT_RING, color: ACCENT },
   },
-  '@media': { [MOBILE]: { height: 46 } },
+  '@media': { [MOBILE]: { height: 46 }, [SHORT_SCREEN]: { height: 48 } },
 });

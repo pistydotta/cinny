@@ -211,13 +211,24 @@ type CoachStripProps = {
   onPick: (amount: number) => void;
 };
 
+// An old review stays one hand, then makes room for the table.
+const currentReview = (view: TableView) => {
+  const review = view.tournament?.review;
+  return review && review.decisions.length > 0 && review.hand >= view.handNumber - 1
+    ? review
+    : null;
+};
+
+export const hasCoachContent = (view: TableView) =>
+  !!view.tournament?.me?.coach && (!!(view.tournament.hint && view.legal) || !!currentReview(view));
+
 /**
  * The coach, between the felt and the action bar: the suggestion while it is the player's
  * turn, the review of the last hand they played otherwise.
  */
 export function CoachStrip({ view, format, disabled, hidden, onHidden, onPick }: CoachStripProps) {
   const hint = view.tournament?.hint ?? null;
-  const review = view.tournament?.review ?? null;
+  const review = currentReview(view);
   const handOver = view.phase === 'complete' || view.phase === 'waiting';
   const fresh = !!review && review.hand === view.handNumber && handOver;
   const [openHand, setOpenHand] = useState<number>();
@@ -257,9 +268,7 @@ export function CoachStrip({ view, format, disabled, hidden, onHidden, onPick }:
     );
   }
 
-  if (!review || review.decisions.length === 0) return null;
-  // An old review stays one hand, then makes room for the table.
-  if (review.hand < view.handNumber - 1) return null;
+  if (!review) return null;
   const open = openHand === review.hand;
   return (
     <div className={css.Coach}>

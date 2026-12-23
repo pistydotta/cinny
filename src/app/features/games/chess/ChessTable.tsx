@@ -6,6 +6,8 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { ApiError } from '../../../utils/blazeroomApi';
 import { getGamesTableGamePath } from '../../../pages/pathUtils';
 import { tr } from '../../translation/tr';
+import { GameDialog } from '../ui/GameDialog';
+import { useShortScreen } from '../ui/shortScreen';
 import { GameTopBar } from '../ui/GameTopBar';
 import { gameIconButton } from '../ui/gameUi.css';
 import { createTableGamesApi } from '../table-games/api';
@@ -61,6 +63,8 @@ export function ChessTable({ tableId }: { tableId: string }) {
   // Bumped when a move is refused, so the board puts the piece back.
   const [sync, setSync] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const short = useShortScreen();
+  const [showComments, setShowComments] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -233,6 +237,10 @@ export function ChessTable({ tableId }: { tableId: string }) {
   };
 
   const myTurn = playing && isPlayer && table.turn === mySeat;
+  // Leave room for the action in an offer. The full name stays on the player bar.
+  const opponent = myColor === 'white' ? names.black : names.white;
+  const opponentName =
+    short && opponent.length > 14 ? `${Array.from(opponent).slice(0, 13).join('')}…` : opponent;
   let status: string;
   let statusSub: string | undefined;
   if (table.phase === 'waiting') {
@@ -251,7 +259,7 @@ export function ChessTable({ tableId }: { tableId: string }) {
     if (myTurn) status = tr('chess.status.your_move', 'Your move');
     else if (isPlayer)
       status = tr('chess.status.their_move', '{{name}} is thinking', {
-        name: myColor === 'white' ? names.black : names.white,
+        name: opponentName,
       });
     else
       status = tr('chess.status.to_move', '{{color}} to move', {
@@ -270,7 +278,6 @@ export function ChessTable({ tableId }: { tableId: string }) {
   const theyAskTakeback = playing && isPlayer && table.takeback === opponentSeat;
   const iOfferDraw = playing && isPlayer && table.drawOffer === mySeat;
   const iAskTakeback = playing && isPlayer && table.takeback === mySeat;
-  const opponentName = myColor === 'white' ? names.black : names.white;
 
   const getLink = async () =>
     `${window.location.origin}${getGamesTableGamePath(
@@ -586,6 +593,50 @@ export function ChessTable({ tableId }: { tableId: string }) {
     </div>
   );
 
+  const commentsTitle = tr('table_games.comments', 'Table comments');
+  const comments = (
+    <>
+      <div className={css.Comments} role="log" aria-label={commentsTitle}>
+        {!table.comments.length && (
+          <p className={css.Muted}>
+            {tr('chess.chat_empty', 'Players and spectators can write here.')}
+          </p>
+        )}
+        {table.comments.map((c) => (
+          <p key={c.id} className={css.Comment}>
+            <strong>{shortName(c.userId)}</strong> {c.text}
+          </p>
+        ))}
+      </div>
+      <form
+        className={css.CommentForm}
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => api.comment(table.id, comment)).then((r) => {
+            if (r) setComment('');
+          });
+        }}
+      >
+        <input
+          className={css.Input}
+          maxLength={500}
+          value={comment}
+          placeholder={tr('chess.chat_placeholder', 'Write a comment')}
+          aria-label={tr('table_games.comment', 'Comment')}
+          onChange={(e) => setComment(e.target.value)}
+        />
+        <button
+          type="submit"
+          className={gameIconButton({ variant: 'secondary', size: 'md' })}
+          disabled={busy || !comment.trim()}
+          aria-label={tr('table_games.send', 'Send')}
+        >
+          <Icon size="100" src={Icons.Send} />
+        </button>
+      </form>
+    </>
+  );
+
   const side = (
     <>
       {error && (
@@ -593,35 +644,37 @@ export function ChessTable({ tableId }: { tableId: string }) {
           {error}
         </p>
       )}
-      <div className={css.StatusCard} data-turn={myTurn} aria-live="polite">
-        <div>
-          <p className={css.StatusTitle}>{status}</p>
-          {statusSub && <p className={css.StatusSub}>{statusSub}</p>}
+      <div className={css.Controls}>
+        <div className={css.StatusCard} data-turn={myTurn} aria-live="polite">
+          <div>
+            <p className={css.StatusTitle}>{status}</p>
+            {statusSub && <p className={css.StatusSub}>{statusSub}</p>}
+          </div>
+          {!nav.live && (
+            <button type="button" className={css.SmallButton} onClick={() => nav.go(plies.length)}>
+              {tr('chess.back_to_game', 'Back to the game')}
+            </button>
+          )}
         </div>
-        {!nav.live && (
-          <button type="button" className={css.SmallButton} onClick={() => nav.go(plies.length)}>
-            {tr('chess.back_to_game', 'Back to the game')}
-          </button>
+        {offers}
+        {actions}
+        {finished && isPlayer && !resultOpen && table.result !== 'cancelled' && (
+          <div className={css.ActionRow}>
+            <button type="button" className={css.SmallPrimary} disabled={busy} onClick={rematch}>
+              {table.rematchId
+                ? tr('chess.rematch_join', 'Go to the rematch')
+                : tr('chess.rematch', 'Rematch')}
+            </button>
+            <button
+              type="button"
+              className={css.SmallButton}
+              onClick={() => navigate(getGamesTableGamePath('chess'))}
+            >
+              {tr('chess.new_game', 'New game')}
+            </button>
+          </div>
         )}
       </div>
-      {offers}
-      {actions}
-      {finished && isPlayer && !resultOpen && table.result !== 'cancelled' && (
-        <div className={css.ActionRow}>
-          <button type="button" className={css.SmallPrimary} disabled={busy} onClick={rematch}>
-            {table.rematchId
-              ? tr('chess.rematch_join', 'Go to the rematch')
-              : tr('chess.rematch', 'Rematch')}
-          </button>
-          <button
-            type="button"
-            className={css.SmallButton}
-            onClick={() => navigate(getGamesTableGamePath('chess'))}
-          >
-            {tr('chess.new_game', 'New game')}
-          </button>
-        </div>
-      )}
       <MoveList
         plies={plies}
         ply={nav.ply}
@@ -639,53 +692,14 @@ export function ChessTable({ tableId }: { tableId: string }) {
           names={names}
         />
       )}
-      <section className={css.Card} aria-labelledby="chess-chat">
-        <h3 id="chess-chat" className={css.CardTitle}>
-          {tr('table_games.comments', 'Table comments')}
-        </h3>
-        <div
-          className={css.Comments}
-          role="log"
-          aria-label={tr('table_games.comments', 'Table comments')}
-        >
-          {!table.comments.length && (
-            <p className={css.Muted}>
-              {tr('chess.chat_empty', 'Players and spectators can write here.')}
-            </p>
-          )}
-          {table.comments.map((c) => (
-            <p key={c.id} className={css.Comment}>
-              <strong>{shortName(c.userId)}</strong> {c.text}
-            </p>
-          ))}
-        </div>
-        <form
-          className={css.CommentForm}
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(() => api.comment(table.id, comment)).then((r) => {
-              if (r) setComment('');
-            });
-          }}
-        >
-          <input
-            className={css.Input}
-            maxLength={500}
-            value={comment}
-            placeholder={tr('chess.chat_placeholder', 'Write a comment')}
-            aria-label={tr('table_games.comment', 'Comment')}
-            onChange={(e) => setComment(e.target.value)}
-          />
-          <button
-            type="submit"
-            className={gameIconButton({ variant: 'secondary', size: 'md' })}
-            disabled={busy || !comment.trim()}
-            aria-label={tr('table_games.send', 'Send')}
-          >
-            <Icon size="100" src={Icons.Send} />
-          </button>
-        </form>
-      </section>
+      {!short && (
+        <section className={css.Card} aria-labelledby="chess-chat">
+          <h3 id="chess-chat" className={css.CardTitle}>
+            {commentsTitle}
+          </h3>
+          {comments}
+        </section>
+      )}
     </>
   );
 
@@ -696,6 +710,17 @@ export function ChessTable({ tableId }: { tableId: string }) {
         subtitle={`${speedName(speedOf(table.clock))} · ${clockLabel(table.clock)}`}
         onBack={() => navigate(getGamesTableGamePath('chess'))}
       >
+        {short && (
+          <button
+            type="button"
+            className={gameIconButton({ variant: 'ghost', size: 'md' })}
+            aria-label={commentsTitle}
+            title={commentsTitle}
+            onClick={() => setShowComments(true)}
+          >
+            <Icon size="200" src={Icons.Message} />
+          </button>
+        )}
         <BoardButtons onFlip={() => setFlipped((f) => !f)} onSettings={() => setSettings(true)} />
         <button type="button" className={css.SmallButton} onClick={() => setSwitching(true)}>
           {tr('games.switch.title', 'Switch table')}
@@ -712,6 +737,11 @@ export function ChessTable({ tableId }: { tableId: string }) {
         }
         side={side}
       />
+      {short && showComments && (
+        <GameDialog title={commentsTitle} onClose={() => setShowComments(false)}>
+          {comments}
+        </GameDialog>
+      )}
       {settings && (
         <BoardSettings prefs={prefs} onChange={setPrefs} onClose={() => setSettings(false)} />
       )}

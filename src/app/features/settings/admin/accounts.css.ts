@@ -110,6 +110,42 @@ export const Search = style({
   borderBottom: `1px solid ${color.Surface.ContainerLine}`,
 });
 
+// Contas: the search, the filter and the order above the panel. Wraps under 700px.
+export const Toolbar = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: forgeSpace.S200,
+});
+export const ToolbarSearch = style({ flex: `1 1 ${toRem(220)}`, minWidth: 0 });
+globalStyle(`${Toolbar} [role=radiogroup]`, {
+  flexWrap: 'wrap',
+  '@media': {
+    '(max-width:700px)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(3, minmax(0,1fr))',
+      width: '100%',
+    },
+  },
+});
+globalStyle(`${Toolbar} [role=radio]`, {
+  '@media': { '(max-width:700px)': { minHeight: toRem(44), paddingInline: forgeSpace.S100 } },
+});
+globalStyle(`${Toolbar} > span`, {
+  '@media': { '(max-width:700px)': { flex: '1 1 100%' } },
+});
+globalStyle(`${Toolbar} > span select`, {
+  '@media': { '(max-width:700px)': { width: '100%', height: toRem(44) } },
+});
+
+// "12 of 40", over the list.
+export const Count = style({
+  ...forgeType.caption,
+  color: forgeColor.Text.Secondary,
+  padding: `${forgeSpace.S200} ${forgeSpace.S300}`,
+  borderBottom: `1px solid ${color.Surface.ContainerLine}`,
+});
+
 export const Clear = style({
   border: 0,
   display: 'grid',
@@ -224,6 +260,14 @@ export const Details = style({
     },
   },
 });
+
+// A long details pane scrolls; its parts keep their height instead of being squeezed.
+globalStyle(`${Details} > *`, { flexShrink: 0 });
+
+// A dropdown in a dialog's form: as wide and tall as the fields around it.
+export const FormSelect = style({ display: 'flex', minWidth: 0 });
+globalStyle(`${FormSelect} > span, ${FormSelect} select`, { width: '100%' });
+globalStyle(`${FormSelect} select`, { height: toRem(40) });
 
 // Only when the details cover the list.
 export const Back = style({
@@ -346,3 +390,11 @@ export const Item = style({
   padding: forgeSpace.S300,
   selectors: { '& + &': { borderTop: `1px solid ${color.Surface.ContainerLine}` } },
 });
+
+// A row over the panel (the toolbar, a line of explanation) leaves the panel less height.
+export const Lead = style({});
+globalStyle(`${Lead} + ${Frame} > ${Panel}`, {
+  height: `max(${toRem(384)}, calc(min(${toRem(760)}, 91dvh) - ${toRem(316)}))`,
+});
+// In a stacked item the label's flex size (meant for rows) would become its height.
+globalStyle(`${Item} > ${RowLabel}`, { flex: 'none' });

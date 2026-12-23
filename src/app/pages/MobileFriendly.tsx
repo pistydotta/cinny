@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { useMatch } from 'react-router-dom';
 import { ScreenSize, useScreenSizeContext } from '../hooks/useScreenSize';
+import { useShortScreen } from '../features/games/ui/shortScreen';
 import {
   ABOUT_PATH,
   DIRECT_PATH,
@@ -27,7 +28,12 @@ export function MobileFriendlyClientNav({ children }: MobileFriendlyClientNavPro
   const friendsMatch = useMatch({ path: FRIENDS_PATH, caseSensitive: true, end: true });
   const gamesMatch = useMatch({ path: GAMES_PATH, caseSensitive: true, end: true });
   const aboutMatch = useMatch({ path: ABOUT_PATH, caseSensitive: true, end: true });
+  // A phone held sideways is wider than the mobile breakpoint; a game needs all of it.
+  const gameMatch = useMatch({ path: `${GAMES_PATH}:game/*`, caseSensitive: true });
+  const shortScreen = useShortScreen();
   const ownPage = friendsMatch || gamesMatch || aboutMatch;
+
+  if (gameMatch && shortScreen) return null;
 
   if (
     screenSize === ScreenSize.Mobile &&

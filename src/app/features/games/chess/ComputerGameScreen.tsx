@@ -262,69 +262,71 @@ export function ComputerGameScreen() {
 
   const side = (
     <>
-      <div className={css.StatusCard} data-turn={myTurn} aria-live="polite">
-        <div>
-          <p className={css.StatusTitle}>{status}</p>
-          {statusSub && <p className={css.StatusSub}>{statusSub}</p>}
+      <div className={css.Controls}>
+        <div className={css.StatusCard} data-turn={myTurn} aria-live="polite">
+          <div>
+            <p className={css.StatusTitle}>{status}</p>
+            {statusSub && <p className={css.StatusSub}>{statusSub}</p>}
+          </div>
+          {!nav.live && (
+            <button type="button" className={css.SmallButton} onClick={() => nav.go(plies.length)}>
+              {tr('chess.back_to_game', 'Back to the game')}
+            </button>
+          )}
         </div>
-        {!nav.live && (
-          <button type="button" className={css.SmallButton} onClick={() => nav.go(plies.length)}>
-            {tr('chess.back_to_game', 'Back to the game')}
-          </button>
-        )}
-      </div>
-      <div className={css.ActionRow}>
-        {!outcome && (
-          <button
-            type="button"
-            className={css.SmallButton}
-            disabled={!canTakeBack(game) || thinking}
-            onClick={() => update(takeBack(game))}
-          >
-            <Icon size="100" src={Icons.ArrowGoLeft} />
-            {tr('chess.takeback_short', 'Takeback')}
-          </button>
-        )}
-        {!outcome &&
-          (confirmResign ? (
-            <>
-              <button
-                type="button"
-                className={css.SmallDanger}
-                onClick={() => {
-                  setConfirmResign(false);
-                  update({ ...game, resigned: true });
-                }}
-              >
-                {tr('chess.resign_confirm', 'Yes, resign')}
-              </button>
-              <button
-                type="button"
-                className={css.SmallGhost}
-                onClick={() => setConfirmResign(false)}
-              >
-                {tr('chess.keep', 'Keep playing')}
-              </button>
-            </>
-          ) : (
+        <div className={css.ActionRow}>
+          {!outcome && (
             <button
               type="button"
               className={css.SmallButton}
-              onClick={() => setConfirmResign(true)}
+              disabled={!canTakeBack(game) || thinking}
+              onClick={() => update(takeBack(game))}
             >
-              <Icon size="100" src={Icons.Flag} />
-              {tr('chess.resign', 'Resign')}
+              <Icon size="100" src={Icons.ArrowGoLeft} />
+              {tr('chess.takeback_short', 'Takeback')}
             </button>
-          ))}
-        {outcome && (
-          <button
-            type="button"
-            className={css.SmallPrimary}
-            onClick={() => newGame(other(myColor))}
-          >
-            {tr('chess.new_game', 'New game')}
-          </button>
-        )}
+          )}
+          {!outcome &&
+            (confirmResign ? (
+              <>
+                <button
+                  type="button"
+                  className={css.SmallDanger}
+                  onClick={() => {
+                    setConfirmResign(false);
+                    update({ ...game, resigned: true });
+                  }}
+                >
+                  {tr('chess.resign_confirm', 'Yes, resign')}
+                </button>
+                <button
+                  type="button"
+                  className={css.SmallGhost}
+                  onClick={() => setConfirmResign(false)}
+                >
+                  {tr('chess.keep', 'Keep playing')}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className={css.SmallButton}
+                onClick={() => setConfirmResign(true)}
+              >
+                <Icon size="100" src={Icons.Flag} />
+                {tr('chess.resign', 'Resign')}
+              </button>
+            ))}
+          {outcome && (
+            <button
+              type="button"
+              className={css.SmallPrimary}
+              onClick={() => newGame(other(myColor))}
+            >
+              {tr('chess.new_game', 'New game')}
+            </button>
+          )}
+        </div>
       </div>
       <MoveList
         plies={plies}

@@ -1,4 +1,5 @@
 import { style } from '@vanilla-extract/css';
+import { SHORT_SCREEN } from '../../ui/shortScreen';
 import { game } from '../../ui/gameTheme.css';
 import { tint } from '../../ui/tint';
 import { forgeRadius } from '../../../forge-theme/tokens';
@@ -50,6 +51,7 @@ export const InfoLabel = style({
 });
 
 export const InfoValue = style({
+  '@media': { [SHORT_SCREEN]: { whiteSpace: 'normal' } },
   fontSize: 14,
   fontWeight: 700,
   fontVariantNumeric: 'tabular-nums',
@@ -58,13 +60,23 @@ export const InfoValue = style({
 });
 
 export const InfoSub = style({
+  '@media': { [SHORT_SCREEN]: { whiteSpace: 'normal' } },
   fontSize: 11,
   color: MUTED,
   fontVariantNumeric: 'tabular-nums',
   whiteSpace: 'nowrap',
 });
 
+export const Numbers = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gap: 8,
+});
+
 export const InfoButton = style({
+  '@media': {
+    [SHORT_SCREEN]: { display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 8px' },
+  },
   flex: '0 0 auto',
   alignSelf: 'center',
   height: 30,
@@ -116,7 +128,10 @@ export const Coach = style({
   color: INK,
   maxHeight: '34%',
   overflowY: 'auto',
-  '@media': { [MOBILE]: { padding: '8px 12px', gap: 6 } },
+  '@media': {
+    [MOBILE]: { padding: '8px 12px', gap: 6 },
+    [SHORT_SCREEN]: { maxHeight: '100%', padding: 12 },
+  },
 });
 
 export const CoachHead = style({
@@ -139,6 +154,7 @@ export const CoachAction = style({ fontSize: 15, fontWeight: 700 });
 export const CoachReason = style({ flex: '1 1 240px', fontSize: 12.5, color: '#bdb9ae' });
 
 export const CoachToggle = style({
+  '@media': { [SHORT_SCREEN]: { minHeight: 44 } },
   marginLeft: 'auto',
   padding: '2px 8px',
   border: 'none',
@@ -173,6 +189,7 @@ export const MetricLabel = style({ color: MUTED });
 export const Sizes = style({ display: 'flex', flexWrap: 'wrap', gap: 6 });
 
 export const Size = style({
+  '@media': { [SHORT_SCREEN]: { minHeight: 44 } },
   display: 'inline-flex',
   flexDirection: 'column',
   alignItems: 'center',

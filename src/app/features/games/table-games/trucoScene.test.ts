@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { hasScene, trucoScene } from './trucoScene';
+import { hasScene, phoneScene, trucoScene } from './trucoScene';
+
+describe('phoneScene', () => {
+  it.each([
+    [740, 290],
+    [892, 332],
+  ])('reserves room for the score, hand and decisions at %i × %i', (width, height) => {
+    const scene = phoneScene(width, height, 4, 2);
+    const photo = trucoScene(width, Math.max(320, height), 4, 2);
+    expect(scene).toMatchObject({
+      left: photo.left,
+      top: photo.top,
+      width: photo.width,
+      height: photo.height,
+    });
+    const [across, right, me, left] = scene.seats;
+    expect(across.y).toBeGreaterThan(22);
+    expect(left.x - 42).toBeGreaterThan(126);
+    expect(right.x + 42).toBeLessThan(width * 0.7);
+    expect(me.y).toBeGreaterThan(left.y);
+    expect(scene.vira.x + scene.viraCard * 1.65).toBeLessThan(width * 0.7);
+    const handTop = height - 12 + scene.handDrop - scene.handCard * 1.4;
+    expect(scene.played[2].y + (scene.card + 13) * 0.62 + 12).toBeLessThan(handTop);
+  });
+});
 
 describe('trucoScene', () => {
   it('only seats two or four players at the bar', () => {

@@ -3,6 +3,8 @@ import {
   HierarchyRoom,
   isAlwaysJoined,
   isAwaitingAutoJoin,
+  JoinAttempts,
+  MAX_REJOINS,
   roomsToAutoJoin,
   shouldSkipAutoJoin,
 } from './spaceAutoJoin';
@@ -102,5 +104,26 @@ describe('isAwaitingAutoJoin', () => {
   it('never waits for a room outside the space', () => {
     expect(isAwaitingAutoJoin('!other', '!space', children, state([], ['!other']))).toBe(false);
     expect(isAwaitingAutoJoin(undefined, '!space', children, state([], []))).toBe(false);
+  });
+});
+
+describe('JoinAttempts', () => {
+  it('tries a room again after a kick, as a reload would', () => {
+    const attempts = new JoinAttempts();
+    attempts.add('!voice');
+    expect(attempts.has('!voice')).toBe(true);
+    expect(attempts.lost('!voice')).toBe(true);
+    expect(attempts.has('!voice')).toBe(false);
+  });
+
+  it('stops after a few kicks, so a room that keeps removing you does not loop', () => {
+    const attempts = new JoinAttempts();
+    for (let i = 0; i < MAX_REJOINS; i += 1) {
+      attempts.add('!voice');
+      expect(attempts.lost('!voice')).toBe(true);
+    }
+    expect(attempts.lost('!voice')).toBe(false);
+    expect(attempts.has('!voice')).toBe(true);
+    expect(attempts.lost('!other')).toBe(true);
   });
 });

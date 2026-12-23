@@ -2,7 +2,8 @@ import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { game, LobbyScope, StageScope } from '../ui/gameTheme.css';
 import { tint } from '../ui/tint';
-import { gameButton } from '../ui/gameUi.css';
+import { SHORT_SCREEN } from '../ui/shortScreen';
+import { gameButton, TopBar } from '../ui/gameUi.css';
 import { forgeInset, forgeRadius, forgeType } from '../../forge-theme/tokens';
 import { forgeStage } from '../../forge-theme/palette';
 
@@ -27,12 +28,29 @@ const page = {
 
 // The lobby, practice and tournament setup follow the theme; the table is the stage.
 export const Page = style([LobbyScope, page]);
-export const TablePage = style([StageScope, page]);
+export const TablePage = style([
+  StageScope,
+  page,
+  {
+    '@media': {
+      [SHORT_SCREEN]: {
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr) auto',
+        gridTemplateRows: 'auto minmax(0, 1fr)',
+      },
+    },
+  },
+]);
+// The back button, reconnect notice and action errors span the table and its controls.
+globalStyle(`${TablePage} > ${TopBar}, ${TablePage} > p`, {
+  '@media': { [SHORT_SCREEN]: { gridColumn: '1 / -1' } },
+});
 
 /** Text next to an icon that is dropped on narrow screens. */
 export const WideOnly = style({
   '@media': {
     'screen and (max-width: 600px)': { display: 'none' },
+    [SHORT_SCREEN]: { display: 'none' },
   },
 });
 
@@ -51,10 +69,12 @@ export const TableArea = style({
   justifyContent: 'center',
   padding: '8px 16px',
   containerType: 'size',
+  '@media': { [SHORT_SCREEN]: { gridArea: '2 / 1', padding: 0 } },
 });
 
 export const StageWrap = style({
   width: 'min(100cqw, 160cqh)',
+  '@media': { [SHORT_SCREEN]: { width: 'min(100cqw, 190cqh)', height: 'min(100cqh, 72cqw)' } },
   selectors: {
     '&[data-layout="portrait"]': { width: 'min(100cqw, 62.5cqh)' },
   },
@@ -76,6 +96,7 @@ export const Dialog = style({
   maxHeight: '100%',
   overflowY: 'auto',
   padding: 24,
+  '@media': { [SHORT_SCREEN]: { padding: 16, gap: 12 } },
   borderRadius: forgeRadius.card,
   backgroundColor: game.Raised,
   color: game.Ink,

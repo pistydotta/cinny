@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Segmented } from '../../forge-theme/Segmented';
+import { useGameBack, useGameScreen } from '../../android-app/useGameScreen';
 import { tr } from '../../translation/tr';
 import { GameDialog } from '../ui/GameDialog';
 import { GameTopBar } from '../ui/GameTopBar';
@@ -152,6 +153,11 @@ function MatchScreen({
     if (runnerRef.current && !ended) runnerRef.current.setPaused(true);
     else onExit();
   };
+  useGameScreen(
+    ended || hud?.paused ? ['immersive', 'landscape'] : ['immersive', 'landscape', 'awake']
+  );
+  // The app's back gesture does the same, and never leaves by itself.
+  useGameBack(!!hud && !ended, () => (subsOpen ? setSubsOpen(false) : back()));
 
   return (
     <div className={`${css.Page} ${StageScope}`}>
@@ -280,6 +286,8 @@ export function FootballGame({
   const [keys, setKeys] = useState<KeySets>(loadKeys);
   const [graphics, setGraphics] = useState<Graphics>(loadGraphics);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  // Over a match, back closes the options and not the match under them.
+  useGameBack(optionsOpen && (seed !== undefined || !!matchId), () => setOptionsOpen(false));
   const changeKeys = (k: KeySets) => {
     setKeys(k);
     saveKeys(k);

@@ -17,6 +17,18 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-games-on-phones',
+    items: () => [
+      {
+        title: tr('whats_new.games_phone_title', 'Games fit your phone'),
+        body: tr(
+          'whats_new.games_phone_body',
+          'Poker, Truco, Fodinha and chess now fit a phone held sideways: the table is bigger, and your cards and buttons are always on the screen. With the new Android app, games also hide the phone’s bars and the screen stays on while you play.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-guests',
     items: () => [
       {

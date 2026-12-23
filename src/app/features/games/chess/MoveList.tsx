@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Icons } from 'folds';
 import { tr } from '../../translation/tr';
 import { gameIconButton } from '../ui/gameUi.css';
+import { useShortScreen } from '../ui/shortScreen';
 import { Judgement, Ply } from './chessLogic';
 import * as css from './chess.css';
 
@@ -56,21 +57,30 @@ export function MoveList({
   result?: string;
 }) {
   const list = useRef<HTMLDivElement>(null);
+  const short = useShortScreen();
   // Keeps the current move in view by scrolling the list only (scrollIntoView would move the
   // page too, which on a phone takes the board off screen).
   useEffect(() => {
     const box = list.current;
-    if (!box) return;
-    const current = box.querySelector<HTMLElement>('[aria-current="true"]');
-    if (!current || ply === plies.length) {
-      box.scrollTop = box.scrollHeight;
-      return;
-    }
-    const top = current.offsetTop;
-    if (top < box.scrollTop) box.scrollTop = top;
-    else if (top + current.offsetHeight > box.scrollTop + box.clientHeight)
-      box.scrollTop = top + current.offsetHeight - box.clientHeight;
-  }, [ply, plies.length]);
+    if (!box) return undefined;
+    const showMove = () => {
+      const current = box.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!current || ply === plies.length) {
+        box.scrollTop = box.scrollHeight;
+        return;
+      }
+      const top = current.offsetTop;
+      if (top < box.scrollTop) box.scrollTop = top;
+      else if (top + current.offsetHeight > box.scrollTop + box.clientHeight)
+        box.scrollTop = top + current.offsetHeight - box.clientHeight;
+    };
+    showMove();
+    // Offers and the review can shorten the list without changing the current move.
+    if (!short) return undefined;
+    const observer = new ResizeObserver(showMove);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [ply, plies.length, short]);
 
   const rows: number[] = [];
   for (let i = 0; i < plies.length; i += 2) rows.push(i);
@@ -104,8 +114,9 @@ export function MoveList({
             {cell(i + 1)}
           </div>
         ))}
-        {result && <p className={css.MovesResult}>{result}</p>}
+        {!short && result && <p className={css.MovesResult}>{result}</p>}
       </div>
+      {short && result && <p className={css.MovesResult}>{result}</p>}
       <div className={css.NavRow}>
         {(
           [

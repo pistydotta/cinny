@@ -20,6 +20,7 @@ import { turnTimerFor } from './turnTimer';
 import { formatChips, PokerAction } from './types';
 import { useTable } from './useTable';
 import * as css from './pokerPage.css';
+import { useShortScreen } from '../ui/shortScreen';
 import { GameTopBar, GameWallet } from '../ui/GameTopBar';
 import { tr } from '../../translation/tr';
 import { PokerPreferences, readPreferences, savePreferences } from './controls/preferences';
@@ -28,7 +29,7 @@ import { makePreAction, PreAction, PreActionKind, takePreAction } from './contro
 import { usePokerSounds } from './controls/usePokerSounds';
 import { PokerSettings } from './controls/PokerSettings';
 import { TournamentBar, TournamentDetails } from './tournament/TournamentBar';
-import { CoachStrip, useCoachHidden } from './tournament/CoachStrip';
+import { CoachStrip, hasCoachContent, useCoachHidden } from './tournament/CoachStrip';
 import {
   AbandonDialog,
   ReportDialog,
@@ -69,7 +70,8 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
 
   const [layout, setLayout] = useState<TableLayout>('landscape');
   const [pickedSeat, setPickedSeat] = useState<number>();
-  const [showHistory, setShowHistory] = useState(false);
+  const short = useShortScreen();
+  const [drawer, setDrawer] = useState<'history' | 'details' | 'coach'>();
   const [showInvite, setShowInvite] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -78,7 +80,6 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
   const [preferences, setPreferences] = useState(readPreferences);
   const [showSounds, setShowSounds] = useState(false);
   const [preAction, setPreAction] = useState<PreAction | null>(null);
-  const [showDetails, setShowDetails] = useState(false);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [watching, setWatching] = useState(false);
   const [coachHidden, setCoachHidden] = useCoachHidden();
@@ -97,7 +98,7 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
   useEffect(() => {
     changeQueue(null);
   }, [tableId, changeQueue]);
-  const areaRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   const inFlight = useRef(createInFlight()).current;
 
   useEffect(() => {
@@ -110,7 +111,8 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
   }, [closed, refreshCredits]);
 
   useEffect(() => {
-    const area = areaRef.current;
+    // The space left below the header changes on each decision. Only the page decides orientation.
+    const area = pageRef.current;
     if (!area) return undefined;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
@@ -319,7 +321,29 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
 
   let title = view?.name;
   if (view?.kind === 'practice') title = tr('games.lobby.practice', 'Practice');
-  if (tournament) title = tournamentTitle(tournament.field);
+  if (tournament)
+    title = short ? tr('tourney.title', 'Tournament') : tournamentTitle(tournament.field);
+
+  const coach = view && hasCoachContent(view) && (
+    <CoachStrip
+      view={view}
+      format={(chips) => formatAmount(chips, preferences.unit, view.bigBlind)}
+      disabled={actionPending || !connected}
+      hidden={coachHidden}
+      onHidden={setCoachHidden}
+      onPick={(amount) => setSuggestedRaise((last) => ({ amount, pick: (last?.pick ?? 0) + 1 }))}
+    />
+  );
+  const tournamentBar = view && tournament && tournament.status !== 'registering' && (
+    <TournamentBar
+      view={view}
+      tournament={tournament}
+      heroId={userId}
+      compact={short}
+      detailsOpen={drawer === 'details'}
+      onDetails={() => setDrawer(drawer === 'details' ? undefined : 'details')}
+    />
+  );
 
   let subtitle = '';
   if (view) {
@@ -335,15 +359,28 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
   return (
     <div
       className={css.TablePage}
+      ref={pageRef}
       onPointerDownCapture={() => pokerAudio.unlock()}
       onKeyDownCapture={() => pokerAudio.unlock()}
     >
       <GameTopBar title={title} subtitle={subtitle} onBack={onBack}>
+        {short && tournamentBar}
+        {short && coach && (
+          <button
+            type="button"
+            className={css.IconButton}
+            aria-pressed={drawer === 'coach'}
+            onClick={() => setDrawer(drawer === 'coach' ? undefined : 'coach')}
+          >
+            {tr('tourney.coach.title', 'Coach')}
+          </button>
+        )}
         <GameWallet
           value={formatChips(balance ?? 0)}
           extra={
             seated &&
             !tournament &&
+            !short &&
             tr('games.wallet.at_table', '{{chips}} at the table', {
               chips: formatAmount(
                 me.stack + (view?.pendingChips ?? 0),
@@ -400,11 +437,8 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
         <button
           type="button"
           className={css.IconButton}
-          aria-pressed={showHistory}
-          onClick={() => {
-            setShowDetails(false);
-            setShowHistory((v) => !v);
-          }}
+          aria-pressed={drawer === 'history'}
+          onClick={() => setDrawer(drawer === 'history' ? undefined : 'history')}
           aria-label={tr('games.table.history', 'Table history')}
         >
           <Icon size="200" src={Icons.RecentClock} />
@@ -439,20 +473,9 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
         </p>
       )}
 
-      {view && tournament && tournament.status !== 'registering' && (
-        <TournamentBar
-          view={view}
-          tournament={tournament}
-          heroId={userId}
-          detailsOpen={showDetails}
-          onDetails={() => {
-            setShowHistory(false);
-            setShowDetails((v) => !v);
-          }}
-        />
-      )}
+      {!short && tournamentBar}
 
-      <div className={css.TableArea} ref={areaRef}>
+      <div className={css.TableArea}>
         {view && (
           <div className={css.StageWrap} data-layout={layout}>
             <PokerTable
@@ -471,8 +494,11 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
           </div>
         )}
 
-        {view && showHistory && <HistoryDrawer log={view.log} />}
-        {tournament && showDetails && !showHistory && <TournamentDetails tournament={tournament} />}
+        {view && drawer === 'history' && <HistoryDrawer log={view.log} />}
+        {view && tournament && drawer === 'details' && (
+          <TournamentDetails view={view} tournament={tournament} heroId={userId} compact={short} />
+        )}
+        {short && coach && drawer === 'coach' && <div className={css.Drawer}>{coach}</div>}
 
         {!view && (
           <div className={css.Overlay}>
@@ -598,18 +624,7 @@ export function TableScreen({ tableId, onBack, onNewTournament, onOpenTable }: T
         </p>
       )}
 
-      {view && tournament?.me?.coach && (
-        <CoachStrip
-          view={view}
-          format={(chips) => formatAmount(chips, preferences.unit, view.bigBlind)}
-          disabled={actionPending || !connected}
-          hidden={coachHidden}
-          onHidden={setCoachHidden}
-          onPick={(amount) =>
-            setSuggestedRaise((last) => ({ amount, pick: (last?.pick ?? 0) + 1 }))
-          }
-        />
-      )}
+      {!short && coach}
 
       {view && me && (
         <ActionBar

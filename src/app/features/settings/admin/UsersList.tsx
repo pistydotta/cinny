@@ -12,7 +12,15 @@ import {
 } from '../../admin/adminApi';
 import { tr } from '../../translation/tr';
 import { AccountAvatar, AccountDetails, Action } from './AccountDetails';
-import { sortAccounts, accountStatus, AccountStatus } from './accountRules';
+import {
+  sortAccounts,
+  accountStatus,
+  matchesAccountFilter,
+  AccountFilter,
+  AccountSort,
+} from './accountRules';
+import { Segmented } from '../../forge-theme/Segmented';
+import { Select } from '../../forge-theme/Select';
 import { CreateAccountDialog } from './CreateAccountDialog';
 import * as css from './accounts.css';
 
@@ -60,7 +68,8 @@ export function UsersList({ role }: { role: AdminRole }) {
   const [users, setUsers] = useState<ManagedUser[]>();
   const [loadError, setLoadError] = useState<string>();
   const [filter, setFilter] = useState('');
-  const [status, setStatus] = useState<AccountStatus>('all');
+  const [show, setShow] = useState<AccountFilter>('all');
+  const [sortBy, setSortBy] = useState<AccountSort>('name');
   const previousRow = useRef<HTMLButtonElement | null>(null);
   const [selectedId, setSelectedId] = useState<string>();
   const [creating, setCreating] = useState(false);
@@ -96,10 +105,9 @@ export function UsersList({ role }: { role: AdminRole }) {
   );
 
   const shown = sortAccounts(
-    users?.filter(
-      (user) =>
-        (status === 'all' || status === accountStatus(user)) && matchesUserFilter(user, filter)
-    ) ?? []
+    users?.filter((user) => matchesAccountFilter(user, show) && matchesUserFilter(user, filter)) ??
+      [],
+    sortBy
   );
   const selected = users?.find((user) => user.userId === selectedId);
 
@@ -117,59 +125,70 @@ export function UsersList({ role }: { role: AdminRole }) {
         <Text size="B300">{tr('admin.create.title', 'Create account')}</Text>
       </Button>
 
+      <div className={`${css.Toolbar} ${css.Lead}`}>
+        <div className={css.ToolbarSearch}>
+          <Input
+            size="400"
+            variant="Background"
+            after={
+              filter && (
+                <button
+                  type="button"
+                  aria-label={tr('admin.accounts.clear', 'Clear search')}
+                  className={css.Clear}
+                  onClick={() => setFilter('')}
+                >
+                  <X size={16} />
+                </button>
+              )
+            }
+            radii="300"
+            before={<Icon size="50" src={Icons.Search} />}
+            placeholder={tr('admin.accounts.search', 'Search by name, ID or role')}
+            aria-label={tr('admin.accounts.search_label', 'Search accounts')}
+            value={filter}
+            onChange={(evt) => {
+              setFilter(evt.currentTarget.value);
+              setSelectedId(undefined);
+            }}
+          />
+        </div>
+        <Segmented<AccountFilter>
+          label={tr('admin.accounts.show', 'Show')}
+          value={show}
+          onChange={(value) => {
+            setShow(value);
+            setSelectedId(undefined);
+          }}
+          options={[
+            { value: 'all', name: tr('admin.accounts.show_all', 'All') },
+            { value: 'user', name: tr('admin.accounts.users', 'Users') },
+            { value: 'admin', name: tr('admin.accounts.admins', 'Admins') },
+            { value: 'superadmin', name: tr('admin.accounts.superadmins', 'Superadmins') },
+            { value: 'blocked', name: tr('admin.accounts.blocked', 'Blocked') },
+          ]}
+        />
+        <Select<AccountSort>
+          label={tr('admin.accounts.sort', 'Sort by')}
+          value={sortBy}
+          onChange={setSortBy}
+          options={[
+            { value: 'name', name: tr('admin.accounts.sort_name', 'Name') },
+            { value: 'created', name: tr('admin.accounts.sort_created', 'Newest accounts') },
+            { value: 'seen', name: tr('admin.accounts.sort_seen', 'Last seen') },
+          ]}
+        />
+      </div>
+
       <div className={css.Frame}>
         <div className={css.Panel} data-open={!!selected}>
           <div className={css.ListColumn}>
-            <div className={css.Search}>
-              <Input
-                size="400"
-                variant="Background"
-                after={
-                  filter && (
-                    <button
-                      type="button"
-                      aria-label={tr('admin.accounts.clear', 'Clear search')}
-                      className={css.Clear}
-                      onClick={() => setFilter('')}
-                    >
-                      <X size={16} />
-                    </button>
-                  )
-                }
-                radii="300"
-                before={<Icon size="50" src={Icons.Search} />}
-                placeholder={tr('admin.accounts.search', 'Search by name, ID or role')}
-                aria-label={tr('admin.accounts.search_label', 'Search accounts')}
-                value={filter}
-                onChange={(evt) => {
-                  setFilter(evt.currentTarget.value);
-                  setSelectedId(undefined);
-                }}
-              />
-              <div className={css.Filter}>
-                <select
-                  aria-label={tr('admin.accounts.filter', 'Account status')}
-                  value={status}
-                  onChange={(event) => {
-                    setStatus(event.currentTarget.value as AccountStatus);
-                    setSelectedId(undefined);
-                  }}
-                >
-                  <option value="all">{tr('admin.accounts.all', 'All accounts')}</option>
-                  <option value="active">{tr('admin.accounts.active', 'Active')}</option>
-                  <option value="locked">{tr('admin.accounts.locked', 'Locked')}</option>
-                  <option value="deactivated">
-                    {tr('admin.accounts.deactivated', 'Deactivated')}
-                  </option>
-                </select>
-                <span role="status">
-                  {users &&
-                    tr('admin.accounts.count', '{{shown}} of {{total}}', {
-                      shown: shown.length,
-                      total: users.length,
-                    })}
-                </span>
-              </div>
+            <div className={css.Count} role="status">
+              {users &&
+                tr('admin.accounts.count', '{{shown}} of {{total}}', {
+                  shown: shown.length,
+                  total: users.length,
+                })}
             </div>
             {loadError && (
               <Text size="T200" style={{ color: color.Critical.Main, padding: config.space.S300 }}>
@@ -190,7 +209,7 @@ export function UsersList({ role }: { role: AdminRole }) {
                   fill="Soft"
                   onClick={() => {
                     setFilter('');
-                    setStatus('all');
+                    setShow('all');
                   }}
                 >
                   <Text size="B300">{tr('admin.accounts.reset', 'Clear filters')}</Text>
@@ -244,7 +263,7 @@ export function UsersList({ role }: { role: AdminRole }) {
           role={role}
           onCreated={(userId) => {
             setFilter('');
-            setStatus('all');
+            setShow('all');
             setSelectedId(userId);
             load();
           }}

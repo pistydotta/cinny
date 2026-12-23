@@ -2,11 +2,12 @@ import React, {
   ClipboardEventHandler,
   FormEventHandler,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from 'react';
 import { Button, Spinner, Text, TextArea, color } from 'folds';
-import { ImagePlus, Send, X } from 'lucide-react';
+import { CircleCheck, ImagePlus, Send, X } from 'lucide-react';
 import { Segmented } from '../forge-theme/Segmented';
 import { TipIconButton } from '../tooltips/TipIconButton';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
@@ -102,6 +103,38 @@ export function FeedbackForm() {
 
   const typeLabel = tr('feedback.type', 'Type');
   const form = useRef<HTMLFormElement>(null);
+  // The send button is gone once sent: keep the keyboard where the next step is.
+  const another = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (sent) another.current?.focus();
+  }, [sent]);
+
+  // Sent: the thanks replaces the form, so an empty form with a faded button doesn't read as
+  // something still to do.
+  if (sent) {
+    return (
+      <div className={css.Sent} role="status">
+        <CircleCheck className={css.SentIcon} size={32} strokeWidth={1.75} aria-hidden />
+        <div className={css.SentText}>
+          <strong>{tr('feedback.sent_title', 'Sent. Thank you!')}</strong>
+          <span className={css.Hint}>
+            {tr('feedback.sent_body', 'The admins read everything that arrives here.')}
+          </span>
+        </div>
+        <Button
+          size="300"
+          radii="300"
+          variant="Secondary"
+          fill="Soft"
+          outlined
+          ref={another}
+          onClick={() => setSent(false)}
+        >
+          <Text size="B300">{tr('feedback.send_another', 'Send another')}</Text>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -229,17 +262,13 @@ export function FeedbackForm() {
             ? tr('feedback.drop', 'Drop the image here')
             : tr('feedback.drop_hint', 'or drag or paste one here')}
         </span>
-        {sent && (
-          <Text role="status" size="T300" style={{ color: color.Success.Main }}>
-            {tr('feedback.sent', 'Sent. Thank you.')}
-          </Text>
-        )}
         <Button
           type="submit"
           className={css.Send}
           size="300"
           radii="300"
           variant="Primary"
+          fill="Solid"
           disabled={sending || !body.trim()}
           before={
             sending ? (

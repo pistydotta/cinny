@@ -1,4 +1,5 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
+import { SHORT_SCREEN } from '../../ui/shortScreen';
 import { game } from '../../ui/gameTheme.css';
 import { tint } from '../../ui/tint';
 
@@ -55,6 +56,7 @@ export const Stage = style({
   position: 'relative',
   width: '100%',
   aspectRatio: '16 / 10',
+  '@media': { [SHORT_SCREEN]: { height: '100%', aspectRatio: 'auto' } },
   containerType: 'size',
   userSelect: 'none',
   fontFamily: 'InterVariable, Inter, system-ui, sans-serif',
@@ -107,6 +109,7 @@ export const Felt = style({
 });
 
 export const FeltLogo = style({
+  '@media': { [SHORT_SCREEN]: { display: 'none' } },
   position: 'absolute',
   left: '50%',
   top: '69%',
@@ -123,6 +126,7 @@ export const FeltLogo = style({
 });
 
 export const Board = style({
+  '@media': { [SHORT_SCREEN]: { vars: { '--card-w': 'min(10.6cqh, 7cqw)' } } },
   position: 'absolute',
   left: '50%',
   top: '47%',
@@ -144,6 +148,7 @@ export const BoardSlot = style({
 });
 
 export const Pot = style({
+  '@media': { [SHORT_SCREEN]: { fontSize: 'clamp(12px, 4cqh, 16px)' } },
   position: 'absolute',
   left: 'var(--pot-x)',
   top: 'var(--pot-y)',
@@ -175,6 +180,9 @@ export const PotAmount = style({
 });
 
 export const ResultBanner = style({
+  '@media': {
+    [SHORT_SCREEN]: { fontSize: 12, maxWidth: '60%', overflow: 'hidden', textOverflow: 'ellipsis' },
+  },
   position: 'absolute',
   left: '50%',
   top: '61%',
@@ -202,6 +210,26 @@ export const ResultHighlight = style({
 /* ---------- Seats ---------- */
 
 export const Seat = style({
+  '@media': {
+    [SHORT_SCREEN]: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'end',
+      justifyContent: 'center',
+      columnGap: 4,
+      rowGap: 2,
+      width: '18cqw',
+      maxWidth: 110,
+      selectors: {
+        '[data-seats] &': {
+          vars: { '--avatar': 'min(8cqh, 5cqw)', '--card-w': 'min(6.4cqh, 4.3cqw)' },
+        },
+        '[data-seats] &[data-hero="true"]': { vars: { '--card-w': 'min(10cqh, 7cqw)' } },
+        '&[data-turn="true"]': { transform: 'translate(-50%,-50%)' },
+        '&[data-folded="true"]': { opacity: 0.8 },
+      },
+    },
+  },
   position: 'absolute',
   transform: 'translate(-50%, -50%)',
   display: 'flex',
@@ -229,6 +257,7 @@ export const Seat = style({
 });
 
 export const EmptySeat = style({
+  '@media': { [SHORT_SCREEN]: { width: 44, height: 44, fontSize: 12 } },
   position: 'absolute',
   transform: 'translate(-50%, -50%)',
   width: '9cqmin',
@@ -261,6 +290,14 @@ export const HostMark = style({
 });
 
 export const SeatCards = style({
+  '@media': {
+    [SHORT_SCREEN]: {
+      position: 'static',
+      transform: 'none',
+      gap: 3,
+      selectors: { '&[data-revealed="true"]': { vars: { '--card-w': 'min(8cqh, 5.2cqw)' } } },
+    },
+  },
   position: 'absolute',
   // Cards peek out above the avatar; 100% is the height of the seat (avatar + name plate).
   bottom: 'calc(100% - var(--avatar) * 0.35)',
@@ -276,6 +313,7 @@ export const SeatCards = style({
 });
 
 export const SeatCard = style({
+  '@media': { [SHORT_SCREEN]: { margin: 0 } },
   margin: '0 calc(var(--card-w) * -0.18)',
   selectors: {
     '&:first-child': { vars: { '--rot': '-7deg' }, transform: 'rotate(-7deg)' },
@@ -284,6 +322,7 @@ export const SeatCard = style({
 });
 
 export const AvatarWrap = style({
+  '@media': { [SHORT_SCREEN]: { selectors: { '[data-hero="true"] &': { display: 'none' } } } },
   position: 'relative',
   width: 'var(--avatar)',
   height: 'var(--avatar)',
@@ -346,6 +385,13 @@ export const TimerCircle = style({
 });
 
 export const Plate = style({
+  '@media': {
+    [SHORT_SCREEN]: {
+      marginTop: 0,
+      width: '100%',
+      selectors: { '[data-seats] &': { padding: '2px 3px', minWidth: 0 } },
+    },
+  },
   position: 'relative',
   zIndex: 2,
   marginTop: 'calc(var(--avatar) * -0.16)',
@@ -368,6 +414,7 @@ export const Plate = style({
 });
 
 export const TurnTag = style({
+  '@media': { [SHORT_SCREEN]: { display: 'none' } },
   position: 'absolute',
   left: '50%',
   bottom: '100%',
@@ -388,6 +435,7 @@ export const TurnTag = style({
 });
 
 export const PlateName = style({
+  '@media': { [SHORT_SCREEN]: { fontSize: 'clamp(11px, 4cqh, 14px)', maxWidth: '100%' } },
   fontSize: '1.75cqmin',
   fontWeight: 600,
   color: 'rgba(255,255,255,0.88)',
@@ -401,6 +449,7 @@ export const PlateName = style({
 });
 
 export const PlateStack = style({
+  '@media': { [SHORT_SCREEN]: { fontSize: 'clamp(12px, 4.2cqh, 15px)', whiteSpace: 'nowrap' } },
   fontSize: '2cqmin',
   fontWeight: 800,
   color: GOLD,
@@ -411,6 +460,14 @@ export const PlateStack = style({
 });
 
 export const HandName = style({
+  '@media': {
+    [SHORT_SCREEN]: {
+      fontSize: 10,
+      maxWidth: '24cqw',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    },
+  },
   position: 'absolute',
   top: '100%',
   left: '50%',
@@ -429,6 +486,9 @@ export const HandName = style({
 });
 
 export const ActionBadge = style({
+  '@media': {
+    [SHORT_SCREEN]: { top: '100%', fontSize: 10, letterSpacing: 0, textTransform: 'none' },
+  },
   position: 'absolute',
   top: '-1.5cqmin',
   left: '50%',
@@ -473,6 +533,7 @@ export const WinAmount = style({
 });
 
 export const DealerButton = style({
+  '@media': { [SHORT_SCREEN]: { width: 15, height: 15, fontSize: 10 } },
   position: 'absolute',
   transform: 'translate(-50%, -50%)',
   width: '3.4cqmin',
@@ -516,6 +577,7 @@ export const Bet = style({
 });
 
 export const BetAmount = style({
+  '@media': { [SHORT_SCREEN]: { fontSize: 'clamp(11px, 3.8cqh, 14px)' } },
   padding: '0.2cqmin 1cqmin',
   borderRadius: '9999px',
   background: 'rgba(0,0,0,0.55)',

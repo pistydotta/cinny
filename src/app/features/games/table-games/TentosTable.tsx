@@ -20,7 +20,8 @@ import {
   turnMs,
 } from './tentosView';
 import { GamePlayer, GameTable, TableCard, TrucoResponse, TrucoTrick } from './types';
-import { hasScene, OWN_CARD, trucoScene } from './trucoScene';
+import { hasScene, OWN_CARD, phoneScene, trucoScene } from './trucoScene';
+import { useShortScreen } from '../ui/shortScreen';
 import * as css from './tentos.css';
 import { gameName } from './text';
 import * as ui from '../ui/gameUi.css';
@@ -159,7 +160,7 @@ function TrucoCall({
   return (
     <section className={css.TrucoCall} aria-label={title}>
       <div className={css.TrucoCallHeader}>
-        <div role="status">
+        <div role="status" title={title}>
           <strong>{title}</strong>
           <span className={css.TrucoCallDetail}>
             {tr('table_games.raise_points', '{{n}} points', { n: pending.value })} · {instruction}
@@ -511,7 +512,12 @@ function Seat({ table, player, seat, name, avatar, style }: SeatProps) {
   const backs = truco ? 0 : left;
   const pips = truco ? left : 0;
   return (
-    <div className={css.Seat} style={style} data-out={player.eliminated}>
+    <div
+      className={css.Seat}
+      style={style}
+      data-out={player.eliminated}
+      data-across={seat === (Math.max(table.mySeat, 0) + table.capacity / 2) % table.capacity}
+    >
       {shown && (
         <div className={css.SeatCards}>
           {shown.map((card) => (
@@ -558,7 +564,9 @@ function Seat({ table, player, seat, name, avatar, style }: SeatProps) {
           </svg>
         )}
       </div>
-      <div className={css.SeatName}>{hero ? tr('table_games.you', 'You') : name}</div>
+      <div className={css.SeatName} title={name}>
+        {hero ? tr('table_games.you', 'You') : name}
+      </div>
       {sub && (
         <div className={css.SeatSub} data-tone={gold ? 'gold' : undefined}>
           {sub}
@@ -742,9 +750,11 @@ export function TentosTable({
   const seats = Math.max(table.capacity, table.players.length);
   const layout: FodinhaLayout = size.width && size.width < 620 ? 'portrait' : 'landscape';
   // Truco is played at the bar: the photo's chairs and table instead of the rings.
+  const short = useShortScreen();
+  const placeScene = short ? phoneScene : trucoScene;
   const scene =
     truco && hasScene(seats) && size.width
-      ? trucoScene(size.width, size.height, seats, Math.max(mySeat, 0))
+      ? placeScene(size.width, size.height, seats, Math.max(mySeat, 0))
       : null;
   const ring = seatPoints(seats, Math.max(mySeat, 0), layout);
   const center = tableCenter(layout);
@@ -984,6 +994,7 @@ export function TentosTable({
         scene
           ? ({
               '--hand-card-w': `${scene.handCard}px`,
+              left: scene.handX,
               '--hand-bottom': `${12 - scene.handDrop}px`,
             } as CSSProperties)
           : undefined
@@ -1024,7 +1035,7 @@ export function TentosTable({
     : gameName(table.kind);
 
   return (
-    <div className={css.Screen}>
+    <div className={css.Screen} data-short={short}>
       <GameTopBar title={table.name} subtitle={subtitle} onBack={onBack}>
         <div className={ui.TopActions}>
           <button
@@ -1048,7 +1059,11 @@ export function TentosTable({
           </button>
         </div>
       </GameTopBar>
-      <div ref={stage} className={css.Stage}>
+      <div
+        ref={stage}
+        className={css.Stage}
+        data-decision={phase === 'respond' || phase === 'eleven' || phase === 'round_end'}
+      >
         {truco && phase !== 'waiting' && (
           <div className={css.TrucoScoreboard}>
             <Tally table={table} />
@@ -1091,10 +1106,12 @@ export function TentosTable({
                 scene
                   ? px({
                       x: scene.door.x,
-                      y: Math.max(
-                        146,
-                        scene.seats[(Math.max(mySeat, 0) + seats / 2) % seats].y - 54
-                      ),
+                      y: short
+                        ? scene.door.y
+                        : Math.max(
+                            146,
+                            scene.seats[(Math.max(mySeat, 0) + seats / 2) % seats].y - 54
+                          ),
                     })
                   : undefined
               }
@@ -1158,6 +1175,7 @@ export function TentosTable({
               )}
               <span
                 className={css.PlacedName}
+                title={nameOf(table.players[seat].userId)}
                 data-latest={latest}
                 data-win={win}
                 data-card-index={scene && seat === mySeat && !card.covered ? true : undefined}
@@ -1179,7 +1197,12 @@ export function TentosTable({
             if (!player)
               return (
                 // eslint-disable-next-line react/no-array-index-key
-                <div key={`empty-${seat}`} className={css.Seat} style={seatAt(seat)}>
+                <div
+                  key={`empty-${seat}`}
+                  className={css.Seat}
+                  style={seatAt(seat)}
+                  data-across={seat === (Math.max(table.mySeat, 0) + seats / 2) % seats}
+                >
                   <div className={css.Avatar} data-empty="true" />
                   <div className={css.SeatSub}>{tr('games.table.empty', 'empty')}</div>
                 </div>
@@ -1244,6 +1267,7 @@ export function TentosTable({
         {truco && phase === 'play' && (canRaise || actions.length > 0) && (
           <div
             className={css.TrucoPlayActions}
+            data-cover={canCover}
             style={{ '--hand-card-w': `${scene?.handCard ?? 52}px` } as CSSProperties}
           >
             {actions}

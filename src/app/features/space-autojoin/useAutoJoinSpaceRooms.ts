@@ -5,13 +5,18 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { Membership, StateEvent } from '../../../types/matrix/room';
 import { getSpaceChildren } from '../../utils/room';
 import { hiddenJoin, isMeHidden } from '../server-roles/hiddenMember';
-import { AutoJoinState, HierarchyRoom, roomsToAutoJoin, shouldSkipAutoJoin } from './spaceAutoJoin';
+import {
+  AutoJoinState,
+  HierarchyRoom,
+  JoinAttempts,
+  roomsToAutoJoin,
+  shouldSkipAutoJoin,
+} from './spaceAutoJoin';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
 
-// Rooms already tried this page load, so a failed join isn't retried in a loop.
-const attempted = new Set<string>();
+const attempted = new JoinAttempts();
 
 export const autoJoinAtom = atom<AutoJoinState>({
   checkedSpaces: new Set<string>(),
@@ -31,11 +36,20 @@ export const useAutoJoinSpaceRooms = (space: Room): void => {
         setChildrenChanged((n) => n + 1);
       }
     };
-    // The cached state can say "joined" until the first sync says otherwise.
+    // The cached state can say "joined" until the first sync says otherwise, and a kick takes
+    // a room away while the page is open.
     const onMembership = (room: Room, membership: string) => {
-      if (membership === Membership.Leave && getSpaceChildren(space).includes(room.roomId)) {
-        setChildrenChanged((n) => n + 1);
+      if (membership !== Membership.Leave || !getSpaceChildren(space).includes(room.roomId)) {
+        return;
       }
+      if (!attempted.lost(room.roomId)) {
+        // Not joining it again: stop waiting, so its page offers the Join button.
+        setState(({ checkedSpaces, awaiting }) => ({
+          checkedSpaces,
+          awaiting: new Set([...awaiting].filter((id) => id !== room.roomId)),
+        }));
+      }
+      setChildrenChanged((n) => n + 1);
     };
     mx.on(RoomStateEvent.Events, onState);
     mx.on(RoomEvent.MyMembership, onMembership);
@@ -43,7 +57,7 @@ export const useAutoJoinSpaceRooms = (space: Room): void => {
       mx.removeListener(RoomStateEvent.Events, onState);
       mx.removeListener(RoomEvent.MyMembership, onMembership);
     };
-  }, [mx, space]);
+  }, [mx, space, setState]);
 
   useEffect(() => {
     let alive = true;

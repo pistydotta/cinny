@@ -17,7 +17,11 @@ export function createWebhookApi(getToken: () => string | null, fetchImpl?: type
   return {
     list: async (): Promise<{ configured: boolean; webhooks: Webhook[] }> =>
       (await request(base, 'GET')).json(),
-    create: async (name: string, spaceId: string, roomId: string): Promise<{ path: string }> =>
+    create: async (
+      name: string,
+      spaceId: string,
+      roomId: string
+    ): Promise<{ webhook: Webhook; path: string }> =>
       (await request(base, 'POST', { name, spaceId, roomId })).json(),
     rotate: async (id: string): Promise<{ path: string }> =>
       (await request(`${base}/${encodeURIComponent(id)}/rotate`, 'POST')).json(),

@@ -6,6 +6,7 @@ import { GameTable } from './types';
 import { isBotId } from './tentosView';
 import * as css from './tableGames.css';
 import { GameTopBar } from '../ui/GameTopBar';
+import { useShortScreen } from '../ui/shortScreen';
 
 export type FodinhaScreenProps = {
   table: GameTable;
@@ -44,6 +45,8 @@ export function FodinhaScreen({
   const me = table.mySeat >= 0 ? table.players[table.mySeat] : undefined;
   const waiting = table.phase === 'waiting';
   const live = !waiting && table.phase !== 'finished';
+  const short = useShortScreen();
+  const singleBar = short && live && me && !confirmLeave;
   const open = table.capacity - table.players.length;
   const seated = table.players.length;
   const vacant = table.players.some((p) => p.vacant);
@@ -215,12 +218,13 @@ export function FodinhaScreen({
       onClick: () => onAct({ type: 'add_bot' }),
     };
 
+  const subtitle = table.stake ? `Fodinha · ${stakeText}` : 'Fodinha';
   return (
-    <main className={css.StagePage}>
+    <main className={css.StagePage} data-playing={live && !!me}>
       <div className={css.Head}>
         <GameTopBar
           title={table.name}
-          subtitle={table.stake ? `Fodinha · ${stakeText}` : 'Fodinha'}
+          subtitle={singleBar ? `${subtitle} · ${sub}` : subtitle}
           onBack={onBack}
         >
           <div className={css.Actions}>
@@ -240,15 +244,18 @@ export function FodinhaScreen({
                 {tr('table_games.table_menu', 'Table')}
               </button>
             )}
+            {singleBar && actions}
           </div>
         </GameTopBar>
-        <div className={css.ActionBar} aria-live="polite">
-          <div className={css.ActionText}>
-            <span>{text}</span>
-            {sub && <span className={css.ActionSub}>{sub}</span>}
+        {!singleBar && (
+          <div className={css.ActionBar} aria-live="polite">
+            <div className={css.ActionText}>
+              <span>{text}</span>
+              {sub && <span className={css.ActionSub}>{sub}</span>}
+            </div>
+            {actions && <div className={css.Actions}>{actions}</div>}
           </div>
-          {actions && <div className={css.Actions}>{actions}</div>}
-        </div>
+        )}
       </div>
       <div className={css.Inner}>
         {error && (

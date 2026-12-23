@@ -83,6 +83,7 @@ import { MobileFriendlyPageNav, MobileFriendlyClientNav } from './MobileFriendly
 import { ClientInitStorageAtom } from './client/ClientInitStorageAtom';
 import { ClientNonUIFeatures } from './client/ClientNonUIFeatures';
 import { AndroidCall } from '../features/android-app/AndroidCall';
+import { AndroidGameScreen } from '../features/android-app/AndroidGameScreen';
 import { AndroidShare } from '../features/android-app/ShareRoomPicker';
 import { AuthRouteThemeManager, UnAuthRouteThemeManager } from './ThemeManager';
 import { ReceiveSelfDeviceVerification } from '../components/DeviceVerification';
@@ -191,6 +192,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
                         </ClientLayout>
                         <CallStatusRenderer />
                         <AndroidCall />
+                        <AndroidGameScreen />
                         <AndroidShare />
                       </CallEmbedProvider>
                       <SearchModalRenderer />

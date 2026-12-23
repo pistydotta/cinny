@@ -200,6 +200,10 @@ export class HordeRunner {
   // When the pointer lock was last lost: the Esc that released it must not also resume.
   private unlockedAt = -1e9;
 
+  private offer?: Choice[];
+
+  private offerReadyAt = 0;
+
   private frame = 0;
 
   private last = 0;
@@ -424,16 +428,31 @@ export class HordeRunner {
     this.ability = true;
   }
 
+  // A second jump tap can land on a card. Count from when React shows it, including queued
+  // offers that replace the cards without changing the phase.
+  showOffer(offer: Choice[]) {
+    this.offer = offer;
+    this.offerReadyAt = performance.now() + 400;
+  }
+
+  private canRespond() {
+    return (
+      !this.player &&
+      this.offer === (this.run.choices ?? this.run.chest) &&
+      performance.now() >= this.offerReadyAt
+    );
+  }
+
   banish(index: number) {
     const { tick } = this.run;
-    if (this.player || !banish(this.run, index)) return;
+    if (!this.canRespond() || !banish(this.run, index)) return;
     this.recorder?.banish(tick, index);
     this.sendHud();
   }
 
   skip() {
     const { tick } = this.run;
-    if (this.player || !skip(this.run)) return;
+    if (!this.canRespond() || !skip(this.run)) return;
     this.recorder?.skip(tick);
     this.afterOffer();
   }
@@ -441,7 +460,7 @@ export class HordeRunner {
   // Back to the run after looking at a chest.
   closeChest() {
     const { tick } = this.run;
-    if (this.player || !closeChest(this.run)) return;
+    if (!this.canRespond() || !closeChest(this.run)) return;
     this.recorder?.closeChest(tick);
     this.afterOffer();
   }
@@ -460,14 +479,14 @@ export class HordeRunner {
 
   choose(index: number) {
     const { tick } = this.run;
-    if (this.player || !choose(this.run, index)) return;
+    if (!this.canRespond() || !choose(this.run, index)) return;
     this.recorder?.choose(tick, index);
     this.afterOffer();
   }
 
   reroll() {
     const { tick } = this.run;
-    if (this.player || !reroll(this.run)) return;
+    if (!this.canRespond() || !reroll(this.run)) return;
     this.recorder?.reroll(tick);
     this.sendHud();
   }

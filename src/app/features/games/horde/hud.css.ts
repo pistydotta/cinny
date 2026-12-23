@@ -327,6 +327,9 @@ export const Center = style({
       alignItems: 'flex-end',
       gap: 8,
     },
+    '(max-width: 560px) and (pointer: coarse)': {
+      right: 'max(68px, calc(env(safe-area-inset-right) + 54px))',
+    },
   },
 });
 
@@ -392,6 +395,13 @@ export const Pause = style([
     right: 'max(14px, env(safe-area-inset-right))',
     width: 32,
     height: 32,
+    '@media': {
+      '(pointer: coarse)': {
+        top: 'calc(16px + env(safe-area-inset-top))',
+        width: 44,
+        height: 44,
+      },
+    },
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

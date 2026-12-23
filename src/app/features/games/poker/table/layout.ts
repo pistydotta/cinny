@@ -119,8 +119,77 @@ const NINE: Record<TableLayout, LayoutSpec> = {
   ]),
 };
 
-export const layoutFor = (layout: TableLayout, seats: number): LayoutSpec =>
-  seats > 6 ? NINE[layout] : LAYOUTS[layout];
+// Sideways, the plates have room for readable type and a row of cards above them.
+// Keep bets outside the five board cards, including the top player's bet on a six-seat table.
+const SHORT_SIX: LayoutSpec = {
+  ...LAYOUTS.landscape,
+  pot: { x: 50, y: 32 },
+  dealer: [
+    { x: 62, y: 80 },
+    { x: 23, y: 72 },
+    { x: 23, y: 23 },
+    { x: 62, y: 16 },
+    { x: 77, y: 23 },
+    { x: 77, y: 72 },
+  ],
+  seats: [
+    { x: 50, y: 80 },
+    { x: 11, y: 70 },
+    { x: 12, y: 26 },
+    { x: 50, y: 12 },
+    { x: 88, y: 26 },
+    { x: 89, y: 70 },
+  ],
+  bets: [
+    { x: 50, y: 60 },
+    { x: 27, y: 62 },
+    { x: 27, y: 32 },
+    { x: 34, y: 25 },
+    { x: 73, y: 32 },
+    { x: 73, y: 62 },
+  ],
+};
+const SHORT_NINE: LayoutSpec = {
+  ...NINE.landscape,
+  pot: SHORT_SIX.pot,
+  dealer: [
+    { x: 62, y: 80 },
+    { x: 33, y: 78 },
+    { x: 23, y: 59 },
+    { x: 22, y: 25 },
+    { x: 45, y: 17 },
+    { x: 55, y: 17 },
+    { x: 78, y: 25 },
+    { x: 77, y: 59 },
+    { x: 67, y: 78 },
+  ],
+  seats: [
+    { x: 50, y: 80 },
+    { x: 22, y: 82 },
+    { x: 10, y: 57 },
+    { x: 11, y: 23 },
+    { x: 34, y: 13 },
+    { x: 66, y: 13 },
+    { x: 89, y: 23 },
+    { x: 90, y: 57 },
+    { x: 78, y: 82 },
+  ],
+  bets: [
+    { x: 50, y: 60 },
+    { x: 32, y: 65 },
+    { x: 25, y: 52 },
+    { x: 25, y: 39 },
+    { x: 33, y: 32 },
+    { x: 67, y: 32 },
+    { x: 75, y: 39 },
+    { x: 75, y: 52 },
+    { x: 68, y: 65 },
+  ],
+};
+export const layoutFor = (layout: TableLayout, seats: number, short = false): LayoutSpec => {
+  if (short) return seats > 6 ? SHORT_NINE : SHORT_SIX;
+  return seats > 6 ? NINE[layout] : LAYOUTS[layout];
+};
 
 export const pct = (p: Point) => ({ left: `${p.x}%`, top: `${p.y}%` });
 

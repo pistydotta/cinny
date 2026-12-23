@@ -115,7 +115,9 @@ export function PlayerBar({
       </span>
       <div className={css.PlayerInfo}>
         <div className={css.PlayerName}>
-          <span className={css.PlayerNameText}>{name}</span>
+          <span className={css.PlayerNameText} title={name}>
+            {name}
+          </span>
           {badge}
         </div>
         <div className={css.Taken} aria-hidden>

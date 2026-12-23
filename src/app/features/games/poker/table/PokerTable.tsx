@@ -6,6 +6,7 @@ import { TurnTimer } from '../turnTimer';
 import { AmountUnit } from '../controls/preferences';
 import { formatAmount } from '../controls/amounts';
 
+import { useShortScreen } from '../../ui/shortScreen';
 import { PlayingCard } from './PlayingCard';
 import { ChipStack } from './Chips';
 import { layoutFor, offset, pct, TableLayout } from './layout';
@@ -127,7 +128,8 @@ export function PokerTable({
   const amount = (chips: number) => formatAmount(chips, unit, view.bigBlind);
   const seatCount = view.maxSeats ?? DEFAULT_SEATS;
   const SEATS = Array.from({ length: seatCount }, (_, seat) => seat);
-  const layoutSpec = layoutFor(layout, seatCount);
+  const short = useShortScreen();
+  const layoutSpec = layoutFor(layout, seatCount, short);
   const rotated = (seat: number) => (seat - seatOffset + seatCount * 2) % seatCount;
   // Rotate the table so `seatOffset` sits at the bottom.
   const spec = {
@@ -165,8 +167,11 @@ export function PokerTable({
     );
   }, [view.players, view.buttonSeat]);
 
-  // The server's pot includes the bets still on the felt, which are drawn apart.
-  const totalPot = view.pot - view.players.reduce((sum, p) => sum + p.streetBet, 0);
+  // Sideways, show the whole pot even before the flop. The larger table separates
+  // the bets still on the felt from the chips already collected.
+  const totalPot = short
+    ? view.pot
+    : view.pot - view.players.reduce((sum, p) => sum + p.streetBet, 0);
   const showResult = phase === 'complete' && !!result;
 
   let banner: ReactNode = null;
@@ -282,7 +287,7 @@ export function PokerTable({
               } as CSSProperties
             }
           >
-            <ChipStack amount={p.streetBet} />
+            {!short && <ChipStack amount={p.streetBet} />}
             <span className={css.BetAmount}>{amount(p.streetBet)}</span>
           </div>
         );
@@ -403,7 +408,7 @@ export function PokerTable({
               )}
               {badge && !away && (
                 <div className={css.ActionBadge} data-kind={badge.type}>
-                  {actionLabel(badge, amount)}
+                  {actionLabel(short ? { type: badge.type } : badge, amount)}
                 </div>
               )}
               {away && (
@@ -411,12 +416,12 @@ export function PokerTable({
                   {tr('games.badge.away', 'Away')}
                 </div>
               )}
-              <div className={css.PlateName}>
+              <div className={css.PlateName} title={p.name}>
                 {isHero ? tr('games.table.you', '{{name}} (you)', { name: p.name }) : p.name}
               </div>
               <div className={css.PlateStack}>{amount(p.stack)}</div>
               {shown && (
-                <div className={css.HandName} data-winner={!!won}>
+                <div className={css.HandName} data-winner={!!won} title={handText(shown.name)}>
                   {handText(shown.name)}
                 </div>
               )}

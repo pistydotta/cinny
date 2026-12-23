@@ -10,6 +10,7 @@ import { HandGuide } from './controls/HandGuide';
 import { tr } from '../../translation/tr';
 import * as bar from './controls/actionBar.css';
 import { PlayerAvatar, RING_LENGTH, RING_RADIUS } from './table/PokerTable';
+import { useShortScreen } from '../ui/shortScreen';
 import { TurnTimer } from './turnTimer';
 
 type ActionBarProps = {
@@ -112,6 +113,7 @@ export function ActionBar({
   const [raiseTo, setRaiseTo] = useState(0);
   const [draft, setDraft] = useState<string>();
   const { legal } = view;
+  const short = useShortScreen();
   const amount = (chips: number) => formatAmount(chips, unit, view.bigBlind);
   const disabled = pending || !connected;
 
@@ -219,6 +221,7 @@ export function ActionBar({
     onUnit(next);
   };
 
+  const units = <UnitSwitch unit={unit} onUnit={switchUnit} bigBlind={view.bigBlind} framed />;
   const cost = canQueue && hero ? callCost(view, hero) : 0;
   const keys = turnKeys(legal);
   const foldArm = useArmed(keys.fold);
@@ -238,7 +241,7 @@ export function ActionBar({
   return (
     <div className={bar.Bar}>
       <div className={bar.Top}>
-        {actor && (
+        {actor && (!short || myTurn) && (
           <div className={bar.Avatar}>
             <PlayerAvatar player={actor} resolveAvatar={resolveAvatar} />
             {timer && (
@@ -262,8 +265,8 @@ export function ActionBar({
             )}
           </div>
         )}
-        <div className={bar.Who}>
-          <div className={bar.Name} data-tone={tone}>
+        <div className={bar.Who} data-turn={myTurn}>
+          <div className={bar.Name} data-tone={tone} title={title} data-actor={!!actor}>
             {title || ' '}
           </div>
           {(sub || seconds !== undefined) && (
@@ -274,7 +277,7 @@ export function ActionBar({
                   {seconds}s
                 </span>
               )}
-              {sub && <span>{sub}</span>}
+              {sub && !(short && (myTurn || (canQueue && timer))) && <span>{sub}</span>}
             </div>
           )}
           {hero?.leaving && (
@@ -298,7 +301,7 @@ export function ActionBar({
           </button>
         )}
         {hero && <HandGuide view={view} hero={hero} />}
-        {!canSize && <UnitSwitch unit={unit} onUnit={switchUnit} bigBlind={view.bigBlind} framed />}
+        {!canSize && !(short && canQueue) && units}
       </div>
 
       {(myTurn || canQueue) && <div className={bar.Divider} />}
@@ -336,6 +339,7 @@ export function ActionBar({
                 </button>
               );
             })}
+            {short && units}
             {view.canFoldNow && (
               <>
                 <span className={bar.Separator} />

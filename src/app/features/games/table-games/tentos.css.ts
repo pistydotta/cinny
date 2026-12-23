@@ -1,7 +1,7 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { color } from 'folds';
 import { game, LobbyScope, StageScope } from '../ui/gameTheme.css';
-import { gameButton, TopBar } from '../ui/gameUi.css';
+import { gameButton, TopBar, TopTitle } from '../ui/gameUi.css';
 import { forgeInset, forgeRadius, forgeTint, forgeType } from '../../forge-theme/tokens';
 
 /*
@@ -1148,3 +1148,180 @@ globalStyle(`${SCENE} ${SeatName}`, { padding: '1px 8px', ...forgeType.bodySm, c
 globalStyle(`${SCENE} ${SeatSub}`, { padding: '0 6px', ...forgeType.caption, color: MUTED });
 globalStyle(`${SCENE} ${SeatSub}[data-tone="gold"]`, { color: ACCENT });
 globalStyle(`${SCENE} ${Pips}`, { padding: '3px 7px' });
+
+// Upright, put the two score plaques side by side during decisions. A raise with
+// a confirmation row can then sit entirely above the partner's seat.
+const decision = `${Screen}[data-short="false"] ${Stage}[data-decision="true"]`;
+const portrait = 'screen and (max-width: 470px)';
+globalStyle(`${Screen} ${TopTitle}`, {
+  '@media': { [portrait]: { flexBasis: 0 } },
+});
+globalStyle(`${SCENE} ${SeatName}`, {
+  '@media': { [portrait]: { maxWidth: '26vw' } },
+});
+// Once the viewer's play is on the felt, the second button would cover that card.
+globalStyle(`${TrucoPlayActions}[data-cover="true"]`, {
+  '@media': { [portrait]: { top: 16, bottom: 'auto' } },
+});
+globalStyle(FAN, {
+  '@media': { [portrait]: { bottom: 15 } },
+});
+globalStyle(`${SCENE} ${Placed}`, {
+  '@media': { [portrait]: { scale: '0.92', transformOrigin: 'top left' } },
+});
+globalStyle(TrucoHandResult, {
+  '@media': { [portrait]: { marginTop: -10 } },
+});
+globalStyle(`${decision} ${TrucoScoreboard}`, {
+  '@media': {
+    [portrait]: {
+      inset: '6px 6px auto',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'start',
+    },
+  },
+});
+globalStyle(`${decision} ${HandTricksList}`, {
+  '@media': { [portrait]: { vars: { '--card-w': '22px' } } },
+});
+globalStyle(`${decision} ${TrucoOverlays}[data-responding="true"]`, {
+  '@media': { [portrait]: { top: 'min(146px, 17vh)' } },
+});
+globalStyle(`${decision} ${SCENE} ${Center}`, {
+  '@media': { [portrait]: { width: '90%', maxWidth: 320 } },
+});
+globalStyle(`${decision} ${Pill}`, {
+  '@media': { [portrait]: { minHeight: 44 } },
+});
+const narrow = 'screen and (max-width: 360px)';
+globalStyle(`${Screen} ${Riscos}`, { '@media': { [narrow]: { display: 'none' } } });
+globalStyle(`${Screen} ${Score}`, { '@media': { [narrow]: { padding: 5, gap: 2 } } });
+globalStyle(`${SCENE} ${Seat}`, { '@media': { [narrow]: { gap: 1 } } });
+globalStyle(`${SCENE} ${Avatar}`, {
+  '@media': { [narrow]: { width: 32, height: 32, fontSize: 12 } },
+});
+globalStyle(`${SCENE} ${Ring}`, { '@media': { [narrow]: { width: 36, height: 36 } } });
+globalStyle(`${SCENE} ${Seat}[data-across="false"]:has(${Pips})`, {
+  '@media': { [narrow]: { marginTop: -28 } },
+});
+globalStyle(`${decision} ${TrucoOverlays}[data-responding="true"]`, {
+  '@media': { [narrow]: { top: 96 } },
+});
+globalStyle(`${decision} ${HandTricksList}`, {
+  '@media': { [narrow]: { vars: { '--card-w': '12px' } } },
+});
+globalStyle(TrucoCall, { '@media': { [narrow]: { gap: 4, padding: 4 } } });
+globalStyle(TrucoPlayActions, { '@media': { [narrow]: { top: 16, bottom: 'auto' } } });
+
+// On short screens phoneScene keeps this left column clear of the four seats.
+const short = `${Screen}[data-short="true"]`;
+globalStyle(`${short} ${Stage}`, { minHeight: 0 });
+globalStyle(`${short} ${TopBar} button`, { height: 40 });
+globalStyle(`${short} ${TrucoScoreboard}`, {
+  top: 6,
+  left: 6,
+  width: 120,
+  gap: 4,
+});
+globalStyle(`${short} ${Score}`, {
+  width: '100%',
+  gap: 2,
+  padding: '5px 8px',
+});
+globalStyle(`${short} ${ScoreRow}`, {
+  gridTemplateColumns: '1fr auto',
+  gap: 4,
+  minHeight: 20,
+});
+globalStyle(`${short} ${ScoreNum}`, { fontSize: 18 });
+globalStyle(`${short} ${ScoreTeam}`, { fontSize: 13 });
+globalStyle(`${short} ${Riscos}`, { display: 'none' });
+globalStyle(`${short} ${HandTricks}`, { width: '100%', padding: 5 });
+globalStyle(`${short} ${HandTricksList}`, { vars: { '--card-w': '25px' } });
+// The persistent trick list already shows the winners. Keep live announcements for readers.
+const announceOnly = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+} as const;
+globalStyle(`${short} ${TrickResults}`, announceOnly);
+globalStyle(`${decision} ${TrucoOverlays}[data-responding="true"] ${TrickResults}`, {
+  '@media': { [portrait]: announceOnly },
+});
+
+globalStyle(`${short} ${SCENE} ${Seat}`, { gap: 1, width: 84 });
+globalStyle(`${short} ${SCENE} ${Avatar}`, { width: 34, height: 34, fontSize: 12 });
+globalStyle(`${short} ${SCENE} ${Ring}`, { width: 38, height: 38 });
+globalStyle(`${short} ${SCENE} ${SeatName}`, {
+  fontSize: 12,
+  lineHeight: '15px',
+  padding: '1px 5px',
+  maxWidth: '100%',
+});
+globalStyle(`${short} ${SCENE} ${PlacedName}`, {
+  maxWidth: '9vw',
+  padding: '0 3px',
+  lineHeight: '15px',
+});
+globalStyle(`${short} ${PlayedIndex}`, { marginLeft: 3, fontSize: 12 });
+globalStyle(`${short} ${SCENE} ${SeatSub}`, { lineHeight: '14px', fontSize: 11 });
+globalStyle(`${short} ${Pips}`, { padding: '2px 5px' });
+globalStyle(`${short} ${Pip}`, { width: 5, height: 5 });
+globalStyle(`${short} ${SCENE} ${Seat}[data-across="true"]`, {
+  display: 'grid',
+  gridTemplateColumns: 'auto minmax(0, auto)',
+  justifyContent: 'center',
+  alignContent: 'center',
+  justifyItems: 'center',
+  columnGap: 5,
+  width: 160,
+});
+globalStyle(`${short} ${Seat}[data-across="true"] ${Avatar}`, { gridArea: '1 / 1 / 4' });
+globalStyle(`${short} ${SeatCards}`, {
+  position: 'absolute',
+  left: '50%',
+  top: 60,
+  transform: 'translateX(-50%)',
+  vars: { '--card-w': '42px' },
+});
+
+// All actions share the right side so a decision never covers the cards.
+const phoneCall = `${short} ${TrucoOverlays}[data-responding="true"]`;
+globalStyle(`${short} ${TrucoPlayActions}, ${phoneCall}`, {
+  top: '50%',
+  bottom: 'auto',
+  left: '85%',
+  transform: 'translate(-50%, -50%)',
+  width: 'calc(30% - 12px)',
+  alignItems: 'center',
+  flexDirection: 'column',
+});
+globalStyle(`${short} ${TrucoAsk}`, { justifyContent: 'center', minWidth: '75%' });
+// Keep a long caller's name from widening the grid and pushing the buttons off screen.
+globalStyle(`${phoneCall}, ${short} ${TrucoCall}`, {
+  gridTemplateColumns: 'minmax(0, 1fr)',
+});
+globalStyle(`${short} ${TrucoCall}`, { padding: 7, gap: 5 });
+globalStyle(`${short} ${TrucoCallHeader} > div`, {
+  minWidth: 0,
+  whiteSpace: 'nowrap',
+  textOverflow: 'ellipsis',
+  overflow: 'hidden',
+});
+globalStyle(`${short} ${TrucoCallDetail}`, { overflow: 'hidden', textOverflow: 'ellipsis' });
+globalStyle(`${short} ${TrucoCallOption}`, { flexBasis: '100%', padding: 3 });
+globalStyle(`${short} ${TrucoCallOption}[data-partner-vote]`, {
+  gridAutoFlow: 'column',
+  alignItems: 'center',
+});
+globalStyle(`${short} ${TrucoCallHint}`, { lineHeight: '13px' });
+globalStyle(`${short} ${TrucoHandResult}`, { transform: 'translate(-50%, -50%)' });
+globalStyle(`${short} ${SCENE} ${Center}, ${short} ${TrucoHandResult}, ${short} ${MatchResult}`, {
+  width: 'calc(30% - 12px)',
+  maxWidth: 'none',
+  padding: 8,
+});
+globalStyle(`${short} ${Pill}`, { minHeight: 44 });

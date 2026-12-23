@@ -116,7 +116,7 @@ export function ReviewPanel({
   if (plies.length < 2) return null;
   if (review.status === 'idle')
     return (
-      <div className={css.Card}>
+      <div className={css.ReviewCard}>
         <h3 className={css.CardTitle}>{tr('chess.review.title', 'Game review')}</h3>
         <p className={css.Muted}>
           {tr(
@@ -137,7 +137,7 @@ export function ReviewPanel({
   const betterSan = better ? uciToSan(fens[ply - 1], better) : undefined;
 
   return (
-    <div className={css.Card}>
+    <div className={css.ReviewCard}>
       <h3 className={css.CardTitle}>{tr('chess.review.title', 'Game review')}</h3>
       {review.status === 'running' && (
         <div
@@ -166,7 +166,9 @@ export function ReviewPanel({
           <tbody>
             {(['w', 'b'] as const).map((c) => (
               <tr key={c}>
-                <th scope="row">{c === 'w' ? names.white : names.black}</th>
+                <th scope="row" title={c === 'w' ? names.white : names.black}>
+                  {c === 'w' ? names.white : names.black}
+                </th>
                 {(['inaccuracy', 'mistake', 'blunder'] as Judgement[]).map((j) => (
                   <td key={j}>{count(c, j)}</td>
                 ))}

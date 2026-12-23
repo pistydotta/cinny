@@ -3,7 +3,8 @@ import { tr } from '../../translation/tr';
 import { suitName, Suit } from '../poker/types';
 import * as poker from '../poker/table/pokerTable.css';
 import { GameCard } from '../cards/GameCard';
-import { FodinhaLayout, pct, seatPoints, tableCenter, toward } from './fodinhaLayout';
+import { FodinhaLayout, pct, phonePoints, seatPoints, tableCenter, toward } from './fodinhaLayout';
+import { useShortScreen } from '../ui/shortScreen';
 import {
   handOrder,
   manilhaRank,
@@ -168,7 +169,7 @@ function Seat({ table, player, seat, hero, name, avatar, style }: SeatProps) {
             {badge.text}
           </span>
         )}
-        <div className={poker.PlateName}>
+        <div className={poker.PlateName} title={name}>
           {hero ? tr('games.table.you', '{{name}} (you)', { name }) : name}
         </div>
         {table.phase !== 'waiting' && (
@@ -210,13 +211,14 @@ export function FodinhaTable({
   emptySeat,
   onTakeSeat,
 }: FodinhaTableProps) {
-  const wrap = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const short = useShortScreen();
   const [layout, setLayout] = useState<FodinhaLayout>('landscape');
   useEffect(() => {
-    const el = wrap.current?.parentElement;
+    const el = area.current?.parentElement;
     if (!el) return undefined;
-    const observer = new ResizeObserver(([entry]) => {
-      setLayout(entry.contentRect.width < 620 ? 'portrait' : 'landscape');
+    const observer = new ResizeObserver(() => {
+      setLayout(el.clientWidth <= 640 ? 'portrait' : 'landscape');
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -224,7 +226,9 @@ export function FodinhaTable({
 
   const seats = Math.max(table.capacity, table.players.length);
   const { mySeat } = table;
-  const points = seatPoints(seats, Math.max(mySeat, 0), layout);
+  const playing = mySeat >= 0 && table.phase !== 'waiting' && table.phase !== 'finished';
+  const phone = playing && (short || layout === 'portrait') ? phonePoints(seats, mySeat) : null;
+  const points = phone?.seats ?? seatPoints(seats, Math.max(mySeat, 0), layout);
   const center = tableCenter(layout);
   const trick = shownTrick(table);
   const me = mySeat >= 0 ? table.players[mySeat] : undefined;
@@ -306,8 +310,8 @@ export function FodinhaTable({
   else if (table.phase === 'round_end') status = tr('table_games.round_end', 'Round complete');
 
   return (
-    <>
-      <div ref={wrap} className={css.Wrap} data-layout={layout}>
+    <div ref={area} className={css.PlayArea} data-phone={!!phone}>
+      <div className={css.Wrap} data-layout={layout}>
         <div className={poker.Stage} data-layout={layout}>
           <div className={poker.Rail}>
             <div className={poker.Felt}>
@@ -321,8 +325,14 @@ export function FodinhaTable({
               </div>
             )}
             <div>
-              <div className={css.CenterTitle}>{title}</div>
-              {line && <div className={css.CenterLine}>{line}</div>}
+              <div className={css.CenterTitle} title={title}>
+                {title}
+              </div>
+              {line && (
+                <div className={css.CenterLine} title={line}>
+                  {line}
+                </div>
+              )}
               {table.vira && table.phase !== 'waiting' && table.phase !== 'finished' && (
                 <div className={css.CenterLine}>
                   {tr('table_games.manilha', 'Vira · manilhas: {{rank}}', {
@@ -338,7 +348,7 @@ export function FodinhaTable({
               <div
                 key={p.userId}
                 className={css.TrickCard}
-                style={pct(toward(points[seat], center, 0.34))}
+                style={pct(phone?.cards[seat] ?? toward(points[seat], center, 0.34))}
               >
                 <FodinhaCard card={p.cards[0]} />
               </div>
@@ -348,7 +358,7 @@ export function FodinhaTable({
             <div
               key={seat}
               className={css.TrickCard}
-              style={pct(toward(points[seat] ?? center, center, 0.45))}
+              style={pct(phone?.cards[seat] ?? toward(points[seat] ?? center, center, 0.45))}
             >
               <FodinhaCard
                 card={card}
@@ -403,10 +413,10 @@ export function FodinhaTable({
           })}
         </div>
       </div>
-      {me && table.phase !== 'waiting' && table.phase !== 'finished' && (
-        <div className={css.Hand}>
+      {playing && (
+        <div className={css.Hand} data-predict={table.phase === 'predict' && myTurn}>
           {status && (
-            <p className={css.HandStatus} data-mine={myTurn}>
+            <p className={css.HandStatus} data-mine={myTurn} title={status}>
               {status}
             </p>
           )}
@@ -426,7 +436,11 @@ export function FodinhaTable({
             </div>
           )}
           {hand.length > 0 && (
-            <div className={css.HandCards} data-many={hand.length > 9}>
+            <div
+              className={css.HandCards}
+              data-many={hand.length > (phone ? 6 : 9)}
+              data-large={hand.length >= 14}
+            >
               {hand.map(({ card, index }) => (
                 <button
                   key={card ? `${card.rank}${card.suit}` : 'blind'}
@@ -462,6 +476,6 @@ export function FodinhaTable({
           )}
         </div>
       )}
-    </>
+    </div>
   );
 }

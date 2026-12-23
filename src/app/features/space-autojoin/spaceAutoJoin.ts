@@ -15,6 +15,38 @@ const OPEN_RULES = new Set(['public', 'restricted', 'knock_restricted']);
 export const shouldSkipAutoJoin = (membership: string | undefined, attempted: boolean): boolean =>
   attempted || membership === 'join' || membership === 'ban';
 
+// A room is tried once per page load, so a failed join isn't retried in a loop. Losing a room
+// afterwards (a kick, or a leave from another device) makes it a room to try again, as a reload
+// would, or it would vanish from the sidebar until one. Only a few times: a room that keeps
+// removing you would otherwise loop.
+export const MAX_REJOINS = 3;
+
+export class JoinAttempts {
+  private readonly tried = new Set<string>();
+
+  private readonly rejoins = new Map<string, number>();
+
+  has(roomId: string): boolean {
+    return this.tried.has(roomId);
+  }
+
+  add(roomId: string): void {
+    this.tried.add(roomId);
+  }
+
+  // Whether a room you just lost will be joined again.
+  lost(roomId: string): boolean {
+    const count = this.rejoins.get(roomId) ?? 0;
+    if (count >= MAX_REJOINS) {
+      this.tried.add(roomId);
+      return false;
+    }
+    this.rejoins.set(roomId, count + 1);
+    this.tried.delete(roomId);
+    return true;
+  }
+}
+
 // Rooms you can't leave, because you'd be back the next time you open the space.
 export const isAlwaysJoined = (joinRule: string | undefined, inJoinedSpace: boolean): boolean =>
   inJoinedSpace && OPEN_RULES.has(joinRule ?? '');

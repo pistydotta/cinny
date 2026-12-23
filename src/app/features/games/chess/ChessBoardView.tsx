@@ -164,7 +164,8 @@ export function ChessBoardView({
           className={css.PromotionColumn}
           data-from={top ? 'top' : 'bottom'}
           style={{
-            left: `${x * 12.5}%`,
+            // On a short screen the picker is wider than one square. Anchor to the nearer edge.
+            ...(x < 4 ? { left: `${x * 12.5}%` } : { right: `${(7 - x) * 12.5}%` }),
             ...(top ? { top: 0 } : { bottom: 0, flexDirection: 'column-reverse' }),
           }}
         >

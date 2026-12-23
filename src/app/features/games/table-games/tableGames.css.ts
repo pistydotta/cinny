@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { game, StageScope } from '../ui/gameTheme.css';
 import { gameButton, TopBar } from '../ui/gameUi.css';
+import { SHORT_SCREEN } from '../ui/shortScreen';
 import { forgeInset, forgeRadius, forgeType, forgeZ } from '../../forge-theme/tokens';
 
 // Fodinha's screen on the games kit: its table is the stage. Chess has its own (games/chess).
@@ -99,3 +100,30 @@ export const SmallButton = gameButton({ variant: 'secondary', size: 'sm' });
 export const SmallPrimary = gameButton({ variant: 'primary', size: 'sm' });
 export const SmallGhost = gameButton({ variant: 'ghost', size: 'sm' });
 export const SmallDanger = gameButton({ variant: 'danger', size: 'sm' });
+
+// Let the hand take its natural height and give the felt the rest of the page.
+const PHONE_TABLE = `screen and (max-width: 640px), ${SHORT_SCREEN}`;
+const playing = `${StagePage}[data-playing="true"]`;
+globalStyle(playing, {
+  '@media': { [PHONE_TABLE]: { display: 'flex', flexDirection: 'column' } },
+});
+globalStyle(`${playing} ${Inner}`, {
+  '@media': {
+    [PHONE_TABLE]: { flex: 1, margin: 0, padding: 6, gap: 6, maxWidth: 'none' },
+  },
+});
+globalStyle(`${playing} ${ActionBar}`, {
+  '@media': { [PHONE_TABLE]: { padding: '0 10px', gap: 4 } },
+});
+globalStyle(`${playing} ${Actions}`, {
+  '@media': {
+    [PHONE_TABLE]: { gap: 4 },
+    [SHORT_SCREEN]: { flexShrink: 0, flexWrap: 'nowrap' },
+  },
+});
+globalStyle(`${playing} ${Actions} button`, {
+  '@media': {
+    [PHONE_TABLE]: { padding: '0 8px', minWidth: 44, height: 44 },
+    [SHORT_SCREEN]: { height: 40 },
+  },
+});

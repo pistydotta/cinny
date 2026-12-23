@@ -4,6 +4,7 @@ import { color, config, toRem } from 'folds';
 import { forgeInset, forgeMotion, forgeRadius, forgeType } from '../../forge-theme/tokens';
 import { game } from './gameTheme.css';
 import { tint } from './tint';
+import { SHORT_SCREEN } from './shortScreen';
 
 const PHONE = 'screen and (max-width: 600px)';
 
@@ -104,7 +105,16 @@ export const TopBar = style({
   borderBottom: `1px solid ${game.Line}`,
   backgroundColor: game.Bg,
   color: game.Ink,
-  '@media': { [PHONE]: { gap: toRem(6), padding: `${toRem(6)} ${toRem(8)}`, flexWrap: 'wrap' } },
+  '@media': {
+    [PHONE]: { gap: toRem(6), padding: `${toRem(6)} ${toRem(8)}`, flexWrap: 'wrap' },
+    // Sideways, height is what the game lacks: the bar is as tall as its buttons.
+    [SHORT_SCREEN]: {
+      gap: toRem(8),
+      minHeight: toRem(40),
+      padding: `0 ${toRem(8)}`,
+      flexWrap: 'nowrap',
+    },
+  },
 });
 
 export const TopTitle = style({
@@ -112,7 +122,10 @@ export const TopTitle = style({
   flexDirection: 'column',
   minWidth: 0,
   flexGrow: 1,
-  '@media': { [PHONE]: { minWidth: toRem(100) } },
+  '@media': {
+    [PHONE]: { minWidth: toRem(100) },
+    [SHORT_SCREEN]: { flexDirection: 'row', alignItems: 'baseline', gap: toRem(8) },
+  },
 });
 
 const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;

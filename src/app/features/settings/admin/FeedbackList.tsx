@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Box,
   Button,
+  Icons,
   Modal,
   Overlay,
   OverlayBackdrop,
@@ -26,6 +27,8 @@ import { getLanguage } from '../../translation/language';
 import { tr } from '../../translation/tr';
 import { GroupHint, GroupTitle } from '../../settings-shell/settingsShell.css';
 import { ForgeDialog } from '../../forge-theme/ForgeDialog';
+import { Segmented } from '../../forge-theme/Segmented';
+import { EmptyState } from '../../forge-theme/EmptyState';
 import * as css from './accounts.css';
 
 type DeleteDialogProps = {
@@ -87,7 +90,12 @@ function FeedbackRow({ item, act }: FeedbackRowProps) {
   return (
     <div className={css.Item}>
       <div className={css.RowLabel}>
-        <span className={css.Label}>{feedbackTypeLabel(item.type)}</span>
+        <span className={css.Label}>
+          {mx.getUser(item.userId)?.displayName || item.userId}{' '}
+          <span className={css.Tag} data-tone={item.type === 'bug' ? 'danger' : undefined}>
+            {feedbackTypeLabel(item.type)}
+          </span>
+        </span>
         <span className={css.Hint}>
           {item.userId} ·{' '}
           {new Date(item.createdAt).toLocaleString(getLanguage() === 'en' ? 'en' : 'pt-BR', {
@@ -209,49 +217,66 @@ export function FeedbackList() {
   );
 
   const { open, done } = splitFeedback(items ?? []);
+  const shown = showDone ? done : open;
 
   return (
-    <Box direction="Column" gap="100">
-      <h2 className={GroupTitle}>{tr('feedback.title', 'Help & feedback')}</h2>
-      <p className={GroupHint}>
-        {tr('settings.feedback_inbox', 'What people sent from Settings > Help & about.')}
-      </p>
+    <Box direction="Column" gap="300">
+      <Box direction="Column" gap="100">
+        <h2 className={GroupTitle}>{tr('feedback.title', 'Help & feedback')}</h2>
+        <p className={GroupHint}>
+          {tr(
+            'feedback.inbox_explained',
+            'What people send from Help & feedback (the link at the bottom of Overview) and from Settings > Help. Only admins see this list. The sender is not told when you mark it done.'
+          )}
+        </p>
+      </Box>
       {error && (
-        <Text size="T200" style={{ color: color.Critical.Main }}>
+        <Text size="T200" role="alert" style={{ color: color.Critical.Main }}>
           <b>{error}</b>
         </Text>
       )}
-      {items && open.length === 0 && (
-        <Text size="T200" priority="300">
-          {tr('feedback.none_open', 'Nothing open.')}
-        </Text>
-      )}
-      {open.length > 0 && (
-        <div className={css.GroupRows}>
-          {open.map((item) => (
-            <FeedbackRow key={item.id} item={item} act={act} />
-          ))}
-        </div>
-      )}
-      {done.length > 0 && (
-        <Box>
-          <Button
-            size="300"
-            radii="300"
-            variant="Secondary"
-            fill="None"
-            aria-expanded={showDone}
-            onClick={() => setShowDone((value) => !value)}
-          >
-            <Text size="B300">
-              {tr('feedback.done_count', 'Done ({{count}})', { count: done.length })}
-            </Text>
-          </Button>
+      <Box>
+        <Segmented<'open' | 'done'>
+          label={tr('feedback.show', 'Show')}
+          value={showDone ? 'done' : 'open'}
+          onChange={(value) => setShowDone(value === 'done')}
+          options={[
+            {
+              value: 'open',
+              name: tr('feedback.open_count', 'Open ({{count}})', { count: open.length }),
+            },
+            {
+              value: 'done',
+              name: tr('feedback.done_count', 'Done ({{count}})', { count: done.length }),
+            },
+          ]}
+        />
+      </Box>
+      {!items && !error && (
+        <Box justifyContent="Center" style={{ padding: config.space.S400 }}>
+          <Spinner variant="Secondary" />
         </Box>
       )}
-      {showDone && (
+      {items && shown.length === 0 && (
+        <EmptyState
+          icon={Icons.Inbox}
+          title={
+            showDone
+              ? tr('feedback.none_done', 'Nothing marked done yet')
+              : tr('feedback.none_open', 'Nothing open')
+          }
+        >
+          {showDone
+            ? tr('feedback.none_done_body', 'What you mark as done moves here.')
+            : tr(
+                'feedback.none_open_body',
+                'When someone reports a bug or sends an idea, it shows here.'
+              )}
+        </EmptyState>
+      )}
+      {shown.length > 0 && (
         <div className={css.GroupRows}>
-          {done.map((item) => (
+          {shown.map((item) => (
             <FeedbackRow key={item.id} item={item} act={act} />
           ))}
         </div>

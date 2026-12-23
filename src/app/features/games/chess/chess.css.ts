@@ -2,6 +2,7 @@ import { createVar, globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { toRem } from 'folds';
 import { game, LobbyScope, StageScope } from '../ui/gameTheme.css';
 import { gameButton } from '../ui/gameUi.css';
+import { SHORT_SCREEN } from '../ui/shortScreen';
 import { tint } from '../ui/tint';
 import { forgeInset, forgeMotion, forgeRadius, forgeType } from '../../forge-theme/tokens';
 
@@ -195,6 +196,13 @@ export const PromotionCancel = style({
 export const PromotionColumn = style({
   position: 'absolute',
   width: '12.5%',
+  '@media': {
+    [SHORT_SCREEN]: {
+      width: toRem(56),
+      maxHeight: '100%',
+      overflowY: 'auto',
+    },
+  },
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden',
@@ -211,6 +219,7 @@ export const PromotionChoice = style({
   position: 'relative',
   width: '100%',
   aspectRatio: '1',
+  '@media': { [SHORT_SCREEN]: { height: toRem(52), flexShrink: 0 } },
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
@@ -248,6 +257,7 @@ export const PromotionName = style({
 export const PromotionClose = style({
   width: '100%',
   aspectRatio: '2',
+  '@media': { [SHORT_SCREEN]: { height: toRem(44), flexShrink: 0 } },
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -267,6 +277,7 @@ export const BoardOverlay = style({
   alignItems: 'center',
   justifyContent: 'center',
   padding: toRem(16),
+  '@media': { [SHORT_SCREEN]: { padding: toRem(4) } },
   backgroundColor: 'rgba(0, 0, 0, 0.38)',
   borderRadius: toRem(4),
 });
@@ -282,14 +293,22 @@ export const OverlayCard = style({
   backgroundColor: game.Raised,
   boxShadow: `${forgeInset(game.Line)}, 0 12px 40px rgba(0, 0, 0, 0.55)`,
   textAlign: 'center',
+  '@media': {
+    [SHORT_SCREEN]: { gap: toRem(6), padding: toRem(10), maxHeight: '100%', overflowY: 'auto' },
+  },
 });
-export const OverlayTitle = style({ ...forgeType.title, margin: 0 });
+export const OverlayTitle = style({
+  ...forgeType.title,
+  margin: 0,
+  '@media': { [SHORT_SCREEN]: forgeType.heading },
+});
 export const OverlayActions = style({
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'stretch',
   gap: toRem(8),
   width: '100%',
+  '@media': { [SHORT_SCREEN]: { gap: toRem(4) } },
 });
 export const OverlayClose = style({ position: 'absolute', top: toRem(8), right: toRem(8) });
 
@@ -319,15 +338,33 @@ export const GameLayout = style({
   gap: toRem(16),
   padding: toRem(12),
   vars: { [board]: 'min(calc(100cqw - 24px), 640px)' },
-  '@container': {
-    [WIDE]: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
+  '@media': {
+    [`not ${SHORT_SCREEN}`]: {
+      '@container': {
+        [WIDE]: {
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          justifyContent: 'center',
+          gap: toRem(24),
+          padding: `${toRem(16)} ${toRem(24)}`,
+          // What's left beside the side panel, and under the top bar and the two player bars.
+          vars: { [board]: 'max(320px, min(calc(100cqw - 470px), calc(100cqh - 230px)))' },
+        },
+      },
+    },
+    [SHORT_SCREEN]: {
+      display: 'grid',
+      flex: 1,
+      minHeight: 0,
+      containerType: 'size',
+      gridTemplateColumns: 'auto minmax(0, 540px)',
+      gridTemplateRows: 'auto minmax(0, 1fr) auto',
+      alignItems: 'stretch',
       justifyContent: 'center',
-      gap: toRem(24),
-      padding: `${toRem(16)} ${toRem(24)}`,
-      // What's left beside the side panel, and under the top bar and the two player bars.
-      vars: { [board]: 'max(320px, min(calc(100cqw - 470px), calc(100cqh - 230px)))' },
+      gap: '4px 12px',
+      padding: '4px 8px',
+      // Use the height left by the header, keeping space for the controls on narrow screens.
+      vars: { [board]: 'min(100cqh, 52cqw, calc(100cqw - 300px))' },
     },
   },
 });
@@ -338,14 +375,23 @@ export const BoardColumn = style({
   width: `calc(${board} + 28px)`,
   maxWidth: '100%',
   alignItems: 'flex-end',
+  '@media': { [SHORT_SCREEN]: { display: 'contents' } },
 });
-export const BoardRow = style({ display: 'flex', gap: toRem(8), alignItems: 'stretch' });
+export const BoardRow = style({
+  display: 'flex',
+  gap: toRem(8),
+  alignItems: 'stretch',
+  '@media': { [SHORT_SCREEN]: { gridArea: '1 / 1 / -1', alignSelf: 'center' } },
+});
 export const BoardSlot = style({
   position: 'relative',
   width: board,
   containerType: 'inline-size',
 });
-globalStyle(`${BoardColumn} > :not(${BoardRow})`, { width: board });
+globalStyle(`${BoardColumn} > :not(${BoardRow})`, {
+  width: board,
+  '@media': { [SHORT_SCREEN]: { gridColumn: 2, width: '100%', minHeight: toRem(40) } },
+});
 
 export const SidePanel = style({
   display: 'flex',
@@ -353,7 +399,15 @@ export const SidePanel = style({
   gap: toRem(12),
   width: '100%',
   maxWidth: toRem(640),
-  '@container': { [WIDE]: { width: toRem(380), flexShrink: 0 } },
+  '@media': {
+    [`not ${SHORT_SCREEN}`]: { '@container': { [WIDE]: { width: toRem(380), flexShrink: 0 } } },
+    [SHORT_SCREEN]: {
+      gridArea: '2 / 2',
+      overflowY: 'auto',
+      gap: toRem(4),
+      containerType: 'inline-size',
+    },
+  },
 });
 
 /* ---------- Players and clocks ---------- */
@@ -397,6 +451,7 @@ export const Taken = style({
   alignItems: 'center',
   minHeight: toRem(18),
   fontSize: toRem(18),
+  '@media': { [SHORT_SCREEN]: { overflow: 'hidden', minHeight: 0 } },
 });
 export const TakenPiece = style({
   marginRight: toRem(-6),
@@ -441,6 +496,25 @@ export const Clock = style({
 
 /* ---------- Side panel ---------- */
 
+export const Controls = style({
+  display: 'contents',
+  '@media': {
+    [SHORT_SCREEN]: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: toRem(4) },
+  },
+});
+globalStyle(`${SidePanel} > *`, {
+  '@media': { [SHORT_SCREEN]: { flexShrink: 0 } },
+});
+globalStyle(`${SidePanel} button, ${OverlayCard} button`, {
+  '@media': { [SHORT_SCREEN]: { minHeight: 44, minWidth: 44 } },
+});
+globalStyle(`${OverlayActions} button`, {
+  '@media': { [SHORT_SCREEN]: { paddingInline: toRem(6), whiteSpace: 'normal' } },
+});
+globalStyle(`${OverlayCard}[data-result] ${OverlayTitle}`, {
+  '@media': { [SHORT_SCREEN]: { paddingInline: toRem(34) } },
+});
+
 export const StatusCard = style([
   Card,
   {
@@ -448,6 +522,15 @@ export const StatusCard = style([
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
+    '@media': {
+      [SHORT_SCREEN]: {
+        flex: '1 1 78px',
+        minHeight: 44,
+        padding: '2px 8px',
+        gap: toRem(4),
+        flexWrap: 'nowrap',
+      },
+    },
     selectors: {
       '&[data-turn="true"]': {
         boxShadow: forgeInset(game.Accent),
@@ -456,7 +539,17 @@ export const StatusCard = style([
     },
   },
 ]);
-export const StatusTitle = style({ ...forgeType.title, margin: 0 });
+export const StatusTitle = style({
+  ...forgeType.title,
+  margin: 0,
+  '@media': { [SHORT_SCREEN]: { ...forgeType.body, fontWeight: 700, overflowWrap: 'anywhere' } },
+});
+globalStyle(`${StatusCard} > div`, {
+  '@media': { [SHORT_SCREEN]: { minWidth: 0 } },
+});
+globalStyle(`${StatusCard} button`, {
+  '@media': { [SHORT_SCREEN]: { paddingInline: 4, whiteSpace: 'normal', maxWidth: '45%' } },
+});
 export const StatusSub = style({ ...forgeType.bodySm, color: game.Muted, margin: 0 });
 export const Offer = style([
   Card,
@@ -467,6 +560,16 @@ export const Offer = style([
     flexWrap: 'wrap',
     boxShadow: forgeInset(game.Accent),
     fontWeight: 600,
+    '@media': {
+      [SHORT_SCREEN]: {
+        ...forgeType.body,
+        fontWeight: 600,
+        padding: '0 8px',
+        gap: toRem(4),
+        flexWrap: 'nowrap',
+        overflowWrap: 'anywhere',
+      },
+    },
   },
 ]);
 export const Pending = style({
@@ -475,9 +578,33 @@ export const Pending = style({
   margin: 0,
   fontStyle: 'italic',
 });
-export const ActionRow = style({ display: 'flex', flexWrap: 'wrap', gap: toRem(8) });
+globalStyle(`${Offer} ${ButtonRow}`, {
+  '@media': { [SHORT_SCREEN]: { flexShrink: 0 } },
+});
+globalStyle(`${Controls} ${Offer}, ${Controls} ${Pending}`, {
+  '@media': { [SHORT_SCREEN]: { order: 1, flexBasis: '100%' } },
+});
+export const ActionRow = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: toRem(8),
+  '@media': { [SHORT_SCREEN]: { gap: toRem(4) } },
+});
+globalStyle(`${ActionRow} button`, {
+  '@media': { [SHORT_SCREEN]: { paddingInline: toRem(6), gap: toRem(4) } },
+});
 
-export const MovesPanel = style([Card, { padding: 0, gap: 0, overflow: 'hidden' }]);
+export const MovesPanel = style([
+  Card,
+  {
+    padding: 0,
+    gap: 0,
+    overflow: 'hidden',
+    '@media': {
+      [SHORT_SCREEN]: { flex: '1 0 44px', flexDirection: 'row' },
+    },
+  },
+]);
 export const MoveRows = style({
   // The list is its rows' offsetParent, for keeping the current move in view.
   position: 'relative',
@@ -485,6 +612,7 @@ export const MoveRows = style({
   minHeight: toRem(120),
   overflowY: 'auto',
   padding: `${toRem(4)} 0`,
+  '@media': { [SHORT_SCREEN]: { flex: 1, minHeight: 0, maxHeight: 'none', padding: 0 } },
 });
 export const MovesEmpty = style({
   ...forgeType.bodySm,
@@ -495,6 +623,7 @@ export const MovesEmpty = style({
 export const MoveRow = style({
   display: 'grid',
   gridTemplateColumns: `${toRem(44)} 1fr 1fr`,
+  '@media': { [SHORT_SCREEN]: { gridTemplateColumns: '32px 1fr 1fr' } },
   alignItems: 'center',
   selectors: { '&:nth-child(even)': { backgroundColor: tint(game.Ink, 4) } },
 });
@@ -511,6 +640,7 @@ export const MoveCell = style({
   alignItems: 'center',
   gap: toRem(4),
   margin: `${toRem(2)} ${toRem(4)}`,
+  '@media': { [SHORT_SCREEN]: { margin: '0 2px', paddingInline: 4 } },
   padding: `${toRem(3)} ${toRem(8)}`,
   border: 0,
   borderRadius: forgeRadius.control,
@@ -534,6 +664,7 @@ export const MovesResult = style({
   ...forgeType.heading,
   textAlign: 'center',
   margin: `${toRem(6)} 0`,
+  '@media': { [SHORT_SCREEN]: { alignSelf: 'center', margin: '0 6px', ...forgeType.bodySm } },
 });
 export const NavRow = style({
   display: 'flex',
@@ -541,6 +672,27 @@ export const NavRow = style({
   gap: toRem(4),
   padding: toRem(6),
   borderTop: `1px solid ${game.Line}`,
+  '@media': {
+    '(pointer: coarse)': { paddingBlock: 0 },
+    [SHORT_SCREEN]: {
+      borderTop: 0,
+      borderLeft: `1px solid ${game.Line}`,
+      alignItems: 'center',
+      padding: 0,
+      gap: 0,
+    },
+  },
+});
+globalStyle(`${SidePanel} ${NavRow}`, {
+  '@container': {
+    '(max-width: 360px)': { display: 'grid', gridTemplateColumns: 'repeat(2, 44px)' },
+  },
+});
+globalStyle(`${SidePanel} ${MovesPanel}`, {
+  '@container': { '(max-width: 360px)': { minHeight: 88 } },
+});
+globalStyle(`${NavRow} button`, {
+  '@media': { '(pointer: coarse)': { width: 44, height: 44 } },
 });
 export const DoubleChevron = style({ marginLeft: toRem(-12) });
 
@@ -571,6 +723,26 @@ export const Input = style({
 
 /* ---------- Review ---------- */
 
+export const ReviewCard = style([
+  Card,
+  {
+    '@media': {
+      [SHORT_SCREEN]: {
+        display: 'grid',
+        alignItems: 'center',
+        gridTemplateColumns: 'minmax(0, 1fr) auto',
+        gap: '2px 8px',
+        padding: '4px 8px',
+      },
+    },
+  },
+]);
+globalStyle(`${ReviewCard} button, ${ReviewCard} table`, {
+  '@media': { [SHORT_SCREEN]: { gridArea: '1 / 2 / 3' } },
+});
+globalStyle(`${ReviewCard} ${CardTitle}`, {
+  '@media': { [SHORT_SCREEN]: { ...forgeType.bodySm, fontWeight: 700 } },
+});
 export const EvalBar = style({
   position: 'relative',
   width: toRem(20),
@@ -606,6 +778,7 @@ export const EvalLabel = style({
 export const Graph = style({
   width: '100%',
   height: toRem(64),
+  '@media': { [SHORT_SCREEN]: { gridColumn: 1, height: 44 } },
   borderRadius: toRem(6),
   cursor: 'pointer',
   display: 'block',
@@ -638,10 +811,12 @@ export const ReviewTable = style({
 globalStyle(`${ReviewTable} th, ${ReviewTable} td`, {
   padding: `${toRem(4)} ${toRem(6)}`,
   textAlign: 'center',
+  '@media': { [SHORT_SCREEN]: { padding: '1px 4px' } },
 });
 globalStyle(`${ReviewTable} th[scope="row"]`, {
   textAlign: 'left',
   maxWidth: toRem(120),
+  '@media': { [SHORT_SCREEN]: { maxWidth: toRem(48) } },
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
@@ -651,6 +826,7 @@ export const ReviewNote = style({
   margin: 0,
   padding: `${toRem(6)} ${toRem(10)}`,
   borderLeft: `3px solid ${game.Line}`,
+  '@media': { [SHORT_SCREEN]: { gridColumn: '1 / -1', padding: '0 4px' } },
 });
 Object.keys(judgementColor).forEach((j) => {
   const value = judgementColor[j as keyof typeof judgementColor];

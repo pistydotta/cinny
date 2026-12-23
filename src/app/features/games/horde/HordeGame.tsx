@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon, Icons } from 'folds';
 import {
   CHARACTER_IDS,
@@ -51,6 +51,8 @@ import { HERO_SPRITES } from './sprites';
 import { useHordeProfile } from './useHordeProfile';
 import { firstRunHere, forgetRun, readRun, storeRun } from './savedRun';
 import * as css from './horde.css';
+import { androidBridge } from '../../android-app/androidBridge';
+import { useGameBack, useGameScreen } from '../../android-app/useGameScreen';
 import { tr } from '../../translation/tr';
 
 type Result = {
@@ -345,6 +347,22 @@ export function HordeRun({
   }, []);
 
   const runner = runnerRef.current;
+  const offer = hud?.choices ?? hud?.chest;
+  useLayoutEffect(() => {
+    if (offer) runner?.showOffer(offer);
+  }, [runner, offer]);
+
+  const over = !!result || !!watched || lost;
+  useGameScreen(over || hud?.paused ? ['immersive'] : ['immersive', 'awake']);
+  // The Android app's back gesture pauses first. Back from the pause leaves with the run kept,
+  // as it always did, and the menu offers to continue it.
+  useGameBack(!!hud && !over && !setup.watch, () => {
+    if (panel) setPanel(undefined);
+    else if (hud?.paused && hud.phase === 'playing') {
+      runnerRef.current?.save();
+      onExit();
+    } else runnerRef.current?.setPaused(true);
+  });
 
   return (
     <div className={css.Stage}>
@@ -504,6 +522,11 @@ export function HordeRun({
               <>
                 <h2 className={css.PanelTitle}>{tr('games.horde.paused', 'Paused')}</h2>
                 <HelpText controls={controls} />
+                {androidBridge.available() && !setup.watch && (
+                  <p className={css.Hint}>
+                    {tr('games.horde.back_keeps', 'Going back leaves and keeps the run for later.')}
+                  </p>
+                )}
                 <div className={css.PanelRow}>
                   <button
                     type="button"

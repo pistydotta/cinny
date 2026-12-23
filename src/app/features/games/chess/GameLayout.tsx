@@ -7,7 +7,7 @@ import { BOARD_THEMES, BoardTheme, ChessPrefs } from './prefs';
 import * as css from './chess.css';
 
 // The game screen: the board between the two players on the left, everything else on the right.
-// On a phone the side panel goes under the board.
+// Upright, the side panel goes below. Sideways, the player bars flank the panel instead.
 export function GameLayout({
   top,
   board,

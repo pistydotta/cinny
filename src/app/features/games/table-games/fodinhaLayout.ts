@@ -30,3 +30,18 @@ export const toward = (from: Point, to: Point, t: number): Point => ({
 });
 
 export const pct = (p: Point) => ({ left: `${p.x}%`, top: `${p.y}%` });
+
+// A phone's felt can be almost square. Keep two rows of cards clear of the nameplates
+// and leave the middle row for the vira, even when all six seats are occupied.
+export function phonePoints(count: number, bottom: number) {
+  const ring = seatPoints(count, bottom, 'portrait');
+  const cards = ring.map(({ x, y }) => ({
+    x: 50 + Math.sign(x - 50) * 20,
+    y: y <= tableCenter('portrait').y ? 31 : 69,
+  }));
+  const seats = cards.map(({ x, y }, i) => {
+    if (x === 50) return { x, y: i === bottom ? 88 : 13 };
+    return { x: x < 50 ? 12 : 88, y: count === 4 ? 50 : y };
+  });
+  return { seats, cards };
+}

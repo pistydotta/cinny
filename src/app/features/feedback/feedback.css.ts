@@ -50,3 +50,21 @@ export const Send = style({
   marginLeft: 'auto',
   '@media': { [narrow]: { width: '100%' } },
 });
+
+// After sending: what happened, and the way to send another.
+export const Sent = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: space.S300,
+  flexWrap: 'wrap',
+  minHeight: toRem(96),
+});
+export const SentIcon = style({ flexShrink: 0, color: color.Success.Main });
+export const SentText = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: toRem(2),
+  flex: `1 1 ${toRem(220)}`,
+  minWidth: 0,
+  ...forgeType.body,
+});

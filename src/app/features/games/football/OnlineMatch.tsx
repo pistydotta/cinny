@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useGameBack, useGameScreen } from '../../android-app/useGameScreen';
 import { tr } from '../../translation/tr';
 import { getGamesFootballMatchPath } from '../../../pages/pathUtils';
 import { GameDialog } from '../ui/GameDialog';
@@ -265,6 +266,13 @@ export function OnlineMatch({
     if (playing && live) setConfirmLeave(true);
     else onLeave();
   };
+  const onPitch = !!source && !error;
+  useGameScreen([
+    ...(onPitch ? (['immersive', 'landscape'] as const) : []),
+    ...(onPitch && !over ? (['awake'] as const) : []),
+  ]);
+  // The app's back gesture asks like the back arrow does.
+  useGameBack(playing && live && !error, () => (subsOpen ? setSubsOpen(false) : back()));
   const watchers = room?.watchers ?? [];
   const isHost = room?.host === userId;
   const mySide = room?.sides.findIndex((list) => list.some((s) => s.userId === userId));

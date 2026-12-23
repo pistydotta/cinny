@@ -74,6 +74,7 @@ export type Scene = {
   /** Width of a card on the table, in px: it grows with the photo. */
   card: number;
   handCard: number;
+  handX?: number;
 };
 
 // A tall screen sees the middle of the photo and cuts the ceiling, so the table gets bigger;
@@ -225,5 +226,44 @@ export function trucoScene(width: number, height: number, seats: number, bottom:
     door,
     card,
     handCard,
+  };
+}
+
+// Leave the photo framed as before. On a sideways phone the tally takes the left
+// 130px and the decision takes the right 30%, with the entire hand below the trick.
+export function phoneScene(width: number, height: number, count: number, bottom: number): Scene {
+  const photo = trucoScene(width, Math.max(320, height), count, bottom);
+  const left = 130;
+  const right = width * 0.7;
+  const x = (left + right) / 2;
+  const y = height * 0.41;
+  const handCard = Math.min(64, Math.round(height * 0.17), Math.round(width * 0.07));
+  const handY = height - handCard * 0.7 - 16;
+  const side = Math.min(86, (right - left) * 0.19);
+  const nearHolding = { x: left + 44, y: handY };
+  const step = (seat: number) => (seat - bottom + count) % count;
+  const seats = photo.seats.map((_, seat) => {
+    if (step(seat) === 0) return nearHolding;
+    if (step(seat) === count / 2) return { x, y: 27 };
+    return { x: step(seat) === 1 ? left + 44 : right - 44, y };
+  });
+  const played = seats.map((_, seat) => {
+    if (step(seat) === 0) return { x, y: y + height * 0.13 };
+    if (step(seat) === count / 2) return { x, y: y - height * 0.13 };
+    return { x: step(seat) === 1 ? x - side : x + side, y };
+  });
+  return {
+    ...photo,
+    seats,
+    played,
+    nearHolding,
+    handX: x,
+    handCard,
+    handDrop: -4,
+    card: Math.min(36, Math.round(height * 0.13) - 13),
+    viraCard: Math.min(44, Math.round(width * 0.05)),
+    vira: { x: right - 76, y: handY },
+    door: { x: width * 0.85, y: height / 2 },
+    strike: { x, y },
   };
 }
