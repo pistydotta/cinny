@@ -19,6 +19,7 @@ import { LiveTiles } from '../screen-share/LiveTiles';
 import { LiveOverlay } from '../screen-share/LiveOverlay';
 import { LiveCallBar } from '../screen-share/LiveCallBar';
 import * as shareCss from '../screen-share/styles.css';
+import { CallKickNotice, useKeptOut } from '../call-kick/CallKickNotice';
 import { tr } from '../translation/tr';
 
 function LivekitServerMissingMessage() {
@@ -86,7 +87,10 @@ function CallPrescreen() {
   // People on several devices count once.
   const people = uniqueCallUserIds(callMembers).length;
 
-  const canJoin = hasPermission && livekitSupported && rtcSupported;
+  const myKick = useKeptOut(room.roomId);
+  const keptOut = !!myKick && myKick.leftMs > 0;
+
+  const canJoin = hasPermission && livekitSupported && rtcSupported && !keptOut;
 
   return (
     <Scroll variant="Surface" hideTrack>
@@ -102,6 +106,7 @@ function CallPrescreen() {
                 : tr('call_view.nobody', 'Nobody here yet')}
             </p>
           </Box>
+          {myKick && <CallKickNotice room={room} by={myKick.by} leftMs={myKick.leftMs} />}
           <PrescreenControls canJoin={canJoin} empty={people === 0} />
           {!hasPermission && <NoPermissionMessage />}
           {hasPermission && (

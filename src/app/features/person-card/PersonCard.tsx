@@ -125,7 +125,7 @@ export function PersonCard({ userId, mode, onClose }: PersonCardProps) {
           </Box>
         </>
       )}
-      {!self && <PersonModeration room={room} userId={userId} onClose={onClose} />}
+      {!self && <PersonModeration room={room} userId={userId} mode={mode} onClose={onClose} />}
     </Box>
   );
 }

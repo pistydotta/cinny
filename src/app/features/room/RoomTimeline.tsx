@@ -86,6 +86,8 @@ import {
 import { useSetting } from '../../state/hooks/settings';
 import { MessageLayout, settingsAtom } from '../../state/settings';
 import { useMatrixEventRenderer } from '../../hooks/useMatrixEventRenderer';
+import { CALL_KICK_TYPE, leftByKick, readCallKick } from '../call-kick/callKick';
+import { CallKickLineText } from '../call-kick/CallKickLineText';
 import { Reactions, Message, Event, EncryptedContent } from './message';
 import { useMemberEventParser } from '../../hooks/useMemberEventParser';
 import * as customHtmlCss from '../../styles/CustomHtml.css';
@@ -1269,6 +1271,41 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
           </Message>
         );
       },
+      [CALL_KICK_TYPE]: (mEventId, mEvent, item) => {
+        const kick = readCallKick(mEvent.getContent());
+        if (!kick) return null;
+        const highlighted = focusItem?.index === item && focusItem.highlight;
+        return (
+          <Event
+            key={mEvent.getId()}
+            data-message-item={item}
+            data-message-id={mEventId}
+            room={room}
+            mEvent={mEvent}
+            highlight={highlighted}
+            messageSpacing={messageSpacing}
+            canDelete={canRedact || mEvent.getSender() === mx.getUserId()}
+            hideReadReceipts={hideActivity}
+            showDeveloperTools={showDeveloperTools}
+          >
+            <EventContent
+              messageLayout={messageLayout}
+              time={
+                <Time
+                  ts={mEvent.getTs()}
+                  compact={messageLayout === MessageLayout.Compact}
+                  hour24Clock={hour24Clock}
+                  dateFormatString={dateFormatString}
+                />
+              }
+              iconSrc={kick.lifted ? Icons.Phone : Icons.PhoneDown}
+              content={
+                <CallKickLineText room={room} senderId={mEvent.getSender() ?? ''} kick={kick} />
+              }
+            />
+          </Event>
+        );
+      },
       [MessageEvent.Sticker]: (mEventId, mEvent, item, timelineSet, collapse) => {
         const reactionRelations = getEventReactions(timelineSet, mEventId);
         const reactions = reactionRelations && reactionRelations.getSortedAnnotationsByKey();
@@ -1571,6 +1608,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
         if (callJoined && 'application' in prevContent) {
           return null;
         }
+        if (!callJoined && leftByKick(room.getLiveTimeline().getEvents(), mEvent)) return null;
 
         const timeJSX = (
           <Time

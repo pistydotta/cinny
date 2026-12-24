@@ -12,6 +12,12 @@ export const Track = style({
   border: `1px solid ${color.SurfaceVariant.ContainerLine}`,
 });
 
+// Equal columns across the width, taller on a touch screen.
+export const TrackEven = style([
+  Track,
+  { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)' },
+]);
+
 export const Segment = style({
   minWidth: toRem(64),
   height: toRem(28),
@@ -33,5 +39,9 @@ export const Segment = style({
       color: color.Primary.OnMain,
       cursor: 'default',
     },
+    [`${TrackEven} &`]: { minWidth: 0, padding: 0, whiteSpace: 'nowrap' },
+  },
+  '@media': {
+    '(pointer: coarse)': { selectors: { [`${TrackEven} &`]: { height: toRem(44) } } },
   },
 });

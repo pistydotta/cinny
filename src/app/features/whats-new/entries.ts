@@ -17,6 +17,18 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-call-kick',
+    items: () => [
+      {
+        title: tr('whats_new.call_kick_title', 'Kick only from the call'),
+        body: tr(
+          'whats_new.call_kick_body',
+          'Whoever moderates can now take someone out of a voice call without removing them from the room, and choose when they can come back: now, or in 1, 5, 15 minutes or 1 hour. Kicking someone from the profile card now takes them out of the whole server, and private rooms have their own Remove from room.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-games-on-phones',
     items: () => [
       {

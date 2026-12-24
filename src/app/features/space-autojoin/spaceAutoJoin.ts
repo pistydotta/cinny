@@ -17,14 +17,15 @@ export const shouldSkipAutoJoin = (membership: string | undefined, attempted: bo
 
 // A room is tried once per page load, so a failed join isn't retried in a loop. Losing a room
 // afterwards (a kick, or a leave from another device) makes it a room to try again, as a reload
-// would, or it would vanish from the sidebar until one. Only a few times: a room that keeps
-// removing you would otherwise loop.
+// would, or it would vanish from the sidebar until one. Only a few times a minute: a room that
+// keeps removing you would otherwise loop.
 export const MAX_REJOINS = 3;
+export const REJOIN_WINDOW_MS = 60_000;
 
 export class JoinAttempts {
   private readonly tried = new Set<string>();
 
-  private readonly rejoins = new Map<string, number>();
+  private readonly rejoins = new Map<string, number[]>();
 
   has(roomId: string): boolean {
     return this.tried.has(roomId);
@@ -35,13 +36,13 @@ export class JoinAttempts {
   }
 
   // Whether a room you just lost will be joined again.
-  lost(roomId: string): boolean {
-    const count = this.rejoins.get(roomId) ?? 0;
-    if (count >= MAX_REJOINS) {
+  lost(roomId: string, now = Date.now()): boolean {
+    const recent = (this.rejoins.get(roomId) ?? []).filter((at) => at > now - REJOIN_WINDOW_MS);
+    if (recent.length >= MAX_REJOINS) {
       this.tried.add(roomId);
       return false;
     }
-    this.rejoins.set(roomId, count + 1);
+    this.rejoins.set(roomId, [...recent, now]);
     this.tried.delete(roomId);
     return true;
   }
@@ -67,6 +68,20 @@ export const isAwaitingAutoJoin = (
   !!roomId &&
   spaceChildren.includes(roomId) &&
   (!checkedSpaces.has(spaceId) || awaiting.has(roomId));
+
+// What we still wait for once a space was read: the rooms to join now, and the ones already asked
+// for that the sync hasn't shown yet. A room of the space that is neither (it became private, or
+// you lost it on another page) is let go, or its page would wait forever.
+export const awaitingAfterCheck = (
+  awaiting: ReadonlySet<string>,
+  spaceChildren: string[],
+  toJoin: string[],
+  attempted: (roomId: string) => boolean
+): Set<string> =>
+  new Set([
+    ...[...awaiting].filter((id) => !spaceChildren.includes(id) || attempted(id)),
+    ...toJoin,
+  ]);
 
 // Like entering a Discord server: every room and sub-space of the space you can join, parents
 // before children (the order /hierarchy returns), with the servers the space lists for each.

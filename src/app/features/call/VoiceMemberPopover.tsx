@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Menu, PopOut, Position, RectCords } from 'folds';
 import { PERSON_CARD_WIDTH } from '../person-card/personCard.css';
+import { useCardAnchor } from '../person-card/useCardAnchor';
 
 export function VoiceMemberPopover({
   anchor,
@@ -13,7 +14,8 @@ export function VoiceMemberPopover({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  const menuRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const card = useCardAnchor(anchor);
   useEffect(() => {
     const outside = (event: Event) => {
       if (!menuRef.current?.contains(event.target as Node)) onClose();
@@ -36,14 +38,17 @@ export function VoiceMemberPopover({
   }, [onClose]);
   return (
     <PopOut
-      anchor={anchor}
+      anchor={card.anchor}
       position={position}
       align="Start"
       offset={8}
       style={{ pointerEvents: 'none' }}
       content={
         <Menu
-          ref={menuRef}
+          ref={(menu: HTMLDivElement | null) => {
+            menuRef.current = menu;
+            card.cardRef(menu);
+          }}
           style={{
             width: PERSON_CARD_WIDTH,
             maxWidth: 'calc(100vw - 16px)',

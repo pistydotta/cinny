@@ -54,6 +54,17 @@ export const Notice = style({
   color: forgeColor.Text.Secondary,
 });
 
+// A line of its own between two hairlines or groups of rows.
+export const NoticeBlock = style({
+  padding: `${forgeSpace.S200} ${forgeSpace.S300} 0`,
+  color: forgeColor.Text.Secondary,
+});
+
+// A row or button a thumb can hit.
+export const TouchRow = style({
+  '@media': { '(pointer: coarse)': { selectors: { '&&': { minHeight: toRem(44) } } } },
+});
+
 export const Volume = style({
   display: 'grid',
   gap: forgeSpace.S100,

@@ -314,7 +314,7 @@ export const RoomCard = as<'div', RoomCardProps>(
                   size="300"
                 >
                   <Text size="B300" truncate>
-                    View Error
+                    {tr('explore.view_error', 'View error')}
                   </Text>
                 </Button>
               )}

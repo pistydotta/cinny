@@ -9,6 +9,7 @@ import { SpaceProvider } from '../hooks/useSpace';
 import { VoiceMemberPopover } from '../features/call/VoiceMemberPopover';
 import { PersonCard } from '../features/person-card/PersonCard';
 import { PERSON_CARD_WIDTH } from '../features/person-card/personCard.css';
+import { useCardAnchor } from '../features/person-card/useCardAnchor';
 import { RoomProvider } from '../hooks/useRoom';
 
 function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) {
@@ -19,6 +20,7 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
   const space = spaceId ? getRoom(spaceId) : undefined;
 
   const close = useCloseUserRoomProfile();
+  const { anchor, cardRef } = useCardAnchor(cords);
 
   if (!room) return null;
   if (state.compact)
@@ -32,7 +34,7 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
 
   return (
     <PopOut
-      anchor={cords}
+      anchor={anchor}
       position={position ?? 'Top'}
       align="Start"
       content={
@@ -44,7 +46,7 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Menu style={{ width: PERSON_CARD_WIDTH, maxWidth: 'calc(100vw - 16px)' }}>
+          <Menu ref={cardRef} style={{ width: PERSON_CARD_WIDTH, maxWidth: 'calc(100vw - 16px)' }}>
             <SpaceProvider value={space ?? null}>
               <RoomProvider value={room}>
                 <PersonCard userId={userId} mode="profile" onClose={close} />

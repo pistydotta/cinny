@@ -765,6 +765,7 @@
     "in_call": "Na chamada"
   },
   "explore": {
+    "view_error": "Ver erro",
     "title": "Explorar",
     "add_server": "Explorar outro servidor",
     "add_server_line": "Digite o nome de um servidor Matrix para ver as comunidades públicas dele.",
@@ -1016,9 +1017,16 @@
     "block": "Bloquear",
     "unblock": "Desbloquear",
     "invite_back": "Convidar de volta",
-    "kick": "Expulsar…",
-    "ban": "Banir…",
-    "kick_confirm": "Expulsar {{name}} de {{room}}?",
+    "remove": "Remover da sala…",
+    "remove_do": "Remover",
+    "remove_confirm": "Remover {{name}} de {{room}}? Só volta com um novo convite.",
+    "remove_open_confirm": "Remover {{name}} de {{room}}? Qualquer pessoa pode entrar de novo.",
+    "remove_open_refused": "Só dá para remover alguém de uma sala privada. Para tirar do servidor, use /kick.",
+    "kick_server": "Expulsar do servidor…",
+    "kick_server_confirm": "Expulsar {{name}} do servidor {{room}}? Sai de todas as salas e só volta com um novo convite.",
+    "kick_open_server_confirm": "Expulsar {{name}} do servidor {{room}}? Sai de todas as salas, mas qualquer pessoa pode entrar de novo.",
+    "ban_room": "Banir da sala…",
+    "ban_server": "Banir do servidor…",
     "ban_confirm": "Banir {{name}} de {{room}}? Só volta se alguém desfizer o banimento.",
     "reason": "Motivo (opcional)",
     "banned_by": "Banido por {{by}} em {{date}}",
@@ -1266,6 +1274,8 @@
     "powered_by_matrix": "Feito sobre o Matrix"
   },
   "whats_new": {
+    "call_kick_title": "Expulsar só da chamada",
+    "call_kick_body": "Quem modera agora pode tirar alguém de uma chamada de voz sem tirar da sala, e escolher quando a pessoa pode voltar: já, ou em 1, 5, 15 minutos ou 1 hora. Expulsar pelo cartão de perfil agora tira do servidor inteiro, e salas privadas têm o próprio Remover da sala.",
     "server_roles_title": "Cargos valem para o servidor inteiro",
     "server_roles_body": "Admin e mod agora são cargos do servidor: valem em todas as salas dele, e tirar o cargo tira de todas de uma vez. As salas passam a ser do servidor, e continuam mostrando quem criou cada uma. O dono escolhe em Configurações do servidor > Cargos e permissões se mods podem apagar salas e quem pode criar convites.",
     "room_picker_title": "Escolha quem vê a sala",
@@ -1619,6 +1629,36 @@
     "placeholder": "Aparece no seu cartão de perfil",
     "save": "Salvar",
     "failed": "Não foi possível salvar. Tente de novo."
+  },
+  "put_out": {
+    "banned": "{{name}} baniu você desta sala",
+    "banned_server": "{{name}} baniu você deste servidor",
+    "banned_line": "Alguém que modera precisa desfazer o banimento.",
+    "kicked": "{{name}} tirou você desta sala",
+    "kicked_server": "{{name}} tirou você deste servidor",
+    "kicked_line": "Você precisa de um novo convite para voltar."
+  },
+  "call_kick": {
+    "row": "Expulsar da chamada…",
+    "do": "Expulsar da chamada",
+    "confirm": "Tirar {{name}} da chamada? Continua na sala.",
+    "when": "Quando pode voltar",
+    "now": "Já",
+    "minutes": "{{n}} min",
+    "hour": "1 h",
+    "forbidden": "Você só pode fazer isso com alguém de cargo menor.",
+    "gone": "Essa pessoa não está mais na sala.",
+    "toast": "{{name}} tirou você da chamada em {{room}}",
+    "title": "{{name}} tirou você da chamada",
+    "back_in": "Você pode voltar em",
+    "back_now": "Você já pode voltar",
+    "blocked_by": "Fora da chamada por {{by}}. Pode voltar em {{time}}.",
+    "allow": "Deixar voltar para a chamada",
+    "line_out": " tirou ",
+    "line_out_end": " da chamada",
+    "line_out_for": " da chamada por {{time}}",
+    "line_back": " deixou ",
+    "line_back_end": " voltar para a chamada"
   },
   "call_view": {
     "join": "Entrar na chamada",

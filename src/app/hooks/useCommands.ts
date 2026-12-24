@@ -11,6 +11,7 @@ import {
 } from 'matrix-js-sdk';
 import { RoomServerAclEventContent } from 'matrix-js-sdk/lib/types';
 import { useMemo } from 'react';
+import { useAtomValue } from 'jotai';
 import {
   addRoomIdToMDirect,
   getDMRoomFor,
@@ -27,6 +28,10 @@ import { Membership, StateEvent } from '../../types/matrix/room';
 import { getStateEvent } from '../utils/room';
 import { splitWithSpace } from '../utils/common';
 import { createRoomEncryptionState } from '../components/create-room';
+import { roomToParentsAtom } from '../state/room/roomToParents';
+import { useToast } from '../components/toast/toast';
+import { roleServerOf } from '../features/server-roles/useRoleServer';
+import { tr } from '../features/translation/tr';
 import { isSelfChatRoom } from '../features/self-chat/selfChatRoom';
 import { isAlwaysJoinedRoom } from '../features/space-autojoin/alwaysJoinedRoom';
 import { musicCommands } from '../features/music-bot/musicCommands';
@@ -150,6 +155,7 @@ export enum Command {
   Invite = 'invite',
   DisInvite = 'disinvite',
   Kick = 'kick',
+  Remove = 'remove',
   Ban = 'ban',
   UnBan = 'unban',
   Ignore = 'ignore',
@@ -177,6 +183,8 @@ export type CommandRecord = Record<Command, CommandContent>;
 
 export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
   const { navigateRoom } = useRoomNavigate();
+  const parents = useAtomValue(roomToParentsAtom);
+  const toast = useToast();
 
   const commands: CommandRecord = useMemo(
     () => ({
@@ -282,7 +290,8 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.Kick]: {
         name: Command.Kick,
-        description: 'Kick user from room. Example: /kick userId1 userId2 servername [-r reason]',
+        description:
+          'Kick user from the server. Example: /kick userId1 userId2 servername [-r reason]',
         exe: async (payload) => {
           const [content, flags] = splitPayloadContentAndFlags(payload);
           const users = parseUsers(content);
@@ -301,7 +310,29 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
             });
           }
 
-          rateLimitedActions(users, (id) => mx.kick(room.roomId, id, reason));
+          // The whole server; a room outside any server has only itself.
+          const target = roleServerOf(room, parents) ?? room.roomId;
+          rateLimitedActions(users, (id) => mx.kick(target, id, reason));
+        },
+      },
+      [Command.Remove]: {
+        name: Command.Remove,
+        description: 'Remove user from this private room. Example: /remove userId1 [-r reason]',
+        exe: async (payload) => {
+          const [content, flags] = splitPayloadContentAndFlags(payload);
+          const reason = parseFlags(flags).r;
+          // An open room puts everyone in the server back at once.
+          if (roleServerOf(room, parents) && !['invite', 'knock'].includes(room.getJoinRule())) {
+            toast(
+              tr(
+                'person_card.remove_open_refused',
+                'You can only remove someone from a private room. To take them out of the server, use /kick.'
+              ),
+              'Critical'
+            );
+            return;
+          }
+          rateLimitedActions(parseUsers(content), (id) => mx.kick(room.roomId, id, reason));
         },
       },
       [Command.Ban]: {
@@ -540,7 +571,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
         },
       },
     }),
-    [mx, room, navigateRoom]
+    [mx, room, navigateRoom, parents, toast]
   );
 
   return commands;

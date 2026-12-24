@@ -5,6 +5,8 @@ type SegmentedProps<T extends string> = {
   label: string;
   options: { value: T; name: ReactNode }[];
   disabled?: boolean;
+  // Fills the width in equal parts, for a narrow card.
+  even?: boolean;
   // Undefined while none of them is the current one.
   value: T | undefined;
   onChange: (value: T) => void;
@@ -17,6 +19,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
   disabled,
+  even,
 }: SegmentedProps<T>) {
   const none = !options.some((option) => option.value === value);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -31,7 +34,7 @@ export function Segmented<T extends string>({
   };
 
   return (
-    <div className={css.Track} role="radiogroup" aria-label={label}>
+    <div className={even ? css.TrackEven : css.Track} role="radiogroup" aria-label={label}>
       {options.map((option, index) => {
         const checked = option.value === value;
         return (

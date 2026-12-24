@@ -1,4 +1,5 @@
 import { ConditionKind, IPushRules, PushRuleCondition, PushRuleKind } from 'matrix-js-sdk';
+import { CALL_KICK_TYPE } from '../call-kick/callKick';
 
 // Element Call sends one of these when someone starts a call, mentioning @room so other
 // clients can ring. Under the default push rules that counts as a mention for everyone in
@@ -8,6 +9,8 @@ export const SILENT_CALL_EVENT_TYPES = [
   'org.matrix.msc4075.rtc.notification',
   'org.matrix.msc4075.call.notify',
   'm.rtc.notification',
+  // The chat's line about someone taken out of a call.
+  CALL_KICK_TYPE,
 ];
 
 // The call member state behind "joined/ended the call" matches a room's "All messages" rule,

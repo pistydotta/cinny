@@ -301,8 +301,9 @@ Do not restore the old release/deploy-PR workflow or local git hooks. See
   exception to nothing opening by itself, and the app card waits for it.
 - A space's public rooms work like Discord channels: `space-autojoin` joins everyone to them, and
   `isAlwaysJoinedRoom` hides Leave, so only private rooms can be left. A kick from one of them is undone
-  the same way: the member is joined again at once (`JoinAttempts`, at most three times a page load), as
-  a reload would; a ban is what keeps someone out. It runs from `SpaceProvider`,
+  the same way: the member is joined again at once (`JoinAttempts`, at most three times a minute), as
+  a reload would. So the person card offers Kick from call, Kick from server and, only in private rooms,
+  Remove from room (`features/call-kick`, `../docs/calls.md`); a ban is what keeps someone out of an open one. It runs from `SpaceProvider`,
   not the sidebar, because a phone opening a room's link has no sidebar.
 - `features/server-roles` is the client side of `../docs/server-roles.md`. A superadmin's membership may
   carry `br.com.blazeroom.hidden`: use `visibleMembers`/`visibleMemberCount` for any list or count of

@@ -5,6 +5,13 @@ import path from 'node:path';
 import base from './vite.config';
 
 const origin = 'http://127.0.0.1:8082';
+// Another local stack (docs/calls.md) instead of the shared bze2e one.
+const {
+  LOCAL_API = 'http://127.0.0.1:3999',
+  LOCAL_SYNAPSE = 'http://127.0.0.1:8008',
+  LOCAL_CALL_TOKENS = 'http://127.0.0.1:8091',
+  LOCAL_LIVEKIT = 'ws://127.0.0.1:7880',
+} = process.env;
 export default mergeConfig(base, {
   cacheDir: 'node_modules/.vite-local',
   server: {
@@ -12,9 +19,9 @@ export default mergeConfig(base, {
     port: 8082,
     strictPort: true,
     proxy: {
-      '/api': { target: 'http://127.0.0.1:3999', changeOrigin: true },
-      '/_matrix': { target: 'http://127.0.0.1:8008', changeOrigin: true },
-      '/_synapse': { target: 'http://127.0.0.1:8008', changeOrigin: true },
+      '/api': { target: LOCAL_API, changeOrigin: true },
+      '/_matrix': { target: LOCAL_SYNAPSE, changeOrigin: true },
+      '/_synapse': { target: LOCAL_SYNAPSE, changeOrigin: true },
     },
   },
   plugins: [
@@ -75,7 +82,7 @@ export default mergeConfig(base, {
                 }
               }
               const upstream = await fetch(
-                `http://127.0.0.1:8091${req.url.slice('/local-sfu'.length)}`,
+                `${LOCAL_CALL_TOKENS}${req.url.slice('/local-sfu'.length)}`,
                 {
                   method: req.method,
                   headers: { 'Content-Type': 'application/json' },
@@ -84,7 +91,7 @@ export default mergeConfig(base, {
                 }
               );
               const data = await upstream.json();
-              if (upstream.ok && data.url) data.url = 'ws://127.0.0.1:7880';
+              if (upstream.ok && data.url) data.url = LOCAL_LIVEKIT;
               res.statusCode = upstream.status;
               res.setHeader('Content-Type', 'application/json');
               res.end(JSON.stringify(data));

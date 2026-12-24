@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   HierarchyRoom,
   isAlwaysJoined,
+  awaitingAfterCheck,
   isAwaitingAutoJoin,
   JoinAttempts,
   MAX_REJOINS,
+  REJOIN_WINDOW_MS,
   roomsToAutoJoin,
   shouldSkipAutoJoin,
 } from './spaceAutoJoin';
@@ -120,10 +122,31 @@ describe('JoinAttempts', () => {
     const attempts = new JoinAttempts();
     for (let i = 0; i < MAX_REJOINS; i += 1) {
       attempts.add('!voice');
-      expect(attempts.lost('!voice')).toBe(true);
+      expect(attempts.lost('!voice', 1000 + i)).toBe(true);
     }
-    expect(attempts.lost('!voice')).toBe(false);
+    expect(attempts.lost('!voice', 2000)).toBe(false);
     expect(attempts.has('!voice')).toBe(true);
-    expect(attempts.lost('!other')).toBe(true);
+    expect(attempts.lost('!other', 2000)).toBe(true);
+  });
+
+  it('counts only the last minute, so a room lost now and then always comes back', () => {
+    const attempts = new JoinAttempts();
+    for (let i = 0; i < MAX_REJOINS * 3; i += 1) {
+      attempts.add('!voice');
+      expect(attempts.lost('!voice', i * REJOIN_WINDOW_MS)).toBe(true);
+    }
+  });
+});
+
+describe('awaitingAfterCheck', () => {
+  it('lets go of a room of the space that is no longer joinable', () => {
+    const awaiting = new Set(['!private', '!asked', '!elsewhere']);
+    const next = awaitingAfterCheck(
+      awaiting,
+      ['!private', '!asked', '!voice'],
+      ['!voice'],
+      (id) => id === '!asked'
+    );
+    expect([...next].sort()).toEqual(['!asked', '!elsewhere', '!voice']);
   });
 });

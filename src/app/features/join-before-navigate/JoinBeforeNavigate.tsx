@@ -10,6 +10,8 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { allRoomsAtom } from '../../state/room-list/roomList';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { BackRouteHandler } from '../../components/BackRouteHandler';
+import { EmptyState } from '../forge-theme/EmptyState';
+import { putOutLine } from './putOutLine';
 
 type JoinBeforeNavigateProps = { roomIdOrAlias: string; eventId?: string; viaServers?: string[] };
 export function JoinBeforeNavigate({
@@ -21,6 +23,10 @@ export function JoinBeforeNavigate({
   const allRooms = useAtomValue(allRoomsAtom);
   const { navigateRoom, navigateSpace } = useRoomNavigate();
   const screenSize = useScreenSizeContext();
+
+  // Known for a room lost while the app was open; otherwise its summary has the name.
+  const known = mx.getRoom(roomIdOrAlias);
+  const goodbye = known && putOutLine(known, mx.getSafeUserId());
 
   const handleView = (roomId: string) => {
     if (mx.getRoom(roomId)?.isSpaceRoom()) {
@@ -47,7 +53,9 @@ export function JoinBeforeNavigate({
           </Box>
           <Box grow="Yes" justifyContent="Center" alignItems="Center" gap="200">
             <Text size="H3" truncate>
-              {roomIdOrAlias}
+              <RoomSummaryLoader roomIdOrAlias={roomIdOrAlias}>
+                {(summary) => known?.name ?? summary?.name ?? roomIdOrAlias}
+              </RoomSummaryLoader>
             </Text>
           </Box>
         </Box>
@@ -55,25 +63,31 @@ export function JoinBeforeNavigate({
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover" size="0">
           <Box style={{ height: '100%' }} grow="Yes" alignItems="Center" justifyContent="Center">
-            <RoomSummaryLoader roomIdOrAlias={roomIdOrAlias}>
-              {(summary) => (
-                <RoomCard
-                  style={{ maxWidth: toRem(364), width: '100%' }}
-                  roomIdOrAlias={roomIdOrAlias}
-                  allRooms={allRooms}
-                  avatarUrl={summary?.avatar_url}
-                  name={summary?.name}
-                  topic={summary?.topic}
-                  memberCount={summary?.num_joined_members}
-                  roomType={summary?.room_type}
-                  viaServers={viaServers}
-                  renderTopicViewer={(name, topic, requestClose) => (
-                    <RoomTopicViewer name={name} topic={topic} requestClose={requestClose} />
-                  )}
-                  onView={handleView}
-                />
-              )}
-            </RoomSummaryLoader>
+            {goodbye ? (
+              <EmptyState icon={Icons.Prohibited} title={goodbye.title}>
+                {goodbye.line}
+              </EmptyState>
+            ) : (
+              <RoomSummaryLoader roomIdOrAlias={roomIdOrAlias}>
+                {(summary) => (
+                  <RoomCard
+                    style={{ maxWidth: toRem(364), width: '100%' }}
+                    roomIdOrAlias={roomIdOrAlias}
+                    allRooms={allRooms}
+                    avatarUrl={summary?.avatar_url}
+                    name={summary?.name ?? known?.name}
+                    topic={summary?.topic}
+                    memberCount={summary?.num_joined_members}
+                    roomType={summary?.room_type}
+                    viaServers={viaServers}
+                    renderTopicViewer={(name, topic, requestClose) => (
+                      <RoomTopicViewer name={name} topic={topic} requestClose={requestClose} />
+                    )}
+                    onView={handleView}
+                  />
+                )}
+              </RoomSummaryLoader>
+            )}
           </Box>
         </Scroll>
       </Box>

@@ -56,6 +56,7 @@ import { useLivekitSupport } from '../hooks/useLivekitSupport';
 import { CallAvatarAnimation } from '../styles/Animations.css';
 import { webRTCSupported } from '../utils/rtc';
 import { CallRejoin } from '../features/call-rejoin/CallRejoin';
+import { CallKickWatcher } from '../features/call-kick/CallKickWatcher';
 import { MusicBotPlayer } from '../features/music-bot/MusicBotPlayer';
 import { useSwitchCall } from '../features/call-switch/useSwitchCall';
 import { FloatingCall, floatingCallHiddenAtom } from '../features/screen-share/FloatingCall';
@@ -419,6 +420,7 @@ export function CallEmbedProvider({ children }: CallEmbedProviderProps) {
       <CallEmbedRefContextProvider value={callEmbedRef}>
         <IncomingCallListener callEmbed={callEmbed} joined={joined} />
         <CallRejoin callEmbed={callEmbed} joined={joined} />
+        <CallKickWatcher callEmbed={callEmbed} />
         <MusicBotPlayer callEmbed={callEmbed} joined={joined} />
         {children}
         {floating && <FloatingCall key={callEmbed.roomId} callEmbed={callEmbed} />}

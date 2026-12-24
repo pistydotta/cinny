@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { atom, useSetAtom } from 'jotai';
-import { Room, RoomEvent, RoomStateEvent } from 'matrix-js-sdk';
+import { MatrixClient, Room, RoomEvent, RoomStateEvent } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { Membership, StateEvent } from '../../../types/matrix/room';
 import { getSpaceChildren } from '../../utils/room';
 import { hiddenJoin, isMeHidden } from '../server-roles/hiddenMember';
 import {
   AutoJoinState,
+  awaitingAfterCheck,
   HierarchyRoom,
   JoinAttempts,
   roomsToAutoJoin,
@@ -23,6 +24,31 @@ export const autoJoinAtom = atom<AutoJoinState>({
   awaiting: new Set<string>(),
 });
 
+const stopWaiting =
+  (roomId: string) =>
+  (state: AutoJoinState): AutoJoinState => ({
+    checkedSpaces: state.checkedSpaces,
+    awaiting: new Set([...state.awaiting].filter((id) => id !== roomId)),
+  });
+
+// A room can be lost while you're on Home or in another space, where the hook below isn't
+// listening. So one listener per client, kept for good, notes every loss.
+const watched = new WeakSet<MatrixClient>();
+const watchLosses = (
+  mx: MatrixClient,
+  setState: (update: (state: AutoJoinState) => AutoJoinState) => void
+) => {
+  if (watched.has(mx)) return;
+  watched.add(mx);
+  mx.on(RoomEvent.MyMembership, (room, membership) => {
+    const rejoining = membership === Membership.Leave && attempted.lost(room.roomId);
+    // Not joining it again: stop waiting, so its page offers Join, or says you were banned.
+    if (!rejoining && (membership === Membership.Leave || membership === Membership.Ban)) {
+      setState(stopWaiting(room.roomId));
+    }
+  });
+};
+
 // Joins every room of the space you're looking at that you may join, so its text and voice
 // rooms all show in the sidebar. Rooms you were banned from are left alone.
 export const useAutoJoinSpaceRooms = (space: Room): void => {
@@ -31,6 +57,7 @@ export const useAutoJoinSpaceRooms = (space: Room): void => {
   const [childrenChanged, setChildrenChanged] = useState(0);
 
   useEffect(() => {
+    watchLosses(mx, setState);
     const onState = (event: { getType: () => string; getRoomId: () => string | undefined }) => {
       if (event.getType() === StateEvent.SpaceChild && event.getRoomId() === space.roomId) {
         setChildrenChanged((n) => n + 1);
@@ -41,13 +68,6 @@ export const useAutoJoinSpaceRooms = (space: Room): void => {
     const onMembership = (room: Room, membership: string) => {
       if (membership !== Membership.Leave || !getSpaceChildren(space).includes(room.roomId)) {
         return;
-      }
-      if (!attempted.lost(room.roomId)) {
-        // Not joining it again: stop waiting, so its page offers the Join button.
-        setState(({ checkedSpaces, awaiting }) => ({
-          checkedSpaces,
-          awaiting: new Set([...awaiting].filter((id) => id !== room.roomId)),
-        }));
       }
       setChildrenChanged((n) => n + 1);
     };
@@ -66,14 +86,12 @@ export const useAutoJoinSpaceRooms = (space: Room): void => {
     const finishedChecking = (toJoin: string[]) =>
       setState(({ checkedSpaces, awaiting }) => ({
         checkedSpaces: new Set([...checkedSpaces, space.roomId]),
-        awaiting: new Set([...awaiting, ...toJoin]),
+        awaiting: awaitingAfterCheck(awaiting, getSpaceChildren(space), toJoin, (id) =>
+          attempted.has(id)
+        ),
       }));
     // A room joined stays listed: the wait ends when the sync shows it, not when this answers.
-    const gaveUp = (roomId: string) =>
-      setState(({ checkedSpaces, awaiting }) => ({
-        checkedSpaces,
-        awaiting: new Set([...awaiting].filter((id) => id !== roomId)),
-      }));
+    const gaveUp = (roomId: string) => setState(stopWaiting(roomId));
 
     (async () => {
       const rooms: HierarchyRoom[] = [];

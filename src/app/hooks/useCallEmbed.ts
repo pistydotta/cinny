@@ -14,6 +14,7 @@ import { useResizeObserver } from './useResizeObserver';
 import { CallControlState } from '../plugins/call/CallControlState';
 import { useCallMembersChange, useCallSession } from './useCall';
 import { CallPreferences } from '../state/callPreferences';
+import { useIsKeptOut } from '../features/call-kick/myCallKicks';
 
 const CallEmbedContext = createContext<CallEmbed | undefined>(undefined);
 
@@ -60,9 +61,12 @@ export const useCallStart = (dm = false) => {
   const theme = useTheme();
   const setCallEmbed = useSetAtom(callEmbedAtom);
   const callEmbedRef = useCallEmbedRef();
+  const keptOut = useIsKeptOut();
 
   const startCall = useCallback(
     (room: Room, pref?: CallPreferences) => {
+      // The room's page says who took me out and for how long.
+      if (keptOut(room.roomId)) return;
       const container = callEmbedRef.current;
       if (!container) {
         throw new Error('Failed to start call, No embed container element found!');
@@ -71,7 +75,7 @@ export const useCallStart = (dm = false) => {
 
       setCallEmbed(callEmbed);
     },
-    [mx, dm, theme, setCallEmbed, callEmbedRef]
+    [mx, dm, theme, setCallEmbed, callEmbedRef, keptOut]
   );
 
   return startCall;
