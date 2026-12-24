@@ -15,6 +15,7 @@ import { OptionsDialog, actionName, useKeyboardLayout } from './OptionsDialog';
 import { unlockAudio } from '../horde/audio/context';
 import { FinalScore, MatchHud } from './MatchHud';
 import { TeamPicker } from './TeamPicker';
+import { TouchControls, hasTouchControls } from './TouchControls';
 import { localSource } from './source';
 import { useMatchCanvas } from './useMatchCanvas';
 import { OnlineLobby } from './OnlineLobby';
@@ -30,7 +31,7 @@ import { Choices, HALF_OPTIONS, Mode, loadChoices, saveChoices } from './setup';
 // The football game: a menu to pick the teams and the mode, then the match on a canvas with the
 // scoreboard over it. The engine, the 3D scene and the sound load only when a match starts.
 
-function ControlsHelp({ mode, keys }: { mode: Mode; keys: KeySets }) {
+function KeyboardHelp({ mode, keys }: { mode: Mode; keys: KeySets }) {
   const layout = useKeyboardLayout();
   const sets: [string | undefined, KeyMap][] =
     mode === 'local'
@@ -41,8 +42,7 @@ function ControlsHelp({ mode, keys }: { mode: Mode; keys: KeySets }) {
       : [[undefined, keys.alone]];
   const names = (codes: string[]) => codes.map((c) => keyLabel(c, layout)).join(' / ') || '—';
   return (
-    <div className={css.Picker}>
-      <span className={css.Label}>{tr('football.controls', 'Controls')}</span>
+    <>
       {sets.map(([who, map]) => (
         <div key={who ?? 'alone'} className={css.Keys}>
           {who && (
@@ -81,6 +81,41 @@ function ControlsHelp({ mode, keys }: { mode: Mode; keys: KeySets }) {
           'Gamepads work too: A pass, B shoot, Y through ball, X lob, RT sprint.'
         )}
       </p>
+    </>
+  );
+}
+
+function ControlsHelp({ mode, keys }: { mode: Mode; keys: KeySets }) {
+  const keyboard = <KeyboardHelp mode={mode} keys={keys} />;
+  return (
+    <div className={css.Picker}>
+      <span className={css.Label}>{tr('football.controls', 'Controls')}</span>
+      {hasTouchControls() ? (
+        <>
+          <span className={css.Note}>
+            {tr(
+              'football.touch.help',
+              'Drag the stick to move and aim. Hold Sprint to run faster. Hold Shoot or Lob for power, then release. In defense, Pass switches players, Shoot slides and Through tackles. Hold Through to press.'
+            )}
+          </span>
+          {mode === 'local' && (
+            <span className={css.Note}>
+              {tr(
+                'football.touch.local',
+                'Player 1 uses the screen. Player 2 needs a keyboard or a second gamepad.'
+              )}
+            </span>
+          )}
+          <details>
+            <summary className={css.KeyboardSummary}>
+              {tr('football.touch.keyboard', 'Keyboard and gamepad')}
+            </summary>
+            {keyboard}
+          </details>
+        </>
+      ) : (
+        keyboard
+      )}
     </div>
   );
 }
@@ -148,6 +183,7 @@ function MatchScreen({
     if (!hud?.paused) setSubsOpen(false);
   }, [hud?.paused]);
   const paused = !!hud?.paused && !ended && !optionsOpen && !subsOpen;
+  const touch = hasTouchControls();
   // Leaving by the back arrow asks first, through the pause dialog, while a match is on.
   const back = () => {
     if (runnerRef.current && !ended) runnerRef.current.setPaused(true);
@@ -179,9 +215,12 @@ function MatchScreen({
           {hud?.paused ? tr('football.resume', 'Resume') : tr('football.pause', 'Pause')}
         </button>
       </GameTopBar>
-      <div className={css.Stage}>
+      <div className={touch ? css.TouchStage : css.Stage}>
         <canvas ref={canvasRef} className={css.Canvas} />
         <MatchHud hud={hud} loading={loading} failed={failed} teams={teams} kits={kits} />
+        {touch && runnerRef.current && hud && !hud.paused && !hud.var && !ended && !optionsOpen && (
+          <TouchControls pad={runnerRef.current.touch} />
+        )}
       </div>
 
       {paused && (

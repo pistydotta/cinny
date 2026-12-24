@@ -1,4 +1,4 @@
-import { keyframes, style } from '@vanilla-extract/css';
+import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { toRem } from 'folds';
 import { forgeInset, forgeRadius, forgeSpace, forgeType, forgeZ } from '../../forge-theme/tokens';
 import { game } from '../ui/gameTheme.css';
@@ -42,6 +42,13 @@ export const Label = style({
 });
 
 export const Note = style({ ...forgeType.bodySm, color: game.Muted });
+
+export const KeyboardSummary = style({
+  ...forgeType.bodySm,
+  fontWeight: 600,
+  cursor: 'pointer',
+  lineHeight: '44px',
+});
 
 export const Pickers = style({
   display: 'grid',
@@ -147,6 +154,95 @@ export const Key = style({
 });
 
 export const Stage = style({ position: 'relative', flexGrow: 1, minHeight: 0 });
+
+export const TouchStage = style([Stage, { containerType: 'size' }]);
+
+export const TouchControls = style({
+  position: 'absolute',
+  left: 'max(12px, env(safe-area-inset-left))',
+  right: 'max(12px, env(safe-area-inset-right))',
+  bottom: 'max(12px, env(safe-area-inset-bottom))',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  pointerEvents: 'none',
+  userSelect: 'none',
+  WebkitUserSelect: 'none',
+  WebkitTapHighlightColor: 'transparent',
+});
+
+export const Stick = style({
+  position: 'relative',
+  width: 'min(40%, 132px)',
+  aspectRatio: '1',
+  borderRadius: forgeRadius.round,
+  background: tint(game.Bg, 62),
+  boxShadow: forgeInset(game.Ink),
+  display: 'grid',
+  placeItems: 'center',
+  pointerEvents: 'auto',
+  touchAction: 'none',
+});
+
+export const Directions = style({
+  position: 'absolute',
+  width: '88%',
+  fill: 'none',
+  stroke: game.Ink,
+  strokeWidth: 2,
+  pointerEvents: 'none',
+});
+
+export const Thumb = style({
+  width: '33.333%',
+  aspectRatio: '1',
+  borderRadius: forgeRadius.round,
+  background: game.Ink,
+  boxShadow: forgeInset(game.Bg),
+  pointerEvents: 'none',
+});
+
+export const TouchActions = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gap: 6,
+  width: 'min(58%, 164px)',
+  pointerEvents: 'auto',
+  touchAction: 'none',
+});
+
+export const TouchButton = style({
+  selectors: {
+    '&&': {
+      height: 44,
+      padding: 0,
+      flexDirection: 'column',
+      gap: 0,
+      ...forgeType.bodySm,
+      fontWeight: 700,
+      transition: 'none',
+    },
+    '&&[data-action="sprint"]': { gridColumn: '1 / -1' },
+    '&&[aria-pressed="false"]:not([data-action="pass"])': {
+      background: tint(game.Bg, 72),
+      boxShadow: forgeInset(game.Muted),
+    },
+    '&&&[aria-pressed="true"]': {
+      background: game.Accent,
+      color: game.OnAccent,
+      boxShadow: forgeInset(game.OnAccent),
+    },
+    '&&:focus-visible': { outline: `2px solid ${game.Ink}`, outlineOffset: 2 },
+  },
+});
+
+globalStyle(`${TouchButton} small`, { ...forgeType.caption, fontWeight: 400 });
+
+export const MenuCheers = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(4, 1fr)',
+  gridColumn: '1 / -1',
+});
 
 export const Canvas = style({
   position: 'absolute',
@@ -263,6 +359,17 @@ export const DialogBody = style({
   gap: forgeSpace.S400,
   zIndex: forgeZ.overlay,
 });
+
+export const TouchMenu = style([
+  DialogBody,
+  {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+    gap: forgeSpace.S200,
+  },
+]);
+globalStyle(`${TouchMenu} p`, { gridColumn: '1 / -1', margin: 0 });
+globalStyle(`${TouchMenu} button`, { minHeight: 44, padding: 0 });
 
 export const FinalScore = style({
   display: 'flex',
@@ -646,3 +753,22 @@ export const DuelHint = style({
   ...forgeType.bodySm,
   textAlign: 'center',
 });
+
+// Reserve a row below the pitch on upright phones. Sideways, keep the full pitch height
+// and fit the power bar and hints between the thumbs.
+const belowPitch = '(max-width: 559px) and (min-height: 400px)';
+globalStyle(`${TouchStage} ${Canvas}, ${TouchStage} ${Overlay}`, {
+  '@container': {
+    [belowPitch]: { height: 'calc(100% - 156px - max(12px, env(safe-area-inset-bottom)))' },
+  },
+});
+globalStyle(`${TouchStage} ${DuelHint}, ${TouchStage} ${Hint}, ${TouchStage} ${PowerBar}`, {
+  '@container': {
+    [`not (${belowPitch})`]: {
+      maxWidth: 'max(96px, 100% - 368px)',
+      whiteSpace: 'normal',
+      textAlign: 'center',
+    },
+  },
+});
+globalStyle(`${TouchStage} ${PowerBar}`, { bottom: 8 });

@@ -17,6 +17,18 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-football-touch',
+    items: () => [
+      {
+        title: tr('whats_new.football_touch_title', 'On-screen controls for FIFUMA'),
+        body: tr(
+          'whats_new.football_touch_body',
+          'Play against the CPU or online on your phone. Drag the stick to move and aim. Hold Shoot or Lob for power, then release to kick.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-call-kick',
     items: () => [
       {

@@ -16,6 +16,7 @@ import { Graphics } from './options';
 import { FinalScore, MatchHud, Shirt } from './MatchHud';
 import { SubsDialog } from './SubsDialog';
 import { TeamPicker } from './TeamPicker';
+import { TouchControls, hasTouchControls } from './TouchControls';
 import { MatchSource, netSource, watchSource } from './source';
 import { useMatchCanvas } from './useMatchCanvas';
 import { Netplay } from './online/netplay';
@@ -509,6 +510,22 @@ export function OnlineMatch({
   const menuOpen = playing && !!view.hud?.paused && !optionsOpen && !over && !subsOpen;
   const runner = view.runnerRef.current;
   const away = room?.sides.flat().find((s) => !s.connected);
+  const touch = playing && hasTouchControls();
+  const cheersBar = (
+    <div className={touch ? css.MenuCheers : css.CheerBar}>
+      {CHEERS.map((e, i) => (
+        <button
+          key={e}
+          type="button"
+          className={gameButton({ size: 'sm', variant: 'ghost' })}
+          onClick={() => send({ type: 'cheer', e: i })}
+          aria-label={tr('football.online.cheer', 'Cheer {{e}}', { e })}
+        >
+          {e}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className={`${css.Page} ${StageScope}`}>
@@ -537,12 +554,13 @@ export function OnlineMatch({
         <button
           type="button"
           className={gameButton({ size: 'sm', variant: 'secondary' })}
-          onClick={onOptions}
+          onClick={touch ? () => runner?.setPaused(true) : onOptions}
+          disabled={touch && !runner}
         >
-          {tr('football.options_title', 'Options')}
+          {touch ? tr('football.online.menu', 'Menu') : tr('football.options_title', 'Options')}
         </button>
       </GameTopBar>
-      <div className={css.Stage}>
+      <div className={touch ? css.TouchStage : css.Stage}>
         <canvas ref={view.canvasRef} className={css.Canvas} />
         <MatchHud
           hud={view.hud}
@@ -588,19 +606,15 @@ export function OnlineMatch({
             ))}
           </div>
         </MatchHud>
-        <div className={css.CheerBar}>
-          {CHEERS.map((e, i) => (
-            <button
-              key={e}
-              type="button"
-              className={gameButton({ size: 'sm', variant: 'ghost' })}
-              onClick={() => send({ type: 'cheer', e: i })}
-              aria-label={tr('football.online.cheer', 'Cheer {{e}}', { e })}
-            >
-              {e}
-            </button>
-          ))}
-        </div>
+        {!touch && cheersBar}
+        {touch &&
+          live &&
+          runner &&
+          view.hud &&
+          !menuShown &&
+          !view.hud.var &&
+          !confirmLeave &&
+          !optionsOpen && <TouchControls pad={runner.touch} />}
       </div>
 
       {(menuOpen || confirmLeave) && (
@@ -616,7 +630,7 @@ export function OnlineMatch({
           }}
           size="sm"
         >
-          <div className={css.DialogBody}>
+          <div className={touch ? css.TouchMenu : css.DialogBody}>
             <p className={css.Note}>
               {tr(
                 'football.online.no_pause',
@@ -633,6 +647,11 @@ export function OnlineMatch({
             >
               {tr('football.resume', 'Resume')}
             </button>
+            {touch && !confirmLeave && (
+              <button type="button" className={gameButton()} onClick={onOptions}>
+                {tr('football.options_title', 'Options')}
+              </button>
+            )}
             {!confirmLeave && (
               <button
                 type="button"
@@ -649,6 +668,7 @@ export function OnlineMatch({
             >
               {tr('football.quit', 'Leave the match')}
             </button>
+            {touch && !confirmLeave && cheersBar}
           </div>
         </GameDialog>
       )}

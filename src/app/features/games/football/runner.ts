@@ -16,10 +16,11 @@ import {
   VarChoice,
 } from './engine/types';
 import { replayMarks } from './replayTape';
+import { TouchPad } from './touch';
 import type { FootballScene } from './render/scene';
 import type { MatchSource } from './source';
 
-// Plays a match on a canvas: reads keys and gamepads, steps the match 60 times a second
+// Plays a match on a canvas: reads keys, touch and gamepads, steps the match 60 times a second
 // whatever the screen's refresh rate, draws, and tells React what the scoreboard shows a few
 // times a second. The scene is handed in, so this file never imports three.js. The match comes
 // from a source (source.ts): stepped here, played online with rollback, or watched.
@@ -124,6 +125,8 @@ export type RunnerOptions = {
 const MAX_STEPS = 8;
 
 export class FootballRunner {
+  readonly touch = new TouchPad();
+
   private held = new Set<string>();
 
   // Keys pressed since the last frame read the keyboard: a tap shorter than a frame (a slow
@@ -233,11 +236,14 @@ export class FootballRunner {
 
   private onBlur = () => {
     this.held.clear();
+    this.tapped.clear();
+    this.touch.clear();
     if (!this.ended && this.opts.freeze !== false) this.setPaused(true);
   };
 
   setPaused(paused: boolean): void {
     this.paused = paused;
+    this.touch.clear();
     this.held.clear();
     this.tapped.clear();
     this.pushHud(true);
@@ -318,7 +324,7 @@ export class FootballRunner {
     const twoPeople = this.opts.devices.length > 1;
     if (who === 'p1') {
       const keys = fromKeys(this.keysNow(), twoPeople ? this.keys.p1 : this.keys.alone);
-      return merge(keys, fromGamepad(pads[0]));
+      return merge(merge(keys, fromGamepad(pads[0])), this.touch.input());
     }
     return merge(fromKeys(this.keysNow(), this.keys.p2), fromGamepad(pads[twoPeople ? 1 : 0]));
   }
@@ -332,18 +338,23 @@ export class FootballRunner {
     if (!frozen && !this.ended) {
       this.acc += dt;
       const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
-      const inputs: Input[] =
-        this.skipping(this.source.match) ??
-        this.opts.devices.map((d) => (this.paused ? NO_INPUT : this.inputFor(d, pads)));
-      this.tapped.clear();
       let steps = 0;
       while (this.acc >= DT && steps < MAX_STEPS) {
+        const inputs =
+          this.skipping(this.source.match) ??
+          this.opts.devices.map((d) => (this.paused ? NO_INPUT : this.inputFor(d, pads)));
         const sending = this.withSubs(inputs);
+        const { tick } = this.source.match;
         const events = this.source.advance(sending);
         if (events === null) {
           this.waited += 1;
           this.acc = 0;
           break;
+        }
+        // Netplay sometimes skips a step to let the other players catch up.
+        if (this.source.match.tick !== tick) {
+          this.touch.sent();
+          this.tapped.clear();
         }
         this.waited = 0;
         this.subsSent(sending);
@@ -488,6 +499,7 @@ export class FootballRunner {
 
   stop(): void {
     this.stopped = true;
+    this.touch.clear();
     cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
