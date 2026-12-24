@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Button, Icon, Icons, Input, Spinner, Text, color, config } from 'folds';
-import { ChevronRight, UserRoundSearch, X } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal, UserRoundSearch, X } from 'lucide-react';
 import { useToast } from '../../../components/toast';
 import { useAdminApi } from '../../admin/useAdminApi';
 import {
@@ -21,6 +21,7 @@ import {
 } from './accountRules';
 import { Segmented } from '../../forge-theme/Segmented';
 import { Select } from '../../forge-theme/Select';
+import { ForgeDialog } from '../../forge-theme/ForgeDialog';
 import { CreateAccountDialog } from './CreateAccountDialog';
 import * as css from './accounts.css';
 import { AdminAction } from './AdminAction';
@@ -71,6 +72,8 @@ export function UsersList({ role }: { role: AdminRole }) {
   const [filter, setFilter] = useState('');
   const [show, setShow] = useState<AccountFilter>('all');
   const [sortBy, setSortBy] = useState<AccountSort>('name');
+  // On a phone the filter and the order open from one button, so the list shows on entry.
+  const [filtering, setFiltering] = useState(false);
   const previousRow = useRef<HTMLButtonElement | null>(null);
   const [selectedId, setSelectedId] = useState<string>();
   const [creating, setCreating] = useState(false);
@@ -111,6 +114,36 @@ export function UsersList({ role }: { role: AdminRole }) {
     sortBy
   );
   const selected = users?.find((user) => user.userId === selectedId);
+
+  const filterControls = (
+    <>
+      <Segmented<AccountFilter>
+        label={tr('admin.accounts.show', 'Show')}
+        value={show}
+        onChange={(value) => {
+          setShow(value);
+          setSelectedId(undefined);
+        }}
+        options={[
+          { value: 'all', name: tr('admin.accounts.show_all', 'All') },
+          { value: 'user', name: tr('admin.accounts.users', 'Users') },
+          { value: 'admin', name: tr('admin.accounts.admins', 'Admins') },
+          { value: 'superadmin', name: tr('admin.accounts.superadmins', 'Superadmins') },
+          { value: 'blocked', name: tr('admin.accounts.blocked', 'Blocked') },
+        ]}
+      />
+      <Select<AccountSort>
+        label={tr('admin.accounts.sort', 'Sort by')}
+        value={sortBy}
+        onChange={setSortBy}
+        options={[
+          { value: 'name', name: tr('admin.accounts.sort_name', 'Name') },
+          { value: 'created', name: tr('admin.accounts.sort_created', 'Newest accounts') },
+          { value: 'seen', name: tr('admin.accounts.sort_seen', 'Last seen') },
+        ]}
+      />
+    </>
+  );
 
   return (
     <>
@@ -155,31 +188,23 @@ export function UsersList({ role }: { role: AdminRole }) {
             }}
           />
         </div>
-        <Segmented<AccountFilter>
-          label={tr('admin.accounts.show', 'Show')}
-          value={show}
-          onChange={(value) => {
-            setShow(value);
-            setSelectedId(undefined);
-          }}
-          options={[
-            { value: 'all', name: tr('admin.accounts.show_all', 'All') },
-            { value: 'user', name: tr('admin.accounts.users', 'Users') },
-            { value: 'admin', name: tr('admin.accounts.admins', 'Admins') },
-            { value: 'superadmin', name: tr('admin.accounts.superadmins', 'Superadmins') },
-            { value: 'blocked', name: tr('admin.accounts.blocked', 'Blocked') },
-          ]}
-        />
-        <Select<AccountSort>
-          label={tr('admin.accounts.sort', 'Sort by')}
-          value={sortBy}
-          onChange={setSortBy}
-          options={[
-            { value: 'name', name: tr('admin.accounts.sort_name', 'Name') },
-            { value: 'created', name: tr('admin.accounts.sort_created', 'Newest accounts') },
-            { value: 'seen', name: tr('admin.accounts.sort_seen', 'Last seen') },
-          ]}
-        />
+        <div className={css.WideFilters}>{filterControls}</div>
+        <Button
+          className={css.FiltersButton}
+          size="400"
+          variant="Secondary"
+          fill="Soft"
+          outlined
+          radii="300"
+          before={<SlidersHorizontal size={16} aria-hidden />}
+          onClick={() => setFiltering(true)}
+        >
+          <Text size="B300">
+            {show === 'all'
+              ? tr('admin.accounts.filters', 'Filters')
+              : tr('admin.accounts.filters_on', 'Filters · 1')}
+          </Text>
+        </Button>
       </div>
 
       <div className={css.Frame}>
@@ -271,6 +296,19 @@ export function UsersList({ role }: { role: AdminRole }) {
           }}
           onClose={() => setCreating(false)}
         />
+      )}
+      {filtering && (
+        <ForgeDialog
+          title={tr('admin.accounts.filters', 'Filters')}
+          onClose={() => setFiltering(false)}
+        >
+          <div className={css.FilterSheet}>{filterControls}</div>
+          <Button variant="Primary" fill="Solid" onClick={() => setFiltering(false)}>
+            <Text size="B400">
+              {tr('admin.accounts.show_count', 'Show {{count}}', { count: shown.length })}
+            </Text>
+          </Button>
+        </ForgeDialog>
       )}
     </>
   );

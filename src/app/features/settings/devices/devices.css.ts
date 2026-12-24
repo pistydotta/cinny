@@ -17,6 +17,13 @@ export const ThisDevice = style({
   color: color.Success.Main,
 });
 
+// The server's ID for the device, small after its name: support may ask for it.
+export const DeviceId = style({
+  display: 'inline-block',
+  marginLeft: forgeSpace.S200,
+  color: forgeColor.Text.Faint,
+});
+
 // Lined up with the device's name, past its icon.
 export const Details = style({
   paddingLeft: toRem(40),

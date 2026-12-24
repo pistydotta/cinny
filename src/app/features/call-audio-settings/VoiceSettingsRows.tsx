@@ -1,11 +1,9 @@
-import React, { CSSProperties, MouseEventHandler, useId, useState } from 'react';
+import React, { CSSProperties, useId } from 'react';
 import { useAtomValue } from 'jotai';
-import FocusTrap from 'focus-trap-react';
-import { Button, Icon, Icons, Menu, PopOut, RectCords, Switch, Text } from 'folds';
+import { Button, Icon, Icons, Switch, Text } from 'folds';
 import { callEmbedAtom } from '../../state/callEmbed';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
-import { stopPropagation } from '../../utils/keyboard';
 import { MAX_INPUT_GAIN, MAX_OUTPUT_VOLUME } from '../../../element-call/audioSettings';
 import { SettingTile } from '../../components/setting-tile';
 import { SettingsRow, SettingsSection } from '../settings/SettingsSection';
@@ -19,85 +17,11 @@ import {
   useCallAudio,
 } from './callAudio';
 import { useMicTest, useSoundTest } from './audioTest';
-import { deviceNames } from './deviceNames';
-import { DeviceList } from './AudioSettingsParts';
+import { DeviceSelect } from './DeviceSelect';
+import { CameraRows } from './CameraRows';
 import * as css from './callAudio.css';
 import * as rows from './voiceRows.css';
 import { Field } from '../settings-shell/settingsShell.css';
-
-type DeviceSelectProps = {
-  label: string;
-  icon: typeof Icons[keyof typeof Icons];
-  devices: MediaDeviceInfo[];
-  selected: string | undefined;
-  onSelect: (deviceId: string | undefined) => void;
-  named: boolean;
-  askPermission: () => Promise<void>;
-  live?: boolean;
-};
-
-// A dropdown like the other settings' choices; it opens on the same list as the call's quick
-// menu, so mics still show what each one hears.
-function DeviceSelect({ label, devices, selected, onSelect, ...list }: DeviceSelectProps) {
-  const [cords, setCords] = useState<RectCords>();
-  const current = devices.find((d) => d.deviceId === selected);
-  const name = current
-    ? deviceNames(devices.map((d) => d.label))[devices.indexOf(current)] || label
-    : tr('call_audio.system_default', 'System default');
-
-  const open: MouseEventHandler<HTMLButtonElement> = (evt) =>
-    setCords(evt.currentTarget.getBoundingClientRect());
-
-  return (
-    <>
-      <Button
-        size="300"
-        variant="Secondary"
-        outlined
-        fill="Soft"
-        radii="300"
-        className={rows.DeviceSelect}
-        aria-label={label}
-        aria-haspopup="menu"
-        after={<Icon size="100" src={Icons.ChevronBottom} />}
-        onClick={open}
-      >
-        <Text size="T300" truncate>
-          {name}
-        </Text>
-      </Button>
-      <PopOut
-        anchor={cords}
-        offset={5}
-        position="Bottom"
-        align="End"
-        content={
-          <FocusTrap
-            focusTrapOptions={{
-              initialFocus: false,
-              onDeactivate: () => setCords(undefined),
-              clickOutsideDeactivates: true,
-              escapeDeactivates: stopPropagation,
-            }}
-          >
-            <Menu className={rows.DeviceMenu}>
-              <DeviceList
-                label={label}
-                devices={devices}
-                selected={selected}
-                onSelect={(id) => {
-                  onSelect(id);
-                  setCords(undefined);
-                }}
-                {...list}
-              />
-            </Menu>
-          </FocusTrap>
-        }
-      />
-    </>
-  );
-}
 
 type VolumeProps = {
   label: string;
@@ -292,6 +216,7 @@ export function VoiceSettingsRows() {
           />
         </SettingsRow>
       </SettingsSection>
+      <CameraRows />
     </>
   );
 }

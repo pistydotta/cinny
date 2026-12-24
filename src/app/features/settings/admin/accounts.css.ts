@@ -124,6 +124,29 @@ globalStyle(`${Toolbar} > span select`, {
   '@media': { '(max-width:700px)': { width: '100%', height: toRem(44) } },
 });
 
+// The filter and order beside the search on a wide screen; one Filtros button on a phone.
+export const WideFilters = style({
+  display: 'contents',
+  '@media': { '(max-width:700px)': { display: 'none' } },
+});
+export const FiltersButton = style({
+  selectors: { '&&': { display: 'none' } },
+  '@media': { '(max-width:700px)': { selectors: { '&&': { display: 'inline-flex' } } } },
+});
+// Inside the Filtros sheet: the choices stacked, full width.
+export const FilterSheet = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: forgeSpace.S300,
+});
+globalStyle(`${FilterSheet} [role=radiogroup]`, {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0,1fr))',
+});
+globalStyle(`${FilterSheet} [role=radio]`, { minHeight: toRem(44) });
+globalStyle(`${FilterSheet} > span, ${FilterSheet} select`, { width: '100%' });
+globalStyle(`${FilterSheet} select`, { height: toRem(44) });
+
 // "12 of 40", over the list.
 export const Count = style({
   ...forgeType.caption,

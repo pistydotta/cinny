@@ -262,6 +262,9 @@ export function DeviceTile({
               <span className={css.ThisDevice}>{tr('settings.this_device', 'This device')}</span>
             )}
             {typeof activeTs === 'number' && <DeviceActiveTime ts={activeTs} />}
+            {device.display_name && device.display_name !== device.device_id && (
+              <span className={css.DeviceId}>{device.device_id}</span>
+            )}
           </>
         }
         after={

@@ -1096,7 +1096,7 @@
     "email_missing": "Adicione um email à sua conta para usar.",
     "email_error": "Algo deu errado.",
     "add": "Adicionar",
-    "everyone": "Quando alguém escreve @room",
+    "everyone": "Quando alguém avisa a sala toda (@room)",
     "mentions": "Quando alguém menciona você",
     "mentions_hint": "Seu nome, nome de usuário ou ID.",
     "mixed": "Você tem escolhas diferentes para partes disto. Escolha uma para valer em todas.",
@@ -1180,7 +1180,8 @@
       "message_keys": "Chaves das mensagens",
       "signed_in": "Onde você está conectado",
       "what_notifies": "O que avisa você",
-      "writing": "Escrita"
+      "writing": "Escrita",
+      "room_overrides": "Salas com aviso próprio"
     },
     "monochrome": "Modo monocromático",
     "page_zoom": "Zoom da página",
@@ -1403,7 +1404,10 @@
       "sort": "Ordenar por",
       "sort_name": "Nome",
       "sort_created": "Contas mais novas",
-      "sort_seen": "Visto por último"
+      "sort_seen": "Visto por último",
+      "filters": "Filtros",
+      "filters_on": "Filtros · 1",
+      "show_count": "Mostrar {{count}}"
     },
     "role": {
       "user": "Usuário",
@@ -4357,5 +4361,22 @@
       "blue": "Azul",
       "ember": "Brasa"
     }
-  }
+  },
+  "room_notify.default": "Como as regras acima",
+  "room_notify.all": "Toda mensagem",
+  "room_notify.mentions": "Menções e palavras",
+  "room_notify.mute": "Nada",
+  "room_notify.label": "Notificações de {{room}}",
+  "room_notify.hint": "Para uma sala só: clique com o botão direito nela (ou toque e segure no celular) › Notificações.",
+  "room_notify.none": "Todas as salas seguem as regras acima.",
+  "devices.android_app": "App Android",
+  "devices.windows_app": "App do Windows",
+  "devices.browser_on": "{{browser}} no {{system}}",
+  "call_camera.device": "Câmera",
+  "call_camera.preview": "Ver minha câmera",
+  "call_camera.title": "Câmera",
+  "call_camera.saved_here": "Salvo neste dispositivo. Vale a partir da próxima chamada.",
+  "call_camera.permission": "Permita a câmera para ver cada uma pelo nome.",
+  "call_camera.failed": "Não deu para abrir esta câmera.",
+  "call_camera.preview_hint": "Só você vê. Desliga quando você sai daqui."
 }
