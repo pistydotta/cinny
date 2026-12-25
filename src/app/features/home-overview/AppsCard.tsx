@@ -1,11 +1,11 @@
 import React from 'react';
-import { Box, Button, Text, config, toRem } from 'folds';
+import { Box, Button, Text } from 'folds';
 import { ANDROID_DOWNLOAD_URL } from '../android-app/androidApp';
 import { DESKTOP_DOWNLOAD_URL } from '../desktop-download/desktopDownload';
 import { tr } from '../translation/tr';
 import { ListSection } from '../forge-theme/ListPanel';
 import { AppId, AppStatus, availableApps } from './availableApps';
-import { ItemTitle } from './CardList';
+import { CardList, ItemTitle } from './CardList';
 import * as css from './homeOverview.css';
 
 // folds has no brand icons.
@@ -38,8 +38,9 @@ function AppStatusLine({ id, status }: { id: AppId; status: AppStatus }) {
         download
         size="300"
         radii="300"
-        variant="Primary"
-        fill="Solid"
+        variant="Secondary"
+        fill="Soft"
+        outlined
       >
         <Text size="B300">{tr('apps.download', 'Download')}</Text>
       </Button>
@@ -54,40 +55,31 @@ function AppStatusLine({ id, status }: { id: AppId; status: AppStatus }) {
   );
 }
 
-// On Visão geral: which apps exist and how to get them.
+// On Visão geral: which apps exist and how to get them, one row each in the side column.
 export function AppsCard() {
   return (
     <ListSection label={tr('apps.title', 'Available apps')}>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(auto-fit, minmax(${toRem(150)}, 1fr))`,
-          gap: config.space.S200,
-        }}
-      >
+      <CardList>
         {availableApps(navigator.userAgent).map(({ id, status }) => (
-          <div key={id} className={css.AppTile}>
+          <Box key={id} alignItems="Center" gap="300">
             <svg
               viewBox="0 0 24 24"
               fill="currentColor"
               aria-hidden
-              style={{
-                width: toRem(32),
-                height: toRem(32),
-                opacity: status === 'soon' ? 0.5 : 1,
-              }}
+              className={css.AppLogo}
+              data-soon={status === 'soon'}
             >
               <path d={LOGO_PATHS[id]} />
             </svg>
-            <Text size="T300">
-              <ItemTitle>{APP_NAMES[id]}</ItemTitle>
-            </Text>
-            <Box alignItems="Center" style={{ minHeight: toRem(32) }}>
-              <AppStatusLine id={id} status={status} />
+            <Box grow="Yes">
+              <Text size="T300">
+                <ItemTitle>{APP_NAMES[id]}</ItemTitle>
+              </Text>
             </Box>
-          </div>
+            <AppStatusLine id={id} status={status} />
+          </Box>
         ))}
-      </div>
+      </CardList>
     </ListSection>
   );
 }

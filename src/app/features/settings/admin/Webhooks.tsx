@@ -9,7 +9,7 @@ import React, {
   useState,
 } from 'react';
 import { Box, Button, Icon, Icons, Input, Spinner, Text, color, config } from 'folds';
-import { ChevronRight, Webhook as WebhookIcon } from 'lucide-react';
+import { ChevronRight, Pause, Webhook as WebhookIcon } from 'lucide-react';
 import type { Room } from 'matrix-js-sdk/lib/models/room';
 import type { MatrixEvent } from 'matrix-js-sdk/lib/models/event';
 import { createWebhookApi, Webhook } from '../../admin/webhookApi';
@@ -357,7 +357,7 @@ function WebhookDetails({ hook, configured, url, busy, run, api, onUrl, onBack }
           {hook.name}
         </span>
         <div className={css.Tags}>
-          <span className={css.Tag} data-tone={hook.enabled ? undefined : 'danger'}>
+          <span className={css.Tag}>
             {hook.enabled ? tr('webhooks.enabled', 'Enabled') : tr('webhooks.disabled', 'Disabled')}
           </span>
         </div>
@@ -598,7 +598,8 @@ export function Webhooks() {
                       {mx.getRoom(hook.room_id)?.name ?? hook.room_id}
                     </span>
                   </span>
-                  <span className={css.State} data-state={hook.enabled ? 'active' : 'locked'}>
+                  <span className={css.State} data-state={hook.enabled ? 'active' : 'off'}>
+                    {!hook.enabled && <Pause size={12} strokeWidth={2.25} aria-hidden />}
                     {hook.enabled
                       ? tr('webhooks.enabled', 'Enabled')
                       : tr('webhooks.disabled', 'Disabled')}

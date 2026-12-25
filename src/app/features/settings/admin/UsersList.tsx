@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Button, Icon, Icons, Input, Spinner, Text, color, config } from 'folds';
-import { ChevronRight, SlidersHorizontal, UserRoundSearch, X } from 'lucide-react';
+import { ChevronRight, Lock, SlidersHorizontal, UserRoundSearch, X } from 'lucide-react';
 import { useToast } from '../../../components/toast';
 import { useAdminApi } from '../../admin/useAdminApi';
 import {
@@ -56,6 +56,7 @@ function AccountRow({
         {user.displayName && <span className={css.Meta}>{user.userId}</span>}
       </span>
       <span className={css.State} data-state={state}>
+        {state === 'locked' && <Lock size={12} strokeWidth={2.25} aria-hidden />}
         {label}
       </span>
       <ChevronRight aria-hidden size={16} />

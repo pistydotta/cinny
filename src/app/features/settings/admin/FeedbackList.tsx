@@ -3,10 +3,14 @@ import {
   Box,
   Button,
   Icons,
+  Menu,
+  MenuItem,
   Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
+  PopOut,
+  RectCords,
   Spinner,
   Text,
   color,
@@ -14,6 +18,8 @@ import {
   toRem,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { Ellipsis } from 'lucide-react';
+import { TipIconButton } from '../../tooltips/TipIconButton';
 import { ImageViewer } from '../../../components/image-viewer';
 import { ModalWide } from '../../../styles/Modal.css';
 import { stopPropagation } from '../../../utils/keyboard';
@@ -83,26 +89,86 @@ function FeedbackRow({ item, act }: FeedbackRowProps) {
   const api = useFeedbackApi();
   const [deleting, setDeleting] = useState(false);
   const [viewing, setViewing] = useState(false);
+  const [menu, setMenu] = useState<RectCords>();
   const imageUrl = item.screenshotUrl
     ? mxcUrlToHttp(mx, item.screenshotUrl, useAuthentication) ?? undefined
     : undefined;
 
   return (
     <div className={css.Item}>
-      <div className={css.RowLabel}>
-        <span className={css.Label}>
-          {mx.getUser(item.userId)?.displayName || item.userId}{' '}
-          <span className={css.Tag} data-tone={item.type === 'bug' ? 'danger' : undefined}>
-            {feedbackTypeLabel(item.type)}
+      <div className={css.ItemHead}>
+        <div className={css.RowLabel}>
+          <span className={css.Label}>
+            {mx.getUser(item.userId)?.displayName || item.userId}{' '}
+            <span className={css.Tag} data-tone={item.type === 'bug' ? 'danger' : undefined}>
+              {feedbackTypeLabel(item.type)}
+            </span>
           </span>
-        </span>
-        <span className={css.Hint}>
-          {item.userId} ·{' '}
-          {new Date(item.createdAt).toLocaleString(getLanguage() === 'en' ? 'en' : 'pt-BR', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          })}
-        </span>
+          <span className={css.Hint}>
+            {item.userId} ·{' '}
+            {new Date(item.createdAt).toLocaleString(getLanguage() === 'en' ? 'en' : 'pt-BR', {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })}
+          </span>
+        </div>
+        <div className={css.ItemActions}>
+          <Button
+            size="300"
+            radii="300"
+            variant="Secondary"
+            fill="Soft"
+            outlined
+            onClick={() => act(() => api.setDone(item.id, !item.doneAt))}
+          >
+            <Text size="B300">
+              {item.doneAt ? tr('feedback.reopen', 'Reopen') : tr('feedback.done', 'Done')}
+            </Text>
+          </Button>
+          <TipIconButton
+            label={tr('feedback.more', 'More')}
+            size="300"
+            radii="300"
+            variant="Surface"
+            aria-haspopup="menu"
+            onClick={(evt: React.MouseEvent<HTMLButtonElement>) =>
+              setMenu(evt.currentTarget.getBoundingClientRect())
+            }
+          >
+            <Ellipsis size={16} aria-hidden />
+          </TipIconButton>
+          <PopOut
+            anchor={menu}
+            offset={4}
+            position="Bottom"
+            align="End"
+            content={
+              <FocusTrap
+                focusTrapOptions={{
+                  initialFocus: false,
+                  onDeactivate: () => setMenu(undefined),
+                  clickOutsideDeactivates: true,
+                  escapeDeactivates: stopPropagation,
+                }}
+              >
+                <Menu style={{ padding: config.space.S100 }}>
+                  <MenuItem
+                    size="300"
+                    radii="300"
+                    variant="Critical"
+                    fill="None"
+                    onClick={() => {
+                      setMenu(undefined);
+                      setDeleting(true);
+                    }}
+                  >
+                    <Text size="T300">{tr('feedback.delete', 'Delete')}</Text>
+                  </MenuItem>
+                </Menu>
+              </FocusTrap>
+            }
+          />
+        </div>
       </div>
       <Text size="T300" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
         {item.body}
@@ -148,32 +214,6 @@ function FeedbackRow({ item, act }: FeedbackRowProps) {
           </OverlayCenter>
         </Overlay>
       )}
-      <Box gap="200" wrap="Wrap">
-        <Button
-          size="300"
-          radii="300"
-          variant="Secondary"
-          fill="Soft"
-          outlined
-          onClick={() => act(() => api.setDone(item.id, !item.doneAt))}
-        >
-          <Text size="B300">
-            {item.doneAt
-              ? tr('feedback.reopen', 'Reopen')
-              : tr('feedback.mark_done', 'Mark as done')}
-          </Text>
-        </Button>
-        <Button
-          size="300"
-          radii="300"
-          variant="Critical"
-          fill="Soft"
-          outlined
-          onClick={() => setDeleting(true)}
-        >
-          <Text size="B300">{tr('feedback.delete', 'Delete')}</Text>
-        </Button>
-      </Box>
       {deleting && (
         <DeleteDialog
           onConfirm={() => act(() => api.remove(item.id))}

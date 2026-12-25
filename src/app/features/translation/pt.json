@@ -1197,7 +1197,7 @@
     "message_layout": "Layout das mensagens",
     "message_spacing": "Espaçamento das mensagens",
     "legacy_username_color": "Cores de nome antigas",
-    "twitter_emoji": "Emojis do Twitter",
+    "twitter_emoji": "Emojis Twemoji",
     "hide_membership": "Esconder entradas e saídas",
     "hide_profile_changes": "Esconder mudanças de nome e avatar",
     "media_autoload": "Carregar mídia automaticamente",
@@ -1266,7 +1266,11 @@
     "verify_step_find": "Vá em Configurações > Dispositivos.",
     "verify_step_open": "Abra o blazeroom em um dispositivo já verificado.",
     "verify_step_start": "Encontre este dispositivo lá e aperte Verificar.",
-    "verify_this_hint": "Comece por um dispositivo já verificado ou verifique à mão."
+    "verify_this_hint": "Comece por um dispositivo já verificado ou verifique à mão.",
+    "monochrome_hint": "O app todo em tons de cinza.",
+    "legacy_username_color_hint": "Escolhe a cor de cada nome do jeito antigo.",
+    "twitter_emoji_hint": "Os mesmos emojis em todo aparelho, em vez dos do sistema.",
+    "search_clear": "Limpar busca"
   },
   "welcome": {
     "greeting": "Olá, {{name}}!",
@@ -1274,7 +1278,8 @@
     "language_body": "Para mudar, abra Configurações (seu avatar, no canto inferior esquerdo) > Aparência > Idioma.",
     "built_on": "Feito com",
     "source_code": "Código-fonte",
-    "powered_by_matrix": "Feito sobre o Matrix"
+    "powered_by_matrix": "Feito sobre o Matrix",
+    "to_set_up": "Falta configurar"
   },
   "whats_new": {
     "fifuma_keepers_title": "FIFUMA: goleiros melhores",
@@ -1536,7 +1541,9 @@
     "open_count": "Abertos ({{count}})",
     "none_done": "Nada marcado como feito ainda",
     "none_done_body": "O que você marcar como feito vem para cá.",
-    "none_open_body": "Quando alguém avisar de um bug ou mandar uma ideia, aparece aqui."
+    "none_open_body": "Quando alguém avisar de um bug ou mandar uma ideia, aparece aqui.",
+    "done": "Feito",
+    "more": "Mais"
   },
   "apps": {
     "title": "Aplicativos disponíveis",
@@ -4394,5 +4401,23 @@
   "call_camera.saved_here": "Salvo neste dispositivo. Vale a partir da próxima chamada.",
   "call_camera.permission": "Permita a câmera para ver cada uma pelo nome.",
   "call_camera.failed": "Não deu para abrir esta câmera.",
-  "call_camera.preview_hint": "Só você vê. Desliga quando você sai daqui."
+  "call_camera.preview_hint": "Só você vê. Desliga quando você sai daqui.",
+  "call_camera.allow": "Permitir câmera",
+  "call_audio.allow_mic": "Permitir microfone",
+  "help.mute_q": "Calar uma sala só",
+  "help.mute_a": "Clique com o botão direito na sala (ou toque e segure no celular) › Notificações › Nada. Ela aparece em Notificações › Salas com aviso próprio, onde dá para desfazer.",
+  "help.mute_k": "notificações silenciar calar mudo",
+  "help.devices_q": "Ler minhas mensagens em outro aparelho",
+  "help.devices_a": "Crie uma chave de recuperação: na faixa no topo do app, ou em Visão geral › Falta configurar. No outro aparelho, digite a chave quando ele pedir.",
+  "help.devices_k": "chave de recuperação criptografia celular",
+  "help.guests_q": "Como um amigo entra como visitante",
+  "help.guests_a": "Na tela de entrar, ele escolhe \"Entrar como visitante\" e digita um nome e o código de 4 letras que um admin gerou, ou pede para entrar e espera. Se o visitante criar uma senha, a conta fica; senão, some depois de 24 horas sem uso.",
+  "help.guests_k": "visitante convite código",
+  "help.apps_q": "Instalar no celular ou no Windows",
+  "help.apps_a": "Em Visão geral › Aplicativos disponíveis estão os downloads de Windows e Android. Ainda não há app de iPhone nem de Mac: use o site no navegador.",
+  "help.apps_k": "baixar android windows aplicativo",
+  "help.common": "Dúvidas comuns",
+  "help.talk_to_us": "Falar com a gente",
+  "help.about_k": "sobre versão créditos licenças cinny",
+  "help.licences": "Licenças"
 }

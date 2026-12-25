@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, Icon, Icons, Button } from 'folds';
+import { Text, Button } from 'folds';
 import { SettingTile } from '../../../components/setting-tile';
 import { clearCacheAndReload } from '../../../../client/initMatrix';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -8,7 +8,6 @@ import { SettingsRow, SettingsSection } from '../SettingsSection';
 import { FeedbackSection } from '../../feedback/FeedbackPage';
 import { tr } from '../../translation/tr';
 
-import * as shell from '../../settings-shell/settingsShell.css';
 import * as css from './about.css';
 
 const credits = [
@@ -61,57 +60,84 @@ export function ClearCacheSetting() {
   );
 }
 
+type Question = { id: string; question: string; answer: string; keywords?: string };
+
+const questions = (): Question[] => [
+  {
+    id: 'mute',
+    question: tr('help.mute_q', 'Mute a single room'),
+    answer: tr(
+      'help.mute_a',
+      'Right-click the room (or long-press it on a phone) › Notifications › Nothing. It then shows under Notifications › Rooms with their own setting, where you can undo it.'
+    ),
+    keywords: tr('help.mute_k', 'notifications silence quiet'),
+  },
+  {
+    id: 'devices',
+    question: tr('help.devices_q', 'Read my messages on another device'),
+    answer: tr(
+      'help.devices_a',
+      'Create a recovery key: the strip at the top of the app, or Overview › To set up. On the other device, type the key when it asks.'
+    ),
+    keywords: tr('help.devices_k', 'recovery key encryption phone'),
+  },
+  {
+    id: 'guests',
+    question: tr('help.guests_q', 'How a friend comes in as a guest'),
+    answer: tr(
+      'help.guests_a',
+      'On the login page they pick "Enter as a guest" and type a name and the 4-letter code an admin made, or ask to come in and wait. A guest who makes a password keeps the account; otherwise it goes after 24 hours without use.'
+    ),
+    keywords: tr('help.guests_k', 'visitor invite code'),
+  },
+  {
+    id: 'apps',
+    question: tr('help.apps_q', 'Install on the phone or on Windows'),
+    answer: tr(
+      'help.apps_a',
+      "Overview › Available apps has the Windows and Android downloads. There's no iPhone or Mac app yet: use the site in the browser."
+    ),
+    keywords: tr('help.apps_k', 'download android windows app'),
+  },
+];
+
+// Ajuda: the questions people actually ask, each opening in place, then the feedback form.
 export function About() {
   return (
     <>
-      <FeedbackSection />
-      <SettingsSection title={tr('settings.section.about', 'About')}>
-        <SettingsRow>
-          <SettingTile
-            title={tr('settings.about_version', 'blazeroom, built on Cinny v4.12.8')}
-            description={tr(
-              'settings.about_description',
-              'A Matrix client, open source like Cinny.'
-            )}
-            after={
-              <div className={shell.Actions}>
-                <Button
-                  as="a"
-                  href={sourceUrl}
-                  rel="noreferrer noopener"
-                  target="_blank"
-                  variant="Secondary"
-                  fill="Soft"
-                  outlined
-                  size="300"
-                  radii="300"
-                  before={<Icon src={Icons.Code} size="100" filled />}
-                >
-                  <Text size="B300">{tr('settings.source_code', 'Source code')}</Text>
-                </Button>
-                <Button
-                  as="a"
-                  href="https://cinny.in/#sponsor"
-                  rel="noreferrer noopener"
-                  target="_blank"
-                  variant="Secondary"
-                  fill="Soft"
-                  outlined
-                  size="300"
-                  radii="300"
-                  before={<Icon src={Icons.Heart} size="100" filled />}
-                >
-                  <Text size="B300">{tr('settings.support_cinny', 'Support Cinny')}</Text>
-                </Button>
-              </div>
-            }
-          />
-        </SettingsRow>
+      <SettingsSection title={tr('help.common', 'Common questions')}>
+        {questions().map(({ id, question, answer, keywords }) => (
+          <SettingsRow key={id} keywords={keywords}>
+            <details className={css.Question}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          </SettingsRow>
+        ))}
       </SettingsSection>
-      <SettingsSection title={tr('settings.section.credits', 'Credits')}>
-        {credits.map(([[project, home], [author, site], [license, terms]]) => (
-          <SettingsRow key={project}>
-            <div className={css.Credit}>
+      <FeedbackSection title={tr('help.talk_to_us', 'Talk to us')} />
+    </>
+  );
+}
+
+// The foot of Ajuda: what this is, in one line, with the licences folded away.
+export function AboutFooter() {
+  return (
+    <SettingsSection>
+      <SettingsRow keywords={tr('help.about_k', 'about version credits licences cinny')}>
+        <div className={css.Foot}>
+          <span>{tr('settings.about_version', 'blazeroom, built on Cinny v4.12.8')}</span>
+          <a href={sourceUrl} target="_blank" rel="noreferrer noopener">
+            {tr('settings.source_code', 'Source code')}
+          </a>
+          <a href="https://cinny.in/#sponsor" target="_blank" rel="noreferrer noopener">
+            {tr('settings.support_cinny', 'Support Cinny')}
+          </a>
+        </div>
+        <details className={css.Licences}>
+          <summary>{tr('help.licences', 'Licences')}</summary>
+          {credits.map(([[project, home], [author, site], [license, terms]]) => (
+            <div key={project} className={css.Credit}>
               <div>
                 <a href={home} target="_blank" rel="noreferrer noopener">
                   {project}
@@ -124,9 +150,9 @@ export function About() {
                 {license}
               </a>
             </div>
-          </SettingsRow>
-        ))}
-      </SettingsSection>
-    </>
+          ))}
+        </details>
+      </SettingsRow>
+    </SettingsSection>
   );
 }

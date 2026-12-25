@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Button, Text } from 'folds';
+import { Button, Text } from 'folds';
 import { SettingTile } from '../../components/setting-tile';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useUserProfile } from '../../hooks/useUserProfile';
@@ -10,6 +10,7 @@ import { useGuest } from '../guest/useGuest';
 import { tr } from '../translation/tr';
 import { WelcomeItem, welcomeItems } from './welcomeItems';
 import { CardList, ItemTitle } from './CardList';
+import { ListSection } from '../forge-theme/ListPanel';
 
 function WelcomeRow({ item, onEncryption }: { item: WelcomeItem; onEncryption: () => void }) {
   if (item === 'guest') {
@@ -57,28 +58,25 @@ function WelcomeRow({ item, onEncryption }: { item: WelcomeItem; onEncryption: (
   );
 }
 
-// The greeting on Visão geral, with what's left to set up. It replaces the dialogs that used
-// to open on their own when someone logged in.
-export function WelcomeCard() {
+// "Olá, Alex!": the page's title on Visão geral.
+export const useGreeting = (): string => {
   const mx = useMatrixClient();
   const userId = mx.getSafeUserId();
   const { displayName } = useUserProfile(userId);
   const name = displayName || getMxIdLocalPart(userId) || userId;
+  return tr('welcome.greeting', 'Hi, {{name}}!', { name });
+};
+
+// What's left to set up, on Visão geral. It replaces the dialogs that used to open on their own
+// when someone logged in.
+export function WelcomeCard() {
   const encryptionStep = useEncryptionStep();
   const [encryptionOpen, setEncryptionOpen] = useState(false);
-
   const guest = !!useGuest();
-
   const items = welcomeItems({ encryptionStep, guest });
 
   return (
-    <Box direction="Column" gap="400">
-      <Box direction="Column" gap="100">
-        <Text size="H3">{tr('welcome.greeting', 'Hi, {{name}}!', { name })}</Text>
-        <Text size="T300" priority="400">
-          {tr('welcome.subtitle', 'Welcome to blazeroom.')}
-        </Text>
-      </Box>
+    <ListSection label={tr('welcome.to_set_up', 'To set up')}>
       <CardList>
         {items.map((item) => (
           <WelcomeRow key={item} item={item} onEncryption={() => setEncryptionOpen(true)} />
@@ -87,6 +85,6 @@ export function WelcomeCard() {
       {encryptionOpen && (
         <EncryptionFlow step={encryptionStep} onClose={() => setEncryptionOpen(false)} />
       )}
-    </Box>
+    </ListSection>
   );
 }

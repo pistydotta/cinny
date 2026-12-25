@@ -14,7 +14,8 @@ const on = 'body button[type=button][role=switch][aria-checked=true]';
 // The dot is ember, not the wine primary: wine is too deep to read on the dark card.
 const ember = forgeColor.Ember.Main;
 
-const slide = 'cubic-bezier(0.3, 1.3, 0.5, 1)';
+// Eases into place without passing it: motion shows state, never bounces (design-direction).
+const slide = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
 globalStyle(track, {
   boxSizing: 'border-box',

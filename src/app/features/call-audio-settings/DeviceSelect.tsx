@@ -80,3 +80,13 @@ export function DeviceSelect({ label, devices, selected, onSelect, ...list }: De
     </>
   );
 }
+
+// In the dropdown's place until the browser lets us see the devices: one short action, no
+// paragraph beside it. Afterwards the list shows each device by name.
+export function AllowButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Button size="300" variant="Primary" fill="Solid" radii="300" onClick={onClick}>
+      <Text size="B300">{label}</Text>
+    </Button>
+  );
+}

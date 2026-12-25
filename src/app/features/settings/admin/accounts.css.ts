@@ -185,8 +185,15 @@ globalStyle(`${Filter} select`, {
 });
 export const State = style({
   ...forgeType.caption,
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: forgeSpace.S100,
   color: forgeColor.Text.Secondary,
-  selectors: { '&[data-state=locked]': { color: color.Critical.Main } },
+  // Red is for errors and danger: a locked account or a paused webhook is a state, said by its icon.
+  selectors: {
+    '&[data-state=locked]': { color: color.Surface.OnContainer },
+    '&[data-state=off]': { color: forgeColor.Text.Faint },
+  },
 });
 export const Intro = style({ ...forgeType.body, maxWidth: toRem(300) });
 // Tall lists scroll inside the panel, so the details stay beside the search.
@@ -391,6 +398,16 @@ export const Empty = style({
 });
 
 export const EmptyTitle = style({ ...forgeType.heading, color: color.Surface.OnContainer });
+
+// A feedback item's top line: who and what on the left, Done and ⋯ on the right.
+export const ItemHead = style({
+  display: 'flex',
+  alignItems: 'flex-start',
+  justifyContent: 'space-between',
+  gap: forgeSpace.S300,
+  minWidth: 0,
+});
+export const ItemActions = style({ display: 'flex', gap: forgeSpace.S100, flexShrink: 0 });
 
 // A row that stacks its parts (a feedback message, its picture, its buttons).
 export const Item = style({

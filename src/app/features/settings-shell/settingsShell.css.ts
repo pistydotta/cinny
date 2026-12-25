@@ -83,6 +83,29 @@ export const Search = style({
 });
 
 // The box around it shows focus instead (Search's ember ring).
+// The search's clear: a small X inside the field, only while something is typed.
+export const SearchClear = style({
+  flexShrink: 0,
+  display: 'grid',
+  placeItems: 'center',
+  width: toRem(22),
+  height: toRem(22),
+  marginRight: `calc(-1 * ${forgeSpace.S100})`,
+  padding: 0,
+  border: 0,
+  borderRadius: forgeRadius.control,
+  background: 'transparent',
+  color: forgeColor.Text.Secondary,
+  cursor: 'pointer',
+  '@media': { [narrow]: { width: toRem(32), height: toRem(32) } },
+  selectors: {
+    '&:hover': {
+      color: color.Surface.OnContainer,
+      backgroundColor: color.SurfaceVariant.ContainerHover,
+    },
+  },
+});
+
 export const SearchInput = style({
   flexGrow: 1,
   minWidth: 0,
@@ -94,8 +117,8 @@ export const SearchInput = style({
   ...forgeType.body,
   selectors: {
     '&::placeholder': { color: forgeColor.Text.Secondary },
-    // The browser draws its clear button blue.
-    '&::-webkit-search-cancel-button': { filter: 'grayscale(1)', cursor: 'pointer' },
+    // Our own X replaces the browser's, which looks different in each one.
+    '&::-webkit-search-cancel-button': { appearance: 'none' },
     '&:focus-visible': { outline: 'none' },
   },
 });

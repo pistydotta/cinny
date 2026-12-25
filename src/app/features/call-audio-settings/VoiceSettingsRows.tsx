@@ -17,7 +17,7 @@ import {
   useCallAudio,
 } from './callAudio';
 import { useMicTest, useSoundTest } from './audioTest';
-import { DeviceSelect } from './DeviceSelect';
+import { AllowButton, DeviceSelect } from './DeviceSelect';
 import { CameraRows } from './CameraRows';
 import * as css from './callAudio.css';
 import * as rows from './voiceRows.css';
@@ -88,22 +88,24 @@ export function VoiceSettingsRows() {
         <SettingsRow>
           <SettingTile
             title={inputLabel}
-            description={
-              devices.named
-                ? undefined
-                : tr('call_audio.permission', 'Allow the microphone to see each device by name.')
-            }
             after={
-              <DeviceSelect
-                label={inputLabel}
-                icon={Icons.Mic}
-                devices={devices.inputs}
-                selected={audio.inputDevice}
-                onSelect={(id) => setInputDevice(id, embed)}
-                named={devices.named}
-                askPermission={devices.askPermission}
-                live
-              />
+              devices.named ? (
+                <DeviceSelect
+                  label={inputLabel}
+                  icon={Icons.Mic}
+                  devices={devices.inputs}
+                  selected={audio.inputDevice}
+                  onSelect={(id) => setInputDevice(id, embed)}
+                  named={devices.named}
+                  askPermission={devices.askPermission}
+                  live
+                />
+              ) : (
+                <AllowButton
+                  label={tr('call_audio.allow_mic', 'Allow microphone')}
+                  onClick={devices.askPermission}
+                />
+              )
             }
           />
         </SettingsRow>

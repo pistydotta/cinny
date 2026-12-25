@@ -4,7 +4,8 @@ import { Box, Scroll, Text, config, toRem } from 'folds';
 import { Page, PageContent } from '../../components/page';
 import { WhatsNewCard } from '../whats-new/WhatsNewCard';
 import { tr } from '../translation/tr';
-import { WelcomeCard } from './WelcomeCard';
+import { WelcomeCard, useGreeting } from './WelcomeCard';
+import * as css from './homeOverview.css';
 import { sourceUrl } from '../source/sourceUrl';
 import { AppsCard } from './AppsCard';
 import { JokeLine } from './JokeLine';
@@ -16,6 +17,7 @@ import { getHomeCoffeePath, getHomePath } from '../../pages/pathUtils';
 // news. Nothing here opens by itself.
 export function HomeOverview() {
   const navigate = useNavigate();
+  const greeting = useGreeting();
 
   return (
     <Page>
@@ -25,19 +27,22 @@ export function HomeOverview() {
             direction="Column"
             gap="700"
             style={{
-              maxWidth: toRem(640),
+              maxWidth: toRem(1040),
               margin: '0 auto',
               paddingBottom: config.space.S700,
             }}
           >
-            <PageHeader
-              title={tr('home.overview', 'Overview')}
-              onBack={() => navigate(getHomePath())}
-            />
-            <WelcomeCard />
-            <HappeningNow />
-            <AppsCard />
-            <WhatsNewCard />
+            <PageHeader title={greeting} onBack={() => navigate(getHomePath())} />
+            <div className={css.Columns}>
+              <div className={css.Column}>
+                <HappeningNow />
+                <WhatsNewCard />
+              </div>
+              <div className={`${css.Column} ${css.SideColumn}`}>
+                <WelcomeCard />
+                <AppsCard />
+              </div>
+            </div>
             <JokeLine />
             <Text size="T200" priority="300">
               {tr('welcome.built_on', 'Built on')}{' '}

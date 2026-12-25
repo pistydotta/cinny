@@ -221,6 +221,19 @@ export function SettingsShell<T>({
                   }
                 }}
               />
+              {query && (
+                <button
+                  type="button"
+                  className={css.SearchClear}
+                  aria-label={tr('settings.search_clear', 'Clear search')}
+                  onClick={(evt) => {
+                    setQuery('');
+                    (evt.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
+                  }}
+                >
+                  <X size={14} strokeWidth={2} aria-hidden />
+                </button>
+              )}
             </div>
           )}
           <TipIconButton

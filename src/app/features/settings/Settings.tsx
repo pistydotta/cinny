@@ -8,7 +8,7 @@ import { Devices } from './devices';
 import { Notifications } from './notifications';
 import { Privacy } from './privacy';
 import { DeveloperTools } from './developer-tools';
-import { About } from './about';
+import { About, AboutFooter } from './about';
 import { VoiceSettingsRows } from '../call-audio-settings';
 import { tr } from '../translation/tr';
 import { stopPropagation } from '../../utils/keyboard';
@@ -98,6 +98,7 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
         <>
           <About />
           <DeveloperTools />
+          <AboutFooter />
         </>
       ),
     },

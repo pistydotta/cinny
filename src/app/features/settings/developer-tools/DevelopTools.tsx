@@ -32,7 +32,7 @@ export function DeveloperTools() {
 
   return (
     <>
-      <SettingsSection>
+      <SettingsSection title={tr('settings.tab.advanced', 'Advanced')}>
         <HiddenEventsSetting />
         <ClearCacheSetting />
         <SettingsRow>

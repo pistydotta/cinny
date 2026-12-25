@@ -1,7 +1,6 @@
 import React, {
   ChangeEventHandler,
   FormEventHandler,
-  KeyboardEventHandler,
   MouseEventHandler,
   useEffect,
   useState,
@@ -22,9 +21,7 @@ import {
   RectCords,
   Switch,
   Text,
-  toRem,
 } from 'folds';
-import { isKeyHotkey } from 'is-hotkey';
 import FocusTrap from 'focus-trap-react';
 import { useSetting } from '../../../state/hooks/settings';
 import { DateFormat, MessageLayout, MessageSpacing, settingsAtom } from '../../../state/settings';
@@ -43,48 +40,24 @@ import { LanguageSetting } from '../../translation/LanguageSetting';
 import { TipIconButton } from '../../tooltips/TipIconButton';
 import { tr } from '../../translation/tr';
 import { EmojiPacks } from '../emojis-stickers';
+import { Segmented } from '../../forge-theme/Segmented';
+
+// Fixed steps instead of a number to type: a choice applies at once and can't go out of range.
+const ZOOM_STEPS = [90, 100, 110, 125, 150];
 
 function PageZoomInput() {
   const [pageZoom, setPageZoom] = useSetting(settingsAtom, 'pageZoom');
-  const [currentZoom, setCurrentZoom] = useState(`${pageZoom}`);
-
-  const handleZoomChange: ChangeEventHandler<HTMLInputElement> = (evt) => {
-    setCurrentZoom(evt.target.value);
-  };
-
-  const handleZoomEnter: KeyboardEventHandler<HTMLInputElement> = (evt) => {
-    if (isKeyHotkey('escape', evt)) {
-      evt.stopPropagation();
-      setCurrentZoom(pageZoom.toString());
-    }
-    if (
-      isKeyHotkey('enter', evt) &&
-      'value' in evt.target &&
-      typeof evt.target.value === 'string'
-    ) {
-      const newZoom = parseInt(evt.target.value, 10);
-      if (Number.isNaN(newZoom)) return;
-      const safeZoom = Math.max(Math.min(newZoom, 150), 75);
-      setPageZoom(safeZoom);
-      setCurrentZoom(safeZoom.toString());
-    }
-  };
+  // An old value outside the steps (typed before) stays offered until changed.
+  const steps = ZOOM_STEPS.includes(pageZoom)
+    ? ZOOM_STEPS
+    : [...ZOOM_STEPS, pageZoom].sort((a, b) => a - b);
 
   return (
-    <Input
-      style={{ width: toRem(100) }}
-      variant={pageZoom === parseInt(currentZoom, 10) ? 'Secondary' : 'Primary'}
-      size="300"
-      radii="300"
-      type="number"
-      min="75"
-      max="150"
-      aria-label={tr('settings.page_zoom', 'Page zoom')}
-      value={currentZoom}
-      onChange={handleZoomChange}
-      onKeyDown={handleZoomEnter}
-      after={<Text size="T300">%</Text>}
-      outlined
+    <Segmented<string>
+      label={tr('settings.page_zoom', 'Page zoom')}
+      value={String(pageZoom)}
+      onChange={(value) => setPageZoom(Number(value))}
+      options={steps.map((step) => ({ value: String(step), name: `${step}%` }))}
     />
   );
 }
@@ -99,11 +72,7 @@ function AppLook() {
         <ThemeModeSetting />
       </SettingsRow>
       <SettingsRow>
-        <SettingTile
-          title={tr('settings.page_zoom', 'Page zoom')}
-          description={tr('settings.page_zoom_hint', 'From 75 to 150. Press Enter to apply.')}
-          after={<PageZoomInput />}
-        />
+        <SettingTile title={tr('settings.page_zoom', 'Page zoom')} after={<PageZoomInput />} />
       </SettingsRow>
       <SettingsRow>
         <DividerMotionSetting />
@@ -111,6 +80,7 @@ function AppLook() {
       <SettingsRow>
         <SettingTile
           title={tr('settings.monochrome', 'Monochrome mode')}
+          description={tr('settings.monochrome_hint', 'The whole app in shades of grey.')}
           after={
             <Switch
               aria-label={tr('settings.monochrome', 'Monochrome mode')}
@@ -713,6 +683,10 @@ function MessageLook() {
       <SettingsRow>
         <SettingTile
           title={tr('settings.legacy_username_color', 'Legacy username colors')}
+          description={tr(
+            'settings.legacy_username_color_hint',
+            "Picks each name's colour the old way."
+          )}
           after={
             <Switch
               aria-label={tr('settings.legacy_username_color', 'Legacy username colors')}
@@ -726,6 +700,10 @@ function MessageLook() {
       <SettingsRow>
         <SettingTile
           title={tr('settings.twitter_emoji', 'Twitter emoji')}
+          description={tr(
+            'settings.twitter_emoji_hint',
+            "The same emoji on every device, instead of the system's."
+          )}
           after={
             <Switch
               aria-label={tr('settings.twitter_emoji', 'Twitter emoji')}

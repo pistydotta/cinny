@@ -4,7 +4,7 @@ import { SettingTile } from '../../components/setting-tile';
 import { SettingsRow, SettingsSection } from '../settings/SettingsSection';
 import { tr } from '../translation/tr';
 import { setCamera, useCameraChoice, useCameraPreview, useCameras } from './camera';
-import { DeviceSelect } from './DeviceSelect';
+import { AllowButton, DeviceSelect } from './DeviceSelect';
 import * as rows from './voiceRows.css';
 
 // Settings > Voz e vídeo > Câmera: which camera calls open, and a look at it before a call.
@@ -33,21 +33,23 @@ export function CameraRows() {
       <SettingsRow>
         <SettingTile
           title={deviceLabel}
-          description={
-            named
-              ? undefined
-              : tr('call_camera.permission', 'Allow the camera to see each one by name.')
-          }
           after={
-            <DeviceSelect
-              label={deviceLabel}
-              icon={Icons.VideoCamera}
-              devices={cameras}
-              selected={selected}
-              onSelect={setCamera}
-              named={named}
-              askPermission={askPermission}
-            />
+            named ? (
+              <DeviceSelect
+                label={deviceLabel}
+                icon={Icons.VideoCamera}
+                devices={cameras}
+                selected={selected}
+                onSelect={setCamera}
+                named={named}
+                askPermission={askPermission}
+              />
+            ) : (
+              <AllowButton
+                label={tr('call_camera.allow', 'Allow camera')}
+                onClick={askPermission}
+              />
+            )
           }
         />
       </SettingsRow>

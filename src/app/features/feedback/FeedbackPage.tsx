@@ -20,9 +20,9 @@ export function FeedbackPage() {
 }
 
 // The feedback form as a settings section, in Help & about.
-export function FeedbackSection() {
+export function FeedbackSection({ title }: { title?: string }) {
   return (
-    <SettingsSection title={tr('feedback.send_title', 'Send feedback')}>
+    <SettingsSection title={title ?? tr('feedback.send_title', 'Send feedback')}>
       <SettingsRow>
         <FeedbackForm />
       </SettingsRow>

@@ -79,3 +79,32 @@ export const NewsMore = style({
   cursor: 'pointer',
   selectors: { '&:hover': { textDecoration: 'underline' } },
 });
+
+// Visão geral in two columns: what's going on and the news on the left, what to set up and the
+// apps on the right. One column below 900px: the setup first, the apps last.
+const oneColumn = '(max-width: 900px)';
+export const Columns = style({
+  display: 'grid',
+  gridTemplateColumns: `minmax(0, 1fr) ${toRem(340)}`,
+  gap: config.space.S700,
+  alignItems: 'start',
+  '@media': {
+    [oneColumn]: { display: 'flex', flexDirection: 'column', gap: config.space.S600 },
+  },
+});
+export const Column = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: config.space.S600,
+  minWidth: 0,
+  '@media': { [oneColumn]: { display: 'contents' } },
+});
+export const SideColumn = style({});
+globalStyle(`${SideColumn} > :first-child`, { '@media': { [oneColumn]: { order: -1 } } });
+
+export const AppLogo = style({
+  width: toRem(20),
+  height: toRem(20),
+  flexShrink: 0,
+  selectors: { '&[data-soon=true]': { opacity: 0.5 } },
+});

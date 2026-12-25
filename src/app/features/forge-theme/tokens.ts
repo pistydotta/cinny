@@ -58,7 +58,6 @@ export const forgeMotion = {
   base: '180ms',
   slow: '280ms',
   easeOut: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-  spring: 'cubic-bezier(0.3, 1.3, 0.5, 1)',
 };
 
 // Elevation per mode, assigned to folds' config.shadow in shell.css.ts. E100 lifts a card,
