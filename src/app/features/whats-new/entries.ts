@@ -17,6 +17,18 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-fifuma-keepers',
+    items: () => [
+      {
+        title: tr('whats_new.fifuma_keepers_title', 'FIFUMA: better goalkeepers'),
+        body: tr(
+          'whats_new.fifuma_keepers_body',
+          'Keepers now hold shots straight at them, dive at any ball going in, come out for high balls and take the ball off anyone who runs into them, so aim for the corners. Dribbling the ball over the goal line counts as a goal, over any other line it is out, and shots and long balls go where you aim.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-football-touch',
     items: () => [
       {

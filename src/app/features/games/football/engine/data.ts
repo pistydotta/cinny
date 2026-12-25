@@ -32,8 +32,35 @@ export const TURN_RATE_BALL = 7;
 // How far in front of the feet a dribbled ball sits, and how near a loose ball must be to take.
 export const DRIBBLE_GAP = 0.55;
 export const REACH = 0.8;
+// A touch near a line keeps the ball in for this many ticks (see carryBall in match.ts).
+export const TOUCH_KEPT_IN = 12;
+// A shot slower than this (m/s) along the ground is a loose ball.
+export const SHOT_DEAD = 4;
 export const KEEPER_REACH = 1.15;
 export const DIVE_REACH = 1.6;
+// Keepers (keeper.ts). `sight`: ticks they read the ball ahead. `react`: ticks from a kick to
+// moving for it, less up to `reactSkill` for skill. `dive`, `rush`: m/s of a dive and coming out.
+// `flight`: ticks a dive carries before the body slides to a stop. `step`: a ball passing nearer
+// than this needs no dive. `shuffle`: side-steps along the goal, as a share of a jog.
+// `feet`: how near a carrier's ball must be to go down for it. `top`:
+// how high the hands reach. `slow`: a loose ball slower than this is fetched, not waited for.
+// `stretch`: the chance lost at full stretch. `room`: how far opponents keep from a keeper with
+// the ball in hand.
+export const KEEPER = {
+  sight: 100,
+  react: 18,
+  reactSkill: 6,
+  dive: 3.3,
+  flight: 26,
+  rush: 7,
+  step: 0.9,
+  shuffle: 0.5,
+  feet: 1.5,
+  top: 2.45,
+  slow: 9,
+  stretch: 0.9,
+  room: 4,
+} as const;
 export const HEAD_MIN = 1.1;
 export const HEAD_MAX = 2.3;
 
@@ -75,7 +102,7 @@ export const SHOOTOUT_ROUNDS = 5;
 export const LINE_STEP = 0.5;
 // A penalty is struck hard from close: a keeper who gets to it keeps it out less often than a
 // shot in open play, so about three in four go in, as in real shootouts.
-export const PENALTY_SAVE_DROP = 0.3;
+export const PENALTY_SAVE_DROP = 0.25;
 export const DIVE_STICK = 0.3;
 // How far from the ball the other team waits for a kick-off: outside the centre circle.
 export const KICKOFF_CLEAR = 9.15 + 0.3;

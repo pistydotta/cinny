@@ -7,28 +7,20 @@ import {
   goalX,
   laneSpace,
   len,
-  loft,
   nearestOpponent,
   ownGoalX,
   passTo,
   rand,
   shoot,
-  shotPath,
   teammates,
 } from './actions';
-import {
-  BOX_DEPTH,
-  BOX_HALF_WIDTH,
-  CPU,
-  DIVE_TICKS,
-  GOAL_HALF_WIDTH,
-  HALF_WIDTH,
-  KEEPER_HOLD,
-} from './data';
+import { CPU, HALF_WIDTH, HEAD_MAX } from './data';
+import { landing } from './flight';
 import { MatchState, Player, Side } from './types';
 
-// The CPU: where every player without a person runs, what a CPU ball carrier does, how the
-// keepers stand and dive. It sees the same state a person sees on screen, nothing hidden.
+// The CPU: where every player without a person runs, what a CPU ball carrier does and
+// when it tackles (the keepers are keeper.ts). It sees the same state a person sees on screen,
+// nothing hidden.
 
 // `walk` is a scene's slow walk (scenes.ts), slower than any jog.
 export type Move = { x: number; z: number; sprint: boolean; walk?: boolean };
@@ -110,65 +102,17 @@ export const offBall = (m: MatchState, i: number, chasers: [number, number]): Mo
   const p = m.players[i];
   const { ball } = m;
   if (ball.target === i && ball.owner < 0) {
+    // A high ball is met where it comes down.
+    if (ball.y > HEAD_MAX || ball.vy > 1) {
+      const down = landing(ball);
+      return toward(p, down.x, down.z, true);
+    }
     const [bx, bz] = ballAhead(m, 0.25);
     return toward(p, bx, bz, true);
   }
   if (chasers[p.side] === i) return press(m, i, true);
   const [tx, tz] = shapeSpot(m, i);
   return toward(p, tx, tz, dist(p, { x: tx, z: tz }) > 12);
-};
-
-// The keeper: stands between the ball and the goal's middle, comes out for a loose ball in the
-// box, and dives at a shot it can reach. Holding the ball, it gives it to a defender or kicks
-// it long.
-export const keeper = (m: MatchState, i: number): Move => {
-  const p = m.players[i];
-  const { ball } = m;
-  const gx = ownGoalX(m, p.side);
-  const f = attackDir(m, p.side);
-
-  if (ball.owner === i) {
-    if (ball.held < KEEPER_HOLD) return STAND;
-    const backs = teammates(m, p.side).filter((j) => m.players[j].role === 'def');
-    const free = backs
-      .map((j) => ({ j, s: laneSpace(m, p, m.players[j]) }))
-      .sort((a, b) => b.s - a.s)[0];
-    if (free && free.s > 6) passTo(m, i, free.j);
-    else loft(m, i, datan2((rand(m) - 0.5) * 30, f * 40), 45 + rand(m) * 10);
-    return STAND;
-  }
-
-  const path = ball.shot ? shotPath(m, p.side, p.x) : undefined;
-  if (path && p.busy === 0 && path.t < 0.7 && path.y < 2.8) {
-    const dz = path.z - p.z;
-    if (Math.abs(dz) > 0.9) {
-      p.action = 'dive';
-      p.busy = DIVE_TICKS;
-      p.actX = 0;
-      p.actZ = Math.sign(dz);
-      p.vz = Math.sign(dz) * Math.min(7.5, Math.abs(dz) / Math.max(path.t, 0.15));
-      return STAND;
-    }
-    return toward(p, p.x, path.z);
-  }
-
-  const inBox =
-    Math.abs(ball.x - gx) < BOX_DEPTH - 2 && Math.abs(ball.z) < BOX_HALF_WIDTH - 4 && ball.y < 2;
-  const loose = ball.owner < 0 && !ball.shot;
-  if (inBox && (loose || (ball.owner >= 0 && m.players[ball.owner].side !== p.side))) {
-    // Come out only when the keeper gets there first.
-    const mine = dist(p, ball);
-    const theirs = Math.min(
-      ...m.players.filter((o) => o.side !== p.side && !o.off).map((o) => dist(o, ball))
-    );
-    if (mine < theirs + 1.5) return toward(p, ball.x, ball.z, true);
-  }
-
-  const bx = ball.x - gx;
-  const bz = ball.z;
-  const d = len(bx, bz) || 1;
-  const out = Math.min(5.5, 1.2 + d * 0.06);
-  return toward(p, gx + (bx / d) * out, clamp((bz / d) * out, -GOAL_HALF_WIDTH, GOAL_HALF_WIDTH));
 };
 
 // A CPU carrier: shoots in range, passes when pressed or when a teammate is clearly better

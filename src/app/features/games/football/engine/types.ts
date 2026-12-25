@@ -117,6 +117,8 @@ export type Ball = {
   lastPlayer: number;
   // A shot in flight, so the keeper knows to dive.
   shot: boolean;
+  // The tick it was last kicked, deflected or pushed away: keepers take a moment to react.
+  struck: number;
   // The teammate a pass was meant for, who runs to meet it; -1 when none.
   target: number;
   // Ticks the owner has had it.

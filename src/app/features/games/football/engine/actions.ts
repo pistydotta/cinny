@@ -5,12 +5,12 @@ import {
   BOX_DEPTH,
   BOX_HALF_WIDTH,
   GOAL_HALF_WIDTH,
-  GRAVITY,
   HALF_LENGTH,
   KICK_TICKS,
   ROLL_FIXED,
   ROLL_PER_SPEED,
 } from './data';
+import { liftFor } from './flight';
 import { MatchState, Player, Side } from './types';
 
 // Shared by the rules (match.ts) and the CPU (ai.ts): the seeded dice, geometry and every way
@@ -120,6 +120,7 @@ export const release = (
   ball.lastSide = p.side;
   ball.lastPlayer = i;
   ball.shot = !!opts.shot;
+  ball.struck = m.tick;
   ball.target = opts.target ?? -1;
   ball.held = 0;
   ball.credit = i;
@@ -137,25 +138,34 @@ export const passTo = (m: MatchState, i: number, j: number, lead = 0): void => {
   const dir = attackDir(m, p.side);
   let tx = q.x + dir * lead;
   let tz = q.z;
-  let d = len(tx - p.x, tz - p.z);
+  // From the ball, which sits a little ahead of the feet: aimed from the body, a kick across the
+  // way the player faces would go wide by that much.
+  const { x, z } = m.ball;
+  let d = len(tx - x, tz - z);
   let speed = groundPassSpeed(d, lead > 0);
   // One correction for where the receiver runs meanwhile.
   const t = d / speed;
   tx += q.vx * t * 0.8;
   tz += q.vz * t * 0.8;
-  d = len(tx - p.x, tz - p.z);
+  d = len(tx - x, tz - z);
   speed = groundPassSpeed(d, lead > 0);
   const err = (1 - p.skill) * 0.05 * (rand(m) - 0.5);
-  const a = datan2(tz - p.z, tx - p.x) + err;
+  const a = datan2(tz - z, tx - x) + err;
   release(m, i, dcos(a) * speed, 0.3, dsin(a) * speed, { target: j });
 };
 
 // A lofted ball that lands about `d` meters away along angle `a`.
 export const loft = (m: MatchState, i: number, a: number, d: number, target = -1): void => {
   const h = Math.min(24, Math.max(11, d * 0.55 + 6));
-  const t = d / h;
-  const vy = (GRAVITY * t) / 2;
+  const vy = liftFor(h, d, Math.max(m.ball.y, BALL_RADIUS), BALL_RADIUS);
   release(m, i, dcos(a) * h, vy, dsin(a) * h, { target });
+};
+
+// A lofted ball that lands at (x, z), at least `min` meters away.
+export const loftTo = (m: MatchState, i: number, x: number, z: number, target = -1, min = 0) => {
+  const dx = x - m.ball.x;
+  const dz = z - m.ball.z;
+  loft(m, i, datan2(dz, dx), Math.max(min, len(dx, dz)), target);
 };
 
 // A shot at the goal the side attacks. `aimZ` picks the spot between the posts (-1 to 1),
@@ -175,10 +185,10 @@ export const shoot = (
   const z = aimZ * (GOAL_HALF_WIDTH - 0.5) + (rand(m) - 0.5) * 2 * err;
   const y = 0.25 + power * 1.3 + rand(m) * err * 0.7;
   const speed = (15 + power * 15) * (0.85 + skill * 0.2);
-  const hd = len(gx - p.x, z - p.z);
-  const t = hd / speed;
-  const vy = (y - BALL_RADIUS) / t + (GRAVITY * t) / 2;
-  const a = datan2(z - p.z, gx - p.x);
+  // From the ball, not the body (see passTo).
+  const { ball } = m;
+  const vy = liftFor(speed, len(gx - ball.x, z - ball.z), Math.max(ball.y, BALL_RADIUS), y);
+  const a = datan2(z - ball.z, gx - ball.x);
   release(m, i, dcos(a) * speed, Math.min(vy, 9), dsin(a) * speed, { shot: true });
 };
 
@@ -239,24 +249,4 @@ export const nearestOpponent = (m: MatchState, p: Player): number => {
     if (o.side !== p.side && !o.off) best = Math.min(best, dist(o, p));
   });
   return best;
-};
-
-// Whether a ball near the goal line is going in between the posts, for keepers.
-export const shotPath = (
-  m: MatchState,
-  side: Side,
-  atX: number
-): { z: number; y: number; t: number } | undefined => {
-  const { ball } = m;
-  if (ball.owner >= 0) return undefined;
-  const gx = ownGoalX(m, side);
-  if (Math.sign(ball.vx) !== Math.sign(gx) || Math.abs(ball.vx) < 3) return undefined;
-  const t = (atX - ball.x) / ball.vx;
-  if (t < 0 || t > 1.6) return undefined;
-  const z = ball.z + ball.vz * t;
-  const y = Math.max(BALL_RADIUS, ball.y + ball.vy * t - (GRAVITY * t * t) / 2);
-  const tGoal = (gx - ball.x) / ball.vx;
-  const zGoal = ball.z + ball.vz * tGoal;
-  if (Math.abs(zGoal) > GOAL_HALF_WIDTH + 1.2) return undefined;
-  return { z, y, t };
 };

@@ -56,16 +56,20 @@ describe('football substitutions chosen by people', () => {
   });
 
   it('the CPU coach leaves a side people play alone', () => {
-    const m = createMatch({
-      seed: 4,
-      teams: ['flamengo', 'palmeiras'],
-      slots: [0],
-      halfMinutes: 2,
-      difficulty: 'normal',
+    // A match where play never stops late on has no changes, so it takes more than one to tell.
+    const changes = [1, 2, 3].flatMap((seed) => {
+      const m = createMatch({
+        seed,
+        teams: ['flamengo', 'palmeiras'],
+        slots: [0],
+        halfMinutes: 2,
+        difficulty: 'normal',
+      });
+      while (m.phase !== 'over') step(m, [NO_INPUT]);
+      return m.subs;
     });
-    while (m.phase !== 'over') step(m, [NO_INPUT]);
-    expect(m.subs.filter((s) => s.side === 0)).toEqual([]);
-    expect(m.subs.filter((s) => s.side === 1).length).toBeGreaterThan(0);
+    expect(changes.filter((s) => s.side === 0)).toEqual([]);
+    expect(changes.filter((s) => s.side === 1).length).toBeGreaterThan(0);
   });
 
   it('shows the squad, the changes waiting and how many are left', () => {

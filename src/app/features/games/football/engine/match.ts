@@ -1,5 +1,5 @@
 /* eslint-disable no-param-reassign */
-import { datan2, dcos, dsin, dsqrt } from '../../horde/engine/dmath';
+import { datan2, dcos, dsin } from '../../horde/engine/dmath';
 import {
   attackDir,
   clamp,
@@ -10,6 +10,7 @@ import {
   keeperOf,
   len,
   loft,
+  loftTo,
   ownGoalX,
   passTo,
   pickReceiver,
@@ -18,10 +19,11 @@ import {
   shoot,
   teammates,
 } from './actions';
-import { Move, chaserOf, cpuCarrier, cpuTackle, keeper, offBall, press, toward } from './ai';
+import { Move, chaserOf, cpuCarrier, cpuTackle, offBall, press, toward } from './ai';
+import { atHand, giveRoom, goesForFeet, inHands, keeper, save, takesFromFeet } from './keeper';
+import { fly, landing } from './flight';
 import {
   ACCEL,
-  AIR_DRAG,
   BALL_RADIUS,
   BOX_DEPTH,
   BENCH,
@@ -44,7 +46,6 @@ import {
   GOAL_HALF_WIDTH,
   GOAL_HEIGHT,
   GOAL_WAIT,
-  GRAVITY,
   HALFTIME_WAIT,
   HALF_LENGTH,
   HALF_SECONDS,
@@ -54,12 +55,14 @@ import {
   INCOMING,
   JOG,
   KEEPER_MAX_HOLD,
+  KEEPER,
   KEEPER_REACH,
   LINE_STEP,
   MATCH_SECONDS,
-  PENALTY_SAVE_DROP,
   PENALTY_SPOT,
   POST_RADIUS,
+  SHOT_DEAD,
+  TOUCH_KEPT_IN,
   QUEUE_TICKS,
   REACH,
   RECEIVE_COME,
@@ -195,6 +198,7 @@ const newBall = (): Ball => ({
   lastSide: 0,
   lastPlayer: -1,
   shot: false,
+  struck: 0,
   target: -1,
   held: 0,
   credit: -1,
@@ -603,6 +607,7 @@ const standingTackle = (m: MatchState, i: number, nudge: number, range = 1.5) =>
     ball.vz = fz * 3 + p.vz * 0.5;
     ball.lastSide = p.side;
     ball.lastPlayer = i;
+    ball.struck = m.tick;
     ball.offside = [];
     m.players[loser].noTouch = 30;
     return;
@@ -676,9 +681,8 @@ const personActs = (m: MatchState, s: number, input: Input, taken: number[]): vo
         shoot(m, i, dir ? clamp(dir[1] * 1.2, -1, 1) : (rand(m) - 0.5) * 0.8, power);
       } else {
         const j = pickReceiver(m, i, dx, dz, 60);
-        const a = j >= 0 ? datan2(m.players[j].z - p.z, m.players[j].x - p.x) : datan2(dz, dx);
-        const d = j >= 0 ? dist(p, m.players[j]) : 18 + power * 30;
-        loft(m, i, a, d, j);
+        if (j >= 0) loftTo(m, i, m.players[j].x, m.players[j].z, j);
+        else loft(m, i, datan2(dz, dx), 18 + power * 30);
       }
       person.charge = 0;
       person.chargeKind = undefined;
@@ -836,7 +840,7 @@ const takeRestart = (m: MatchState, inputs: Input[], by: number[]) => {
     const gx = goalX(m, r.side);
     const tx = gx - f * (7 + rand(m) * 6);
     const tz = (rand(m) - 0.5) * 12;
-    loft(m, i, datan2(tz - p.z, tx - p.x), len(tx - p.x, tz - p.z));
+    loftTo(m, i, tx, tz);
   } else {
     let j = s >= 0 ? pickReceiver(m, i, fx, fz, r.kind === 'throw' ? 25 : 60) : -1;
     if (j < 0) {
@@ -853,7 +857,7 @@ const takeRestart = (m: MatchState, inputs: Input[], by: number[]) => {
     if (j < 0) loft(m, i, datan2(fz, fx), 25);
     else if (go === 'lob' || r.kind === 'throw') {
       const q = m.players[j];
-      loft(m, i, datan2(q.z - p.z, q.x - p.x), Math.max(6, dist(p, q)), j);
+      loftTo(m, i, q.x, q.z, j, 6);
     } else passTo(m, i, j);
   }
   // No offside from a throw-in, a goal kick or a corner.
@@ -934,8 +938,11 @@ const moveBusy = (p: Player) => {
     p.vx = p.actX * s;
     p.vz = p.actZ * s;
   } else if (p.action === 'dive') {
-    p.vx *= 0.94;
-    p.vz *= 0.94;
+    // Through the air at the speed it took off with, then a slide to a stop.
+    if (p.busy < DIVE_TICKS - KEEPER.flight) {
+      p.vx *= 0.84;
+      p.vz *= 0.84;
+    }
   } else if (p.action === 'kneeslide') {
     // A scorer on the knees glides on.
     p.vx *= 0.965;
@@ -978,46 +985,74 @@ const goalScored = (m: MatchState, scoringSide: Side) => {
   startGoal(m, scoringSide, scorer, own);
 };
 
+// The whole ball over a line at (ball.x, ball.z): a corner, a goal kick or a throw-in, by who
+// touched it last. Returns whether it was out.
+const ballOut = (m: MatchState): boolean => {
+  const { ball } = m;
+  if (Math.abs(ball.x) > HALF_LENGTH + BALL_RADIUS) {
+    const end = Math.sign(ball.x);
+    // The side defending this end, and whether it touched the ball last.
+    const defending: Side = attackDir(m, 0) === end ? 1 : 0;
+    const z = Math.sign(ball.z) || 1;
+    if (ball.lastSide === defending)
+      setRestart(
+        m,
+        'corner',
+        (1 - defending) as Side,
+        end * (HALF_LENGTH - 0.3),
+        z * (HALF_WIDTH - 0.3)
+      );
+    else setRestart(m, 'goalkick', defending, end * (HALF_LENGTH - 5.5), z * 4);
+    return true;
+  }
+  if (Math.abs(ball.z) > HALF_WIDTH + BALL_RADIUS) {
+    const x = clamp(ball.x, -HALF_LENGTH + 1, HALF_LENGTH - 1);
+    setRestart(m, 'throw', (1 - ball.lastSide) as Side, x, Math.sign(ball.z) * HALF_WIDTH);
+    return true;
+  }
+  return false;
+};
+
+// The ball with a player: just ahead of the feet, or in a keeper's hands. Carried over a line it
+// is a goal or out, like any other. In a keeper's hands, or in the first moments of a touch
+// (where it jumps to its place ahead of the feet), it is kept in: nobody chose to take it out.
+const carryBall = (m: MatchState) => {
+  const { ball } = m;
+  const p = m.players[ball.owner];
+  const [fx, fz] = faceVector(p);
+  const hands = p.role === 'gk' && inOwnBox(m, p.side, p.x, p.z);
+  ball.x = p.x + fx * DRIBBLE_GAP;
+  ball.z = p.z + fz * DRIBBLE_GAP;
+  ball.y = hands ? 1.1 : BALL_RADIUS;
+  ball.vx = p.vx;
+  ball.vz = p.vz;
+  ball.vy = 0;
+  ball.held += 1;
+  if (m.phase !== 'play') return;
+  if (hands || ball.held < TOUCH_KEPT_IN) {
+    ball.x = clamp(ball.x, -HALF_LENGTH, HALF_LENGTH);
+    ball.z = clamp(ball.z, -HALF_WIDTH, HALF_WIDTH);
+    return;
+  }
+  if (Math.abs(ball.x) > HALF_LENGTH + BALL_RADIUS && Math.abs(ball.z) < GOAL_HALF_WIDTH) {
+    // Side 0 attacks +x in the first half.
+    goalScored(m, Math.sign(ball.x) === attackDir(m, 0) ? 0 : 1);
+    return;
+  }
+  ballOut(m);
+};
+
 // The ball flies, bounces and rolls; at the edges it scores, hits a post or goes out.
 const moveBall = (m: MatchState) => {
   const { ball } = m;
   if (ball.owner >= 0) {
-    const p = m.players[ball.owner];
-    const [fx, fz] = faceVector(p);
-    ball.x = p.x + fx * DRIBBLE_GAP;
-    ball.z = p.z + fz * DRIBBLE_GAP;
-    ball.y = p.role === 'gk' && inOwnBox(m, p.side, p.x, p.z) ? 1.1 : BALL_RADIUS;
-    ball.vx = p.vx;
-    ball.vz = p.vz;
-    ball.vy = 0;
-    ball.held += 1;
+    carryBall(m);
     return;
   }
-  const speed = len(ball.vx, ball.vz);
-  const airborne = ball.y > BALL_RADIUS + 0.001 || ball.vy > 0;
-  if (airborne) {
-    ball.vy -= GRAVITY * DT;
-    const drag = 1 - AIR_DRAG * len(speed, ball.vy) * DT;
-    ball.vx *= drag;
-    ball.vz *= drag;
-    ball.vy *= drag;
-  } else if (speed > 0) {
-    const next = Math.max(0, speed - (ROLL_FIXED + ROLL_PER_SPEED * speed) * DT);
-    ball.vx *= next / speed;
-    ball.vz *= next / speed;
-  }
   const px = ball.x;
-  ball.x += ball.vx * DT;
-  ball.y += ball.vy * DT;
-  ball.z += ball.vz * DT;
-  if (ball.y < BALL_RADIUS) {
-    ball.y = BALL_RADIUS;
-    if (ball.vy < -1.8) {
-      ball.vy = -ball.vy * 0.5;
-      ball.vx *= 0.88;
-      ball.vz *= 0.88;
-    } else ball.vy = 0;
-  }
+  fly(ball);
+  // A shot that has all but stopped is a loose ball like any other.
+  if (ball.shot && ball.y < 0.5 && len(ball.vx, ball.vz) < SHOT_DEAD) ball.shot = false;
 
   if (m.phase === 'shootout' && Math.abs(ball.x) > HALF_LENGTH) {
     const inNet = Math.abs(ball.z) < GOAL_HALF_WIDTH && ball.y < GOAL_HEIGHT;
@@ -1066,6 +1101,7 @@ const moveBall = (m: MatchState) => {
       if (postHit) ball.vz = -Math.sign(ball.z) * Math.abs(ball.vz * 0.4) + (rand(m) - 0.5) * 3;
       else ball.vy = -Math.abs(ball.vy) * 0.5;
       ball.shot = false;
+      ball.struck = m.tick;
       return;
     }
     if (az < GOAL_HALF_WIDTH && ball.y < GOAL_HEIGHT) {
@@ -1078,26 +1114,7 @@ const moveBall = (m: MatchState) => {
     if (ball.shot && az < GOAL_HALF_WIDTH + 2.5 && ball.y < GOAL_HEIGHT + 1.5)
       noteHighlight(m, 'chance', ball.credit, ball.x, ball.z);
   }
-  if (Math.abs(ball.x) > HALF_LENGTH + BALL_RADIUS) {
-    const end = Math.sign(ball.x);
-    // The side defending this end, and whether it touched the ball last.
-    const defending: Side = attackDir(m, 0) === end ? 1 : 0;
-    const z = Math.sign(ball.z) || 1;
-    if (ball.lastSide === defending)
-      setRestart(
-        m,
-        'corner',
-        (1 - defending) as Side,
-        end * (HALF_LENGTH - 0.3),
-        z * (HALF_WIDTH - 0.3)
-      );
-    else setRestart(m, 'goalkick', defending, end * (HALF_LENGTH - 5.5), z * 4);
-    return;
-  }
-  if (Math.abs(ball.z) > HALF_WIDTH + BALL_RADIUS) {
-    const x = clamp(ball.x, -HALF_LENGTH + 1, HALF_LENGTH - 1);
-    setRestart(m, 'throw', (1 - ball.lastSide) as Side, x, Math.sign(ball.z) * HALF_WIDTH);
-  }
+  ballOut(m);
 };
 
 // Someone takes the ball. A person's receiver gets the first touch they steer: the body turns
@@ -1170,6 +1187,7 @@ const slideContact = (m: MatchState, i: number): boolean => {
   ball.lastSide = p.side;
   ball.lastPlayer = i;
   ball.shot = false;
+  ball.struck = m.tick;
   ball.offside = [];
   p.noTouch = 10;
   return false;
@@ -1201,6 +1219,7 @@ const contacts = (m: MatchState, inputs: Input[]) => {
     }
     if (ball.y > top) return;
     const d = dist(p, ball);
+    if (keeperHands && d < reach && !atHand(m, p)) return;
     if (d < reach && d < bestD) {
       bestD = d;
       best = i;
@@ -1213,29 +1232,13 @@ const contacts = (m: MatchState, inputs: Input[]) => {
 
   if (keeperHands) {
     if (ball.shot || rel > 12) {
-      const nudge = sideHasPeople(m, p.side) ? 0 : CPU[m.setup.difficulty].skill;
-      const spot = m.penalty && m.penalty.struck >= 0 ? PENALTY_SAVE_DROP : 0;
-      const save = clamp(0.62 + p.skill * 0.3 - (rel - 18) * 0.025 + nudge - spot, 0.2, 0.95);
-      if (rand(m) > save) {
-        p.noTouch = 30;
-        return;
-      }
-      const caught = rel < 20 && rand(m) < 0.55 + p.skill * 0.3;
-      m.events.push({ type: 'save', player: best, caught });
+      const { shot } = ball;
+      const result = save(m, best, p.action === 'dive' ? DIVE_REACH : KEEPER_REACH);
+      if (result === 'beaten') return;
+      m.events.push({ type: 'save', player: best, caught: result === 'caught' });
       // Shown once the ball goes out from it (a catch plays on, and is forgotten).
-      if (ball.shot) noteHighlight(m, 'save', best, ball.x, ball.z);
-      if (!caught) {
-        // Parried out wide.
-        const away = -Math.sign(ball.vx);
-        ball.vx = away * (3 + rand(m) * 4);
-        ball.vz = (Math.sign(ball.z - p.z) || 1) * (4 + rand(m) * 5);
-        ball.vy = 2 + rand(m) * 3;
-        ball.shot = false;
-        ball.lastSide = p.side;
-        ball.lastPlayer = best;
-        p.noTouch = 25;
-        return;
-      }
+      if (shot) noteHighlight(m, 'save', best, ball.x, ball.z);
+      if (result === 'parried') return;
     }
     if (touch(m, best, restartFor)) return;
     gainBall(m, best, inputs);
@@ -1276,6 +1279,7 @@ const contacts = (m: MatchState, inputs: Input[]) => {
     ball.lastSide = p.side;
     ball.lastPlayer = best;
     ball.shot = false;
+    ball.struck = m.tick;
     p.noTouch = 12;
     return;
   }
@@ -1422,14 +1426,16 @@ const receiveMove = (
   // On the ground, as far as it still arrives with some pace (3 m/s), so nobody waits for a
   // ball crawling up to them.
   const arrive = 3;
+  let soonest = 0.5;
   let reachable =
     Math.max(0, speed * speed - arrive * arrive) /
     (2 * (ROLL_FIXED + (ROLL_PER_SPEED * (speed + arrive)) / 2));
   if (ball.y > BALL_RADIUS + 0.05 || ball.vy > 0) {
-    const air =
-      (ball.vy + dsqrt(ball.vy * ball.vy + 2 * GRAVITY * (ball.y - BALL_RADIUS))) / GRAVITY;
     // A ball in the air is best met where it comes down.
-    reachable = speed * air + 2;
+    const down = dist(ball, landing(ball));
+    reachable = down + 2;
+    // Coming to meet it stops short of running under it while it is over their head.
+    if (ball.y > HEAD_MAX || ball.vy > 0) soonest = Math.max(soonest, down - 1.5);
   }
   // Where the player is along the path, moved on by the stick: with the ball to let it run,
   // against it to come and meet it.
@@ -1451,7 +1457,7 @@ const receiveMove = (
     if (along > 0) s += along * Math.min(RECEIVE_RUN, speed * 0.3, Math.max(0, s) * 0.35);
     else s += along * RECEIVE_COME;
   }
-  s = clamp(s, 0.5, Math.max(0.5, reachable));
+  s = clamp(s, soonest, Math.max(soonest, reachable));
   const tx = ball.x + ux * s - uz * side;
   const tz = ball.z + uz * s + ux * side;
   if (dist(p, { x: tx, z: tz }) > 14) return undefined;
@@ -1530,7 +1536,7 @@ export const step = (m: MatchState, inputs: Input[], orders: readonly Order[] = 
 
   const chasers: [number, number] = [-1, -1];
   ([0, 1] as Side[]).forEach((side) => {
-    if (ball.owner >= 0 && m.players[ball.owner].side === side) return;
+    if (ball.owner >= 0 && (m.players[ball.owner].side === side || inHands(m) >= 0)) return;
     const mine = slotsOf(m, side).map((s) => m.people[s].control);
     // A person's teammates help press only when no person's player is near the ball.
     if (mine.some((i) => dist(m.players[i], ball) < 9)) return;
@@ -1596,7 +1602,14 @@ export const step = (m: MatchState, inputs: Input[], orders: readonly Order[] = 
         want = press(m, i, input.sprint);
       else if (dir) want = { x: dir[0], z: dir[1], sprint: input.sprint };
     } else if (p.role === 'gk') {
-      want = keeper(m, i);
+      if (goesForFeet(m, i)) {
+        const beaten = ball.owner;
+        if (takesFromFeet(m, i)) {
+          m.players[beaten].noTouch = 30;
+          m.events.push({ type: 'save', player: i, caught: true });
+          gainBall(m, i, inputs);
+        }
+      } else want = keeper(m, i);
     } else if (hasBall && m.phase === 'play') {
       want = cpuCarrier(m, i);
     } else {
@@ -1638,6 +1651,7 @@ export const step = (m: MatchState, inputs: Input[], orders: readonly Order[] = 
     p.z = clamp(p.z, -HALF_WIDTH - PITCH_MARGIN, HALF_WIDTH + PITCH_MARGIN);
   });
   separate(m);
+  giveRoom(m);
   if (m.phase === 'restart' && m.restart?.kind === 'kickoff') keepKickoffShape(m, m.restart);
   if (m.phase === 'restart' && m.restart && m.restart.kind !== 'throw') {
     const r = m.restart;
