@@ -1,15 +1,15 @@
-// Local integration frontend: reuses the existing bze2e Docker services.
+// The web app on the local test stack (docs/local-stack.md).
 import { mergeConfig } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import base from './vite.config';
 
 const origin = 'http://127.0.0.1:8082';
-// Another local stack (docs/calls.md) instead of the shared bze2e one.
+// Set these to use another local stack.
 const {
   LOCAL_API = 'http://127.0.0.1:3999',
   LOCAL_SYNAPSE = 'http://127.0.0.1:8008',
-  LOCAL_CALL_TOKENS = 'http://127.0.0.1:8091',
+  LOCAL_CALL_TOKENS = 'http://127.0.0.1:3999/livekit/jwt',
   LOCAL_LIVEKIT = 'ws://127.0.0.1:7880',
 } = process.env;
 export default mergeConfig(base, {
