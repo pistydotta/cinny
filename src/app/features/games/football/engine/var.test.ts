@@ -40,8 +40,14 @@ const finish = (m: MatchState) => {
 
 // A match just after a goal, nobody's inputs: the CPU on both sides.
 const afterGoal = (): MatchState => {
-  const m = createMatch(setup(2, { slots: [] }));
-  while (m.phase !== 'goal') step(m, []);
+  let m: MatchState;
+  let seed = 1;
+  // Not every short match has a goal.
+  do {
+    seed += 1;
+    m = createMatch(setup(seed, { slots: [] }));
+    while (m.phase !== 'goal' && m.phase !== 'over') step(m, []);
+  } while (m.phase !== 'goal');
   for (let k = 0; k < 30; k += 1) step(m, []);
   return m;
 };

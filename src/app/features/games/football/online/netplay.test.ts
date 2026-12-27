@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch, step } from '../engine/match';
 import { PackedInput, hashMatch, packInput, unpackInput } from '../engine/net';
-import { subCode } from '../engine/scenes';
+import { subCode, subsUsed } from '../engine/scenes';
 import { Input, MatchSetup, MatchState, NO_INPUT, Order, Side } from '../engine/types';
 import { canCallVar } from '../engine/var';
 import { INPUT_DELAY, Netplay, Orders } from './netplay';
@@ -137,9 +137,7 @@ describe('football netplay', () => {
     });
     expect(players[0].resteps + players[1].resteps).toBeGreaterThan(0);
     // The changes each person asked for are in the server's match, once each.
-    const asked =
-      [...server.subs, ...server.subQueue].length + (server.scene?.kind === 'sub' ? 1 : 0);
-    expect(asked).toBe(2);
+    expect(subsUsed(server, 0) + subsUsed(server, 1)).toBe(2);
   });
 
   it('keeps eight people, four a side, on the same match', () => {

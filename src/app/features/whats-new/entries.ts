@@ -17,6 +17,18 @@ export type WhatsNewEntry = {
 // the Novidades card on Visão geral, and Visão geral gets a dot in the Home nav until opened.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-fifuma-attack',
+    items: () => [
+      {
+        title: tr('whats_new.fifuma_attack_title', 'FIFUMA: the computer attacks'),
+        body: tr(
+          'whats_new.fifuma_attack_body',
+          'The computer now passes forward, runs in behind your defenders and shoots from inside the box, so expect more goals against you. Your own teammates make those runs too: look for them with a through ball.'
+        ),
+      },
+    ],
+  },
+  {
     id: '2026-12-fifuma-keepers',
     items: () => [
       {

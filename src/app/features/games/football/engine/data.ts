@@ -145,15 +145,47 @@ export const FORMATION: { num: number; role: Role; x: number; z: number }[] = [
 ];
 
 // How the CPU plays at each level: ticks between its decisions, a nudge to every skill check it
-// makes, and how keen it is to tackle and to shoot from range.
+// makes, how keen it is to tackle, how far out it shoots from, how blurred its judgement of what
+// to do with the ball is, and how often a shot goes to the side the keeper leaves open
+// and how many ticks it takes to control the ball before passing it on.
 export const CPU: Record<
   Difficulty,
-  { think: number; skill: number; tackle: number; shootRange: number }
+  {
+    think: number;
+    skill: number;
+    tackle: number;
+    shootRange: number;
+    blur: number;
+    eye: number;
+    settle: number;
+  }
 > = {
-  easy: { think: 16, skill: -0.15, tackle: 0.12, shootRange: 18 },
-  normal: { think: 9, skill: 0, tackle: 0.22, shootRange: 22 },
-  hard: { think: 5, skill: 0.1, tackle: 0.32, shootRange: 25 },
+  easy: { think: 16, skill: -0.15, tackle: 0.12, shootRange: 20, blur: 0.12, eye: 0.5, settle: 30 },
+  normal: { think: 9, skill: 0, tackle: 0.22, shootRange: 24, blur: 0.05, eye: 0.7, settle: 16 },
+  hard: { think: 5, skill: 0.1, tackle: 0.32, shootRange: 24, blur: 0.02, eye: 0.85, settle: 12 },
 };
+// The CPU's attack (attack.ts). `shot`: meters at which a shot is worth half of one from close.
+// `onside`: how far short of the offside line a forward waits. `deep`: past this (meters from the
+// halfway line) the box is filled. `lead`: how far in front of a runner a through ball goes.
+// `stride`: how far ahead a dribble is judged. `loss`: what losing the ball costs.
+// `run` of every `runEvery` ticks a forward stands ready to run in behind, and `short` meters back
+// the rest. `race`: the chance of a runner getting to a ball as near to them as to a defender.
+export const ATTACK = {
+  shot: 13,
+  onside: 0.6,
+  deep: 28,
+  lead: 8,
+  stride: 5,
+  loss: 0.1,
+  runEvery: 420,
+  run: 150,
+  short: 7,
+  race: 0.1,
+  keep: 0.05,
+  keepRoom: 0.12,
+  finish: 0.9,
+  miss: 1,
+} as const;
 
 // Fouls (referee.ts): a slide that misses the ball but meets the carrier is a foul, more so
 // from behind; a failed standing tackle sometimes is. The chances of each card follow.

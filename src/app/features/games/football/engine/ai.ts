@@ -1,25 +1,12 @@
 /* eslint-disable no-param-reassign */
-import { datan2, dcos, dsin } from '../../horde/engine/dmath';
-import {
-  attackDir,
-  clamp,
-  dist,
-  goalX,
-  laneSpace,
-  len,
-  nearestOpponent,
-  ownGoalX,
-  passTo,
-  rand,
-  shoot,
-  teammates,
-} from './actions';
+import { attackDir, clamp, dist, len, ownGoalX, rand, teammates } from './actions';
+import { attackSpot } from './attack';
 import { CPU, HALF_WIDTH, HEAD_MAX } from './data';
 import { landing } from './flight';
 import { MatchState, Player, Side } from './types';
 
-// The CPU: where every player without a person runs, what a CPU ball carrier does and
-// when it tackles (the keepers are keeper.ts). It sees the same state a person sees on screen,
+// The CPU: where every player without a person runs and when it tackles (the attack is
+// attack.ts, the keepers keeper.ts). It sees the same state a person sees on screen,
 // nothing hidden.
 
 // `walk` is a scene's slow walk (scenes.ts), slower than any jog.
@@ -111,68 +98,10 @@ export const offBall = (m: MatchState, i: number, chasers: [number, number]): Mo
     return toward(p, bx, bz, true);
   }
   if (chasers[p.side] === i) return press(m, i, true);
-  const [tx, tz] = shapeSpot(m, i);
-  return toward(p, tx, tz, dist(p, { x: tx, z: tz }) > 12);
-};
-
-// A CPU carrier: shoots in range, passes when pressed or when a teammate is clearly better
-// placed, and otherwise dribbles at goal, bending away from the nearest defender.
-export const cpuCarrier = (m: MatchState, i: number): Move => {
-  const p = m.players[i];
-  const cfg = CPU[m.setup.difficulty];
-  const { side } = p;
-  const f = attackDir(m, side);
-  const gx = goalX(m, side);
-  const toGoal = len(gx - p.x, -p.z);
-
-  if (m.think[side] <= 0) {
-    m.think[side] = cfg.think;
-    const pressure = nearestOpponent(m, p);
-    const angleOk = Math.abs(p.z) < 18 || toGoal < 12;
-    if (toGoal < cfg.shootRange && angleOk && (pressure < 4 || toGoal < 15 || rand(m) < 0.25)) {
-      const aim = (rand(m) < 0.5 ? -1 : 1) * (0.55 + rand(m) * 0.4);
-      shoot(m, i, aim, 0.45 + rand(m) * 0.4, cfg.skill);
-      return STAND;
-    }
-    let passChance = 0.06;
-    if (pressure < 2.2) passChance = 0.7;
-    else if (pressure < 4) passChance = 0.18;
-    if (rand(m) < passChance) {
-      let best = -1;
-      let bestScore = -Infinity;
-      teammates(m, side).forEach((j) => {
-        const q = m.players[j];
-        if (j === i || q.role === 'gk') return;
-        const d = dist(p, q);
-        if (d < 5 || d > 38) return;
-        const gain = (q.x - p.x) * f;
-        const space = laneSpace(m, p, q);
-        const score = gain * 0.6 + Math.min(space, 6) * 2 - d * 0.1 + rand(m) * 3;
-        if (space > 1.6 && score > bestScore) {
-          bestScore = score;
-          best = j;
-        }
-      });
-      if (best >= 0) {
-        passTo(m, i, best, (m.players[best].x - p.x) * f > 8 ? 3 : 0);
-        return STAND;
-      }
-    }
-    // Dribble at goal, away from whoever is near.
-    let ax = (gx - p.x) / (toGoal || 1);
-    let az = -p.z / (toGoal || 1);
-    m.players.forEach((o) => {
-      if (o.side === side || o.off) return;
-      const d = dist(o, p);
-      if (d > 6 || d < 0.01) return;
-      ax += ((p.x - o.x) / d) * (6 - d) * 0.25;
-      az += ((p.z - o.z) / d) * (6 - d) * 0.25;
-    });
-    if (Math.abs(p.z) > HALF_WIDTH - 4) az -= Math.sign(p.z) * 0.6;
-    m.aim[side] = datan2(az, ax);
-  }
-  const a = m.aim[side];
-  return { x: dcos(a), z: dsin(a), sprint: nearestOpponent(m, p) > 3 };
+  const has = ball.owner >= 0 ? ball.owner : ball.target;
+  const attacking = has >= 0 && m.players[has].side === p.side && p.role !== 'def';
+  const [tx, tz] = attacking ? attackSpot(m, i) : shapeSpot(m, i);
+  return toward(p, tx, tz, dist(p, { x: tx, z: tz }) > (attacking ? 6 : 12));
 };
 
 // A CPU defender next to the carrier tries a tackle now and then, sometimes sliding in.

@@ -1,9 +1,9 @@
 /* eslint-disable no-param-reassign */
 import { describe, expect, it } from 'vitest';
-import { dist, inOwnBox, keeperOf, loft, release, shoot } from './actions';
+import { attackDir, dist, inOwnBox, keeperOf, loft, offsideLine, release, shoot } from './actions';
 import { DRIBBLE_GAP, HALF_LENGTH, HALF_WIDTH } from './data';
 import { createMatch, step } from './match';
-import { Input, MatchState, NO_INPUT } from './types';
+import { Input, MatchState, NO_INPUT, Player, Side } from './types';
 
 // How the game plays, one situation at a time: a shooter, the keeper and nobody else in the way.
 // Each is a share over many seeds: a change that moves one of these changed how the game plays.
@@ -174,5 +174,70 @@ describe('football ball', () => {
       step(m, [NO_INPUT]);
     } while (m.ball.vy < vy);
     expect(Math.abs(m.ball.x - from - 40)).toBeLessThan(4);
+  });
+});
+
+describe('football CPU attack', () => {
+  const cpuMatch = (seed: number) =>
+    createMatch({
+      seed,
+      teams: ['flamengo', 'palmeiras'],
+      slots: [],
+      halfMinutes: 4,
+      difficulty: 'normal',
+    });
+
+  it('works the ball into the box and scores about twice a match', () => {
+    const matches = 8;
+    let goals = 0;
+    let inBox = 0;
+    for (let seed = 1; seed <= matches; seed += 1) {
+      const m = cpuMatch(seed);
+      let was = false;
+      while (m.phase !== 'over') {
+        step(m, []);
+        const carrier = m.ball.owner >= 0 ? m.players[m.ball.owner] : undefined;
+        const now =
+          !!carrier &&
+          m.phase === 'play' &&
+          inOwnBox(m, carrier.side === 0 ? 1 : 0, m.ball.x, m.ball.z);
+        if (now && !was) inBox += 1;
+        was = now;
+      }
+      goals += m.score[0] + m.score[1];
+    }
+    expect(goals / matches).toBeGreaterThan(1);
+    expect(goals / matches).toBeLessThan(4);
+    expect(inBox / matches).toBeGreaterThan(1.5);
+  });
+
+  it('shoots when alone in front of the goal', () => {
+    const shots = SEEDS.filter((seed) => {
+      const m = duel(seed, 10, 0);
+      for (let t = 0; t < 60; t += 1) {
+        step(m, []);
+        if (m.ball.shot) return true;
+      }
+      return false;
+    });
+    expect(shots.length / SEEDS.length).toBeGreaterThan(0.8);
+  });
+
+  it('keeps forwards onside while their side has the ball', () => {
+    const onside: boolean[] = [];
+    const m = cpuMatch(3);
+    const look = (p: Player, side: Side) => {
+      const x = p.x * attackDir(m, side);
+      if (p.side === side && p.role === 'fwd' && !p.off && x > 0)
+        onside.push(x <= offsideLine(m, side) + 0.2);
+    };
+    while (m.phase !== 'over') {
+      step(m, []);
+      const carrier = m.ball.owner >= 0 ? m.players[m.ball.owner] : undefined;
+      if (carrier && m.phase === 'play' && m.ball.held > 20)
+        for (let i = 0; i < m.players.length; i += 1) look(m.players[i], carrier.side);
+    }
+    expect(onside.length).toBeGreaterThan(100);
+    expect(onside.filter(Boolean).length / onside.length).toBeGreaterThan(0.85);
   });
 });

@@ -62,6 +62,23 @@ export const keeperOf = (m: MatchState, side: Side): number => {
   return i >= 0 ? i : teammates(m, side)[0];
 };
 
+// How far up the pitch `side` may stand without being offside, toward the goal it attacks: level
+// with the second-last defender or the ball, whichever is further.
+export const offsideLine = (m: MatchState, side: Side): number => {
+  const f = attackDir(m, side);
+  let last = -Infinity;
+  let second = -Infinity;
+  m.players.forEach((p) => {
+    if (p.side === side || p.off) return;
+    const x = p.x * f;
+    if (x > last) {
+      second = last;
+      last = x;
+    } else if (x > second) second = x;
+  });
+  return Math.max(second, m.ball.x * f);
+};
+
 // The attackers of `side` in an offside position now: in the other half, past the ball and
 // past the second-last defender. A pass or shot taken now catches them if they play the ball
 // next.
@@ -71,11 +88,7 @@ export const offsidePositions = (
   kicker: number
 ): [number, number, number][] => {
   const f = attackDir(m, side);
-  const defenders = m.players
-    .filter((p) => p.side !== side && !p.off)
-    .map((p) => p.x * f)
-    .sort((a, b) => b - a);
-  const line = Math.max(defenders[1] ?? -Infinity, m.ball.x * f);
+  const line = offsideLine(m, side);
   return teammates(m, side).flatMap((j) => {
     const q = m.players[j];
     const x = q.x * f;

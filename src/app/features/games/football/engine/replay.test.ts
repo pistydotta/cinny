@@ -33,9 +33,14 @@ const waiting = (slots: MatchSetup['slots'], kind: ReplayKind = 'foul'): MatchSt
 
 describe('football replays', () => {
   it('shows a goal again after the celebration, standing still meanwhile', () => {
-    const m = createMatch(setup(2));
-    while (m.phase !== 'over' && !m.events.some((e) => e.type === 'goal')) step(m, []);
-    expect(m.phase).toBe('goal');
+    let m: MatchState;
+    let seed = 1;
+    // Not every short match has a goal.
+    do {
+      seed += 1;
+      m = createMatch(setup(seed));
+      while (m.phase !== 'over' && !m.events.some((e) => e.type === 'goal')) step(m, []);
+    } while (m.phase !== 'goal');
     const at = m.tick;
     expect(m.highlight?.kind).toBe('goal');
     while (!m.replay) step(m, []);

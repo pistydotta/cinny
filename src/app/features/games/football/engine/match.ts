@@ -19,7 +19,8 @@ import {
   shoot,
   teammates,
 } from './actions';
-import { Move, chaserOf, cpuCarrier, cpuTackle, offBall, press, toward } from './ai';
+import { Move, chaserOf, cpuTackle, offBall, press, toward } from './ai';
+import { cpuCarrier } from './attack';
 import { atHand, giveRoom, goesForFeet, inHands, keeper, save, takesFromFeet } from './keeper';
 import { fly, landing } from './flight';
 import {
